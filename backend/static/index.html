@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261201b" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261201c" />
 </head>
 <body>
   <div class="app-shell">
@@ -70,6 +70,14 @@
             </span>
             <span class="kbd">5</span>
           </button>
+
+          <button class="side-item" data-view="academic" onclick="switchView('academic')">
+            <span class="side-item-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              <span data-i18n="navAcademic">Tez &amp; Metodoloji</span>
+            </span>
+            <span class="kbd">6</span>
+          </button>
         </nav>
       </div>
 
@@ -112,6 +120,11 @@
             <span class="crumb-sep">/</span>
             <span class="crumb-cur" id="crumb-title" data-i18n="navOverview">Genel Bakış</span>
           </div>
+          <button type="button" class="cmd-trigger" onclick="openCmdPalette()" title="Hızlı Komut Paleti (Ctrl+K)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span data-i18n="cmdSearch">Hızlı ara...</span>
+            <span class="kbd">Ctrl K</span>
+          </button>
         </div>
 
         <div class="top-right">
@@ -874,6 +887,116 @@
             <div id="history-list"></div>
           </section>
         </div>
+
+        <!-- VIEW 6: ACADEMIC METHODOLOGY & JURY DEFENSE DECK -->
+        <div id="view-academic" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <section class="acad-hero">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  <span class="tag tag-emerald">İstanbul Aydın Üniversitesi · Bitirme Projesi</span>
+                  <span class="tag mono" id="acad-stack-badge">Render Cloud · PostgreSQL · Canlı</span>
+                </div>
+                <h2 style="margin:0;font-size:19px;font-weight:800;letter-spacing:-0.025em;" data-i18n="acadTitle">Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi</h2>
+                <p style="margin:4px 0 0;font-size:12.5px;color:var(--ink-2);">
+                  <strong>Namig Mustafayev</strong> (B2105.010145) · Danışman: <strong>Dr. Öğr. Üyesi Selçuk Şener</strong> · EVÇED 2022–2024, IPCC AR6, DESNZ 2024 &amp; KVKK 6698
+                </p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="icon-btn" onclick="openCmdPalette()">⌘K Komut Paleti</button>
+                <button type="button" class="btn-primary btn-emerald" onclick="exportPdf()">Tez Örneği PDF İndir</button>
+              </div>
+            </div>
+
+            <div class="acad-metrics">
+              <div class="acad-stat">
+                <span class="acad-stat-val">40</span>
+                <span class="acad-stat-lbl">JSON Schema Faktör (v2024.1 &amp; v2023.1)</span>
+              </div>
+              <div class="acad-stat">
+                <span class="acad-stat-val">55 / 55</span>
+                <span class="acad-stat-lbl">Referans Vaka Doğruluğu (&lt;0.01% sapma)</span>
+              </div>
+              <div class="acad-stat">
+                <span class="acad-stat-val">0.315 t</span>
+                <span class="acad-stat-lbl">MAD vs Carbon Footprint Ltd. (C5)</span>
+              </div>
+              <div class="acad-stat">
+                <span class="acad-stat-val">91.2%</span>
+                <span class="acad-stat-lbl">Hesaplama Motoru Test Kapsamı</span>
+              </div>
+              <div class="acad-stat">
+                <span class="acad-stat-val">0 High</span>
+                <span class="acad-stat-lbl">OWASP ZAP Güvenlik Taraması (CI)</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="acad-grid">
+            <!-- LIVE EVÇED VS EU-27 GRID ABLATION -->
+            <section class="card viz-card">
+              <div class="wb-section-head" style="margin-bottom:12px;">
+                <div>
+                  <div class="wb-title">Canlı Şebeke Sınırı Ablasyonu (EVÇED vs AB-27)</div>
+                  <div class="wb-sub">Mevcut profilinizde yabancı araçların AB-27 faktörünü (0.251) kullanmasının yarattığı sapma.</div>
+                </div>
+                <span class="tag mono" id="ablation-err-pill">-48.5% elektrik hatası</span>
+              </div>
+              <div id="ablation-bars" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </section>
+
+            <!-- LIVE UNCERTAINTY PROPAGATION EXPLAINER -->
+            <section class="card viz-card">
+              <div class="wb-section-head" style="margin-bottom:12px;">
+                <div>
+                  <div class="wb-title">Belirsizlik Yayılımı: RSS (Kareler Toplamı) vs Doğrusal</div>
+                  <div class="wb-sub">IPCC 2006 Yaklaşım-1 bağımsız hata yayılımı ile gerçekçi güven aralığı.</div>
+                </div>
+              </div>
+              <div class="formula-box">
+                <div><strong>RSS (Quadrature):</strong> σ<sub>RSS</sub> = √( Σ (u<sub>i</sub> · E<sub>i</sub>)² )</div>
+                <div><strong>Doğrusal (Kötü Durum):</strong> σ<sub>Lin</sub> = Σ |u<sub>i</sub> · E<sub>i</sub>|</div>
+              </div>
+              <div id="acad-unc-live" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+            </section>
+          </div>
+
+          <section class="card viz-card">
+            <div class="wb-section-head" style="margin-bottom:12px;">
+              <div>
+                <div class="wb-title">Beş Özgün Mühendislik ve Bilimsel Katkı (C1–C5)</div>
+                <div class="wb-sub">Tüm katkılar canlı API, açık kaynak JSON kayıt defteri ve otomatik CI testleri ile doğrulanmıştır.</div>
+              </div>
+            </div>
+            <div class="contrib-grid">
+              <div class="contrib-card">
+                <span class="tag tag-emerald" style="width:fit-content;">C1 · Gizlilik</span>
+                <strong style="font-size:13px;">KVKK 6698 Anonim-Öncelikli Mimari</strong>
+                <span style="font-size:12px;color:var(--ink-2);">Hesaplama ve PDF/CSV dışa aktarım sıfır sunucu verisiyle çalışır; isteğe bağlı hesapta Madde 11 JSON export ve Madde 7 CASCADE kalıcı silme aktiftir.</span>
+              </div>
+              <div class="contrib-card">
+                <span class="tag tag-emerald" style="width:fit-content;">C2 · Veri</span>
+                <strong style="font-size:13px;">Versiyonlu Türkiye Faktör Defteri</strong>
+                <span style="font-size:12px;color:var(--ink-2);">CC BY 4.0 lisanslı, JSON Schema Draft 2020-12 doğrulamalı 40 emisyon faktörü (v2024.1 &amp; v2023.1) tam atıf ve belirsizlik sınıfıyla sunulur.</span>
+              </div>
+              <div class="contrib-card">
+                <span class="tag tag-emerald" style="width:fit-content;">C3 · Metodoloji</span>
+                <strong style="font-size:13px;">EVÇED T&amp;D + RSS Belirsizlik Motoru</strong>
+                <span style="font-size:12px;color:var(--ink-2);">Alçak gerilim T&amp;D kayıpları (0.487 kg/kWh), elektrikli araç-şebeke bağı, TL fatura belirsizliği (+%10) ve kalem bazlı izlenebilirlik.</span>
+              </div>
+              <div class="contrib-card">
+                <span class="tag tag-emerald" style="width:fit-content;">C4 · Karar Destek</span>
+                <strong style="font-size:13px;">Tam Yeniden Hesaplamalı What-If Şelalesi</strong>
+                <span style="font-size:12px;color:var(--ink-2);">Seçilen aksiyonları doğrusal tahmin yerine motoru tam yeniden çalıştırarak etkileşimli Waterfall grafiğiyle hesaplar.</span>
+              </div>
+              <div class="contrib-card">
+                <span class="tag tag-emerald" style="width:fit-content;">C5 · Doğrulama</span>
+                <strong style="font-size:13px;">3 Uluslararası Araçla Çapraz Kıyaslama</strong>
+                <span style="font-size:12px;color:var(--ink-2);">5 Türkiye personası üzerinde Carbon Footprint Ltd. (MAD 0.315 t), EPA ve WWF-UK ile tutarlılık ve sınır farkı analizi.</span>
+              </div>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
   </div>
@@ -951,7 +1074,23 @@
     </div>
   </div>
 
+  <!-- COMMAND PALETTE (Ctrl+K) -->
+  <div class="cmd-backdrop" id="cmd-backdrop" onclick="if(event.target===this) closeCmdPalette()">
+    <div class="cmd-box" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cmd-head">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-3);"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="cmd-input" class="cmd-input" placeholder="Sayfa, persona, faktör veya aksiyon ara... (örn. EVÇED, PDF, Ankara, Tez)" oninput="renderCmdPalette()" />
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="cmd-list" id="cmd-list"></div>
+      <div class="cmd-foot">
+        <span>↑↓ gezin · Enter çalıştır</span>
+        <span class="mono">KarbonTR · Command Studio</span>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
-  <script src="/static/app.js?v=20261201b"></script>
+  <script src="/static/app.js?v=20261201c"></script>
 </body>
 </html>

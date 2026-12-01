@@ -40,7 +40,9 @@ class Settings:
     osrm_base_url: str = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org")
     ors_api_key: str = os.getenv("ORS_API_KEY", "")
     rate_limit_per_minute: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
-    # Real transactional email providers (Brevo HTTP API, Resend HTTP API, or SMTP)
+    # Real transactional email providers (HTTPS Webhook/Apps Script, Brevo, Resend, or SMTP)
+    mail_webhook_url: str = os.getenv("MAIL_WEBHOOK_URL", "").strip()
+    mail_webhook_secret: str = os.getenv("MAIL_WEBHOOK_SECRET", "").strip()
     brevo_api_key: str = os.getenv("BREVO_API_KEY", "").strip()
     resend_api_key: str = os.getenv("RESEND_API_KEY", "").strip()
     smtp_host: str = os.getenv("SMTP_HOST", "").strip()
@@ -51,6 +53,8 @@ class Settings:
     mail_from_email: str = os.getenv("MAIL_FROM_EMAIL", "onboarding@resend.dev").strip()
 
     def active_email_provider(self) -> str:
+        if self.mail_webhook_url:
+            return "gmail_relay"
         if self.brevo_api_key:
             return "brevo"
         if self.resend_api_key:

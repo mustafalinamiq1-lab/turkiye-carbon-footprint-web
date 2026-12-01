@@ -159,6 +159,51 @@ def calculate_what_if(req: WhatIfRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.post("/calculate/ablation", tags=["Calculation"])
+def calculate_grid_ablation(req: CalculationRequest) -> dict[str, Any]:
+    """Live Türkiye EVÇED grid-boundary ablation (LV vs MV vs Production vs EU-27 average)."""
+    modes = [
+        ("consumption_lv", "electricity_tr_consumption_lv", "EVÇED Alçak Gerilim (T&D dahil)", "EVÇED Low-Voltage (incl. T&D)"),
+        ("consumption_mv", "electricity_tr_consumption_mv", "EVÇED Orta Gerilim", "EVÇED Medium-Voltage"),
+        ("production", "electricity_tr_production", "EVÇED Üretim Noktası", "EVÇED Generation-Only"),
+        ("eu_reference", "electricity_eu_average_ref", "AB-27 Ortalaması (Yabancı Araç)", "EU-27 Average (Foreign Tool)"),
+    ]
+    rows: list[dict[str, Any]] = []
+    base_total: float | None = None
+    base_elec: float | None = None
+    try:
+        factor_ver = req.options.factor_version
+        reg = get_registry(factor_ver)
+        for mode_id, factor_id, label_tr, label_en in modes:
+            eng_in = req.to_engine_input()
+            eng_in.electricity.grid_accounting_mode = mode_id
+            res = calculate_footprint(eng_in)
+            elec_cat = next((c for c in res.categories if c.category == "electricity"), None)
+            elec_kg = elec_cat.annual_kg_co2e if elec_cat else 0.0
+            ef_val = reg.get(factor_id).value
+            if base_total is None:
+                base_total = res.total_annual_kg_co2e
+                base_elec = elec_kg
+            delta_total_kg = res.total_annual_kg_co2e - base_total
+            delta_elec_pct = ((elec_kg - (base_elec or 0.0)) / base_elec * 100.0) if (base_elec and base_elec > 0) else 0.0
+            rows.append(
+                {
+                    "mode": mode_id,
+                    "factor_id": factor_id,
+                    "label_tr": label_tr,
+                    "label_en": label_en,
+                    "grid_factor_kg_per_kwh": ef_val,
+                    "electricity_kg": round(elec_kg, 2),
+                    "total_annual_t_co2e": round(res.total_annual_t_co2e, 4),
+                    "delta_total_kg": round(delta_total_kg, 2),
+                    "delta_electricity_pct": round(delta_elec_pct, 2),
+                }
+            )
+    except (FileNotFoundError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"registry_version": factor_ver, "scenarios": rows}
+
+
 @router.post("/route-distance", tags=["Calculation"])
 async def route_distance(req: RouteDistanceRequest) -> dict[str, Any]:
     """Optional OSRM route-distance helper with automatic fallback."""

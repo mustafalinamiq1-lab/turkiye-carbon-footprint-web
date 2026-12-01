@@ -4,7 +4,8 @@ const I18N = {
   tr: {
     brandTag: "Emisyon Stüdyosu", sideWorkspace: "Çalışma Alanı",
     navOverview: "Genel Bakış", navWhatIf: "What-If Simülatör", navAudit: "Hesaplama Dökümü",
-    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK",
+    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", cmdSearch: "Hızlı ara...",
+    acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
     liveLabel: "CANLI MODEL", themeDark: "Koyu Mod", themeLight: "Açık Mod",
     btnSaveShort: "Kaydet", btnLogout: "Çıkış Yap", anonBadge: "Anonim Mod · KVKK 6698",
     pStudent: "İstanbul Öğrenci", pAnkara: "Ankara Aile", pIzmir: "İzmir Sık Uçan", pEco: "Düşük Karbon", pAnatolia: "Anadolu (LPG+Kömür)",
@@ -44,7 +45,8 @@ const I18N = {
   en: {
     brandTag: "Emissions Studio", sideWorkspace: "Workspace",
     navOverview: "Overview", navWhatIf: "What-If Lab", navAudit: "Audit Ledger",
-    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK",
+    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", cmdSearch: "Quick search...",
+    acadTitle: "Personal Carbon Footprint Calculation System for Türkiye-Specific Lifestyle Emissions",
     liveLabel: "LIVE MODEL", themeDark: "Dark Mode", themeLight: "Light Mode",
     btnSaveShort: "Save", btnLogout: "Sign Out", anonBadge: "Anonymous · KVKK 6698",
     pStudent: "Istanbul Student", pAnkara: "Ankara Family", pIzmir: "Izmir Flyer", pEco: "Low-Carbon", pAnatolia: "Anatolia (LPG+Coal)",
@@ -91,7 +93,7 @@ const CAT_COLORS = {
   waste: "#8b5cf6"
 };
 const CAT_KEYS = { transport: "catTransport", electricity: "catElec", heating: "catHeat", diet: "catDiet", waste: "catWaste" };
-const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy" };
+const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic" };
 
 const PERSONAS = {
   student: {
@@ -207,6 +209,7 @@ function switchView(v) {
   if (v === "privacy") { renderBenchmarkMatrix(); renderHistory(); }
   if (v === "whatif" && lastResult) renderWaterfall(lastResult, lastWhatIf);
   if (v === "audit" && lastResult) renderAuditTable();
+  if (v === "academic") renderAcademicView();
 }
 
 function setStep(idx) {
@@ -455,6 +458,8 @@ function animateTotal(target) {
 function renderAll(r, wif) {
   animateTotal(r.total_annual_t_co2e);
   $("side-ver").textContent = r.registry_version;
+  const tier = r.total_annual_t_co2e <= 3.5 ? "eco" : (r.total_annual_t_co2e <= 6.4 ? "mid" : "high");
+  document.body.setAttribute("data-tier", tier);
 
   // KPI 1
   const diff = r.benchmarks.vs_turkiye_avg_pct;
@@ -503,6 +508,7 @@ function renderAll(r, wif) {
   renderFullRecs(r, wif);
   if (currentView === "whatif") renderWaterfall(r, wif);
   if (currentView === "audit") renderAuditTable();
+  if (currentView === "academic") renderAcademicView();
 }
 
 function renderSparkline(r) {
@@ -1437,11 +1443,191 @@ function showToast(msg) {
   setTimeout(() => el.classList.remove("show"), 2400);
 }
 
-/* KEYBOARD SHORTCUTS (1-5 views, Esc closes drawer & modal) */
+/* ACADEMIC JURY DECK & LIVE ABLATION */
+async function renderAcademicView() {
+  const stackBadge = $("acad-stack-badge");
+  if (stackBadge) {
+    const mailLbl = serverEmailProvider === "gmail_relay"
+      ? "Universal Gmail Relay"
+      : serverEmailProvider === "resend" ? "Resend API" : serverEmailProvider;
+    stackBadge.textContent = `Render Cloud · PostgreSQL · ${mailLbl}`;
+  }
+  if (lastResult) {
+    const r = lastResult;
+    const rssSpan = (r.rss_high_annual_t_co2e - r.rss_low_annual_t_co2e) / 2;
+    const linLow = r.linear_low_annual_t_co2e ?? r.rss_low_annual_t_co2e;
+    const linHigh = r.linear_high_annual_t_co2e ?? r.rss_high_annual_t_co2e;
+    const linSpan = (linHigh - linLow) / 2;
+    const reductionPct = linSpan > 0 ? ((1 - rssSpan / linSpan) * 100) : 0;
+    const uncEl = $("acad-unc-live");
+    if (uncEl) {
+      uncEl.innerHTML = `
+        <div class="ablation-row">
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <strong>RSS Güven Bandı (Gerçekçi)</strong>
+            <span class="mono" style="color:var(--accent);font-weight:700;">${r.rss_low_annual_t_co2e.toFixed(2)} – ${r.rss_high_annual_t_co2e.toFixed(2)} t (±${rssSpan.toFixed(2)} t)</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--ink-3);">Bağımsız emisyon kalemlerinin karekök toplamı — aşırı iyimser veya kötümser şişmeyi engeller.</div>
+        </div>
+        <div class="ablation-row">
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <strong>Doğrusal Sınır (En Kötü Durum)</strong>
+            <span class="mono" style="color:var(--amber);font-weight:700;">${linLow.toFixed(2)} – ${linHigh.toFixed(2)} t (±${linSpan.toFixed(2)} t)</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--ink-3);">RSS yöntemi, doğrusal üst sınıra göre belirsizlik bandını bu profilde <strong>%${reductionPct.toFixed(1)} daha hassas</strong> daraltır.</div>
+        </div>
+      `;
+    }
+  }
+  if (!lastPayload) return;
+  try {
+    const res = await fetch("/api/v1/calculate/ablation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(lastPayload)
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const scenarios = data.scenarios || [];
+    const maxElec = Math.max(...scenarios.map(s => s.electricity_kg), 1);
+    const euRow = scenarios.find(s => s.mode === "eu_reference");
+    if ($("ablation-err-pill") && euRow) {
+      $("ablation-err-pill").textContent = `${euRow.delta_electricity_pct.toFixed(1)}% elektrik sapması`;
+    }
+    const colors = {
+      consumption_lv: "var(--accent)",
+      consumption_mv: "var(--blue)",
+      production: "var(--cyan)",
+      eu_reference: "var(--rose)"
+    };
+    $("ablation-bars").innerHTML = scenarios.map(s => {
+      const pct = Math.max(4, (s.electricity_kg / maxElec) * 100);
+      const lbl = lang === "tr" ? s.label_tr : s.label_en;
+      const deltaTag = s.mode === "consumption_lv"
+        ? `<span class="tag tag-emerald mono">Referans (TR)</span>`
+        : `<span class="mono" style="font-size:11px;color:${s.mode === "eu_reference" ? "var(--rose)" : "var(--ink-2)"};">${s.delta_total_kg.toFixed(0)} kg (${s.delta_electricity_pct.toFixed(1)}%)</span>`;
+      return `
+        <div class="ablation-row">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:12.5px;">${lbl}</strong>
+              <span class="mono" style="font-size:11px;color:var(--ink-3);margin-left:6px;">${s.grid_factor_kg_per_kwh} kg/kWh</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${deltaTag}
+              <strong class="mono" style="font-size:12.5px;">${s.electricity_kg.toFixed(0)} kg/yıl</strong>
+            </div>
+          </div>
+          <div class="ablation-bar-track">
+            <div class="ablation-bar-fill" style="width:${pct.toFixed(1)}%;background:${colors[s.mode] || "var(--accent)"};"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } catch {
+    // ignore transient errors
+  }
+}
+
+/* COMMAND PALETTE (Ctrl+K) */
+let cmdIndex = 0;
+let cmdFiltered = [];
+
+function getCmdActions() {
+  const actions = [
+    { group: "Görünümler", title: "Genel Bakış & Canlı Stüdyo", sub: "Ana hesaplama paneli", kbd: "1", run: () => switchView("overview") },
+    { group: "Görünümler", title: "What-If Azaltım Simülatörü", sub: "Waterfall şelale grafiği", kbd: "2", run: () => switchView("whatif") },
+    { group: "Görünümler", title: "Şeffaf Hesaplama Dökümü", sub: "Kalem bazlı formül ve kaynaklar", kbd: "3", run: () => switchView("audit") },
+    { group: "Görünümler", title: "Türkiye Faktör Defteri (40 Faktör)", sub: "EVÇED, IPCC, DESNZ kayıt defteri", kbd: "4", run: () => switchView("registry") },
+    { group: "Görünümler", title: "Kıyaslama Matrisi & KVKK Merkezi", sub: "5 persona, geçmiş ve gizlilik", kbd: "5", run: () => switchView("privacy") },
+    { group: "Görünümler", title: "Tez & Akademik Metodoloji Sunumu", sub: "Canlı EVÇED ablasyonu, RSS & C1–C5", kbd: "6", run: () => switchView("academic") },
+    { group: "Türkiye Personaları", title: "İstanbul Öğrenci Profili", sub: "Toplu taşıma ağırlıklı · 3.54 t", kbd: "İS", run: () => loadPersona("student", true) },
+    { group: "Türkiye Personaları", title: "Ankara Aile Profili", sub: "Otomobil + Doğalgaz · 4.89 t", kbd: "AN", run: () => loadPersona("ankara", true) },
+    { group: "Türkiye Personaları", title: "İzmir Sık Uçan Profesyonel", sub: "Yüksek havacılık & dizel · 12.22 t", kbd: "İZ", run: () => loadPersona("izmir", true) },
+    { group: "Türkiye Personaları", title: "Düşük Karbon Kentli", sub: "Yeşil tarife + vejetaryen · 2.44 t", kbd: "EK", run: () => loadPersona("eco", true) },
+    { group: "Türkiye Personaları", title: "Anadolu Aile (LPG + Kömür)", sub: "Tüplü LPG + konut kömürü · 5.79 t", kbd: "AD", run: () => loadPersona("anatolia", true) },
+    { group: "Hızlı İşlemler", title: "Türkçe PDF Raporu İndir", sub: "ReportLab Unicode PDF çıktısı", kbd: "PDF", run: () => exportPdf() },
+    { group: "Hızlı İşlemler", title: "CSV Veri Tablosu İndir", sub: "Excel uyumlu döküm", kbd: "CSV", run: () => exportCsv() },
+    { group: "Hızlı İşlemler", title: "Tema Değiştir (Açık / Obsidian Koyu)", sub: "Anlık görünüm geçişi", kbd: "TEMA", run: () => toggleTheme() },
+    { group: "Hızlı İşlemler", title: "Dil Değiştir (TR / EN)", sub: "İki dilli arayüz", kbd: "DİL", run: () => toggleLang() },
+    { group: "Hızlı İşlemler", title: "Hesap / Giriş & Kayıt Penceresi", sub: "E-posta doğrulama ve bulut geçmişi", kbd: "AUTH", run: () => openAuthView() },
+  ];
+  if (allFactors.length) {
+    allFactors.slice(0, 40).forEach(f => {
+      actions.push({
+        group: "Faktör Defteri",
+        title: lang === "tr" ? f.name_tr : f.name_en,
+        sub: `${f.value} ${f.unit} · ${f.source}`,
+        kbd: "EF",
+        run: () => { switchView("registry"); openFactorDrawer(f.id); }
+      });
+    });
+  }
+  return actions;
+}
+
+function openCmdPalette() {
+  if (!allFactors.length) loadFactors();
+  const bd = $("cmd-backdrop");
+  if (!bd) return;
+  bd.classList.add("open");
+  const inp = $("cmd-input");
+  if (inp) { inp.value = ""; setTimeout(() => inp.focus(), 40); }
+  cmdIndex = 0;
+  renderCmdPalette();
+}
+
+function closeCmdPalette() {
+  $("cmd-backdrop")?.classList.remove("open");
+}
+
+function renderCmdPalette() {
+  const q = ($("cmd-input")?.value || "").toLowerCase().trim();
+  const all = getCmdActions();
+  cmdFiltered = q
+    ? all.filter(a => `${a.title} ${a.sub} ${a.group}`.toLowerCase().includes(q)).slice(0, 14)
+    : all.slice(0, 12);
+  if (cmdIndex >= cmdFiltered.length) cmdIndex = 0;
+  let lastGroup = "";
+  const html = cmdFiltered.map((a, idx) => {
+    const grp = a.group !== lastGroup ? `<div class="cmd-group">${a.group}</div>` : "";
+    lastGroup = a.group;
+    return `${grp}<button type="button" class="cmd-item ${idx === cmdIndex ? "selected" : ""}" onclick="runCmdAt(${idx})">
+      <div>
+        <div style="font-weight:600;">${a.title}</div>
+        <div class="cmd-item-sub">${a.sub}</div>
+      </div>
+      <span class="kbd">${a.kbd}</span>
+    </button>`;
+  }).join("");
+  $("cmd-list").innerHTML = html || `<div style="padding:18px;text-align:center;color:var(--ink-3);font-size:12.5px;">Eşleşen komut bulunamadı.</div>`;
+}
+
+function runCmdAt(idx) {
+  const item = cmdFiltered[idx];
+  closeCmdPalette();
+  if (item && typeof item.run === "function") item.run();
+}
+
+/* KEYBOARD SHORTCUTS (Ctrl+K palette, 1-6 views, Esc closes drawer/modal/palette) */
 window.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    const isOpen = $("cmd-backdrop")?.classList.contains("open");
+    if (isOpen) closeCmdPalette(); else openCmdPalette();
+    return;
+  }
+  const cmdOpen = $("cmd-backdrop")?.classList.contains("open");
+  if (cmdOpen) {
+    if (e.key === "Escape") { closeCmdPalette(); return; }
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdIndex = (cmdIndex + 1) % Math.max(1, cmdFiltered.length); renderCmdPalette(); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); cmdIndex = (cmdIndex - 1 + Math.max(1, cmdFiltered.length)) % Math.max(1, cmdFiltered.length); renderCmdPalette(); return; }
+    if (e.key === "Enter") { e.preventDefault(); runCmdAt(cmdIndex); return; }
+    return;
+  }
   if (e.key === "Escape") { closeDrawer(); closeAuthModal(); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-  const views = ["overview", "whatif", "audit", "registry", "privacy"];
+  const views = ["overview", "whatif", "audit", "registry", "privacy", "academic"];
   const idx = Number(e.key) - 1;
   if (idx >= 0 && idx < views.length) switchView(views[idx]);
 });

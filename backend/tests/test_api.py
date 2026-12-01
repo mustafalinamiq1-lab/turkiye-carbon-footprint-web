@@ -194,3 +194,16 @@ def test_auth_history_and_kvkk_export_delete() -> None:
     # Token invalid after account erasure
     r_me = _request("GET", "/api/v1/auth/me", headers=headers)
     assert r_me.status_code == 401
+
+
+def test_live_grid_ablation_endpoint() -> None:
+    resp = _request("POST", "/api/v1/calculate/ablation", json=SAMPLE_PAYLOAD)
+    assert resp.status_code == 200
+    data = resp.json()
+    scenarios = {s["mode"]: s for s in data["scenarios"]}
+    assert set(scenarios.keys()) == {"consumption_lv", "consumption_mv", "production", "eu_reference"}
+    assert scenarios["consumption_lv"]["electricity_kg"] > scenarios["consumption_mv"]["electricity_kg"]
+    assert scenarios["consumption_mv"]["electricity_kg"] > scenarios["production"]["electricity_kg"]
+    assert scenarios["production"]["electricity_kg"] > scenarios["eu_reference"]["electricity_kg"]
+    # Using EU-27 average underestimates Türkiye LV household electricity emissions by ~48%
+    assert -52.0 < scenarios["eu_reference"]["delta_electricity_pct"] < -44.0
