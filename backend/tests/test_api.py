@@ -13,7 +13,6 @@ import unittest
 
 try:
     import httpx
-    import pytest
 
     HAS_API_DEPS = True
 except ImportError:
@@ -136,10 +135,38 @@ def test_auth_history_and_kvkk_export_delete() -> None:
     code = reg_body["preview_verification_code"]
     assert code and len(code) == 6
 
-    # Verify email with 6-digit code
+    # Resend generates a fresh 6-digit code
+    r_resend = _request("POST", "/api/v1/auth/resend-verification", headers=headers)
+    assert r_resend.status_code == 200
+    code = r_resend.json()["preview_verification_code"]
+    assert code and len(code) == 6
+
+    # Verify email with fresh 6-digit code
     r_ver = _request("POST", "/api/v1/auth/verify-email", json={"code": code}, headers=headers)
     assert r_ver.status_code == 200
     assert r_ver.json()["email_verified"] is True
+
+    # Forgot-password & reset-password flow
+    r_fp = _request("POST", "/api/v1/auth/forgot-password", json={"email": "testuser@aydin.edu.tr"})
+    assert r_fp.status_code == 200
+    reset_code = r_fp.json()["preview_reset_code"]
+    assert reset_code and len(reset_code) == 6
+    r_rp = _request(
+        "POST",
+        "/api/v1/auth/reset-password",
+        json={
+            "email": "testuser@aydin.edu.tr",
+            "code": reset_code,
+            "new_password": "NewStrongPassword456",
+        },
+    )
+    assert r_rp.status_code == 200
+    r_login = _request(
+        "POST",
+        "/api/v1/auth/login",
+        json={"email": "testuser@aydin.edu.tr", "password": "NewStrongPassword456"},
+    )
+    assert r_login.status_code == 200
 
     # Save a calculation
     r_save = _request(

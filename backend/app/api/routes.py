@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -11,6 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from ..core.cache import cache_backend_name, cache_get_json, cache_set_json
+from ..core.config import settings
 from ..core.security import create_access_token, decode_access_token, hash_password, verify_password
 from ..db.database import get_db
 from ..db.models import CalculationRecord, User
@@ -21,8 +22,10 @@ from ..schemas.api_schemas import (
     AuthTokenResponse,
     CalculationRequest,
     ExportRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     RouteDistanceRequest,
     SaveCalculationRequest,
     SavedCalculationSummary,
@@ -31,7 +34,7 @@ from ..schemas.api_schemas import (
     WhatIfRequest,
 )
 from ..services.exporter import generate_csv_report, generate_pdf_report
-from ..services.mailer import generate_verification_code, send_verification_email
+from ..services.mailer import generate_code, send_password_reset_email, send_verification_email
 from ..services.routing import estimate_route_distance_km
 
 router = APIRouter(prefix="/api/v1")
@@ -72,6 +75,7 @@ def health_check() -> dict[str, Any]:
         "available_factor_versions": versions,
         "anonymous_mode_supported": True,
         "cache_backend": cache_backend_name(),
+        "email_provider": settings.active_email_provider(),
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -199,7 +203,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenRe
     if existing is not None:
         raise HTTPException(status_code=409, detail="Email is already registered.")
 
-    code = generate_verification_code()
+    code = generate_code()
     user = User(
         email=email_norm,
         password_hash=hash_password(req.password),
@@ -261,6 +265,68 @@ def verify_email(
         kvkk_consent_at=user.kvkk_consent_at,
         created_at=user.created_at,
     )
+
+
+@router.post("/auth/resend-verification", tags=["Auth"])
+def resend_verification(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Generate and resend a fresh 6-digit verification email for the authenticated user."""
+    if user.email_verified:
+        return {"status": "already_verified", "delivery": "none"}
+    code = generate_code()
+    user.verification_code = code
+    db.commit()
+    delivery = send_verification_email(user.email, user.display_name, code, user.preferred_language)
+    return {
+        "status": "sent",
+        "delivery": delivery,
+        "preview_verification_code": code if delivery == "in_app_preview" else None,
+    }
+
+
+@router.post("/auth/forgot-password", tags=["Auth"])
+def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    email_norm = req.email.strip().lower()
+    user = db.query(User).filter(User.email == email_norm).first()
+    if user is None:
+        return {
+            "status": "ok",
+            "message": "If an account exists for that email, a reset code has been sent.",
+            "delivery": settings.active_email_provider(),
+            "preview_reset_code": None,
+        }
+    code = generate_code()
+    user.reset_code = code
+    user.reset_code_expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+    db.commit()
+    delivery = send_password_reset_email(user.email, user.display_name, code, user.preferred_language)
+    return {
+        "status": "ok",
+        "message": "If an account exists for that email, a reset code has been sent.",
+        "delivery": delivery,
+        "preview_reset_code": code if delivery == "in_app_preview" else None,
+    }
+
+
+@router.post("/auth/reset-password", tags=["Auth"])
+def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)) -> dict[str, str]:
+    email_norm = req.email.strip().lower()
+    user = db.query(User).filter(User.email == email_norm).first()
+    if user is None or not user.reset_code or user.reset_code != req.code.strip():
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code.")
+    expires_at = user.reset_code_expires_at
+    if expires_at is not None:
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > expires_at:
+            raise HTTPException(status_code=400, detail="Reset code has expired.")
+    user.password_hash = hash_password(req.new_password)
+    user.reset_code = None
+    user.reset_code_expires_at = None
+    db.commit()
+    return {"status": "password_reset", "message": "Password updated successfully."}
 
 
 @router.post("/auth/login", response_model=AuthTokenResponse, tags=["Auth"])

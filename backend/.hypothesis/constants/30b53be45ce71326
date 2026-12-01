@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\services\mailer.py
+# hypothesis_version: 6.170.27
+
+[8.0, 200, 300, 465, 'Authorization', 'Content-Type', 'From', 'Reset Your Password', 'Subject', 'To', 'api-key', 'application/json', 'brevo', 'email', 'from', 'html', 'htmlContent', 'in_app_preview', 'name', 'resend', 'sender', 'smtp', 'subject', 'text', 'textContent', 'to', 'tr']

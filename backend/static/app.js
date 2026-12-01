@@ -932,12 +932,163 @@ async function demoLogin() {
   await submitAuth();
 }
 
+let modalTab = "login";
+
 function openAuthView() {
-  switchView("privacy");
-  if (!authToken) {
-    setAuthMode("register");
-    setTimeout(() => $("auth-email")?.focus(), 80);
+  if (authToken && authUser && authUser.email_verified) {
+    switchView("privacy");
+    return;
   }
+  $("auth-modal-backdrop")?.classList.add("open");
+  if (authToken && authUser && !authUser.email_verified) {
+    showModalVerifyPane();
+  } else {
+    setModalTab("register");
+  }
+}
+
+function closeAuthModal() {
+  $("auth-modal-backdrop")?.classList.remove("open");
+  $("m-err").textContent = "";
+}
+
+function setModalTab(tab) {
+  modalTab = tab;
+  $("m-err").textContent = "";
+  ["login", "register", "forgot"].forEach(k => {
+    $(`m-tab-${k}`)?.classList.toggle("active", k === tab);
+  });
+  $("m-pane-auth").classList.toggle("hidden", tab === "forgot");
+  $("m-pane-verify").classList.add("hidden");
+  $("m-pane-forgot").classList.toggle("hidden", tab !== "forgot");
+  const isReg = tab === "register";
+  $("m-name").classList.toggle("hidden", !isReg);
+  $("m-kvkk-wrap").classList.toggle("hidden", !isReg);
+  $("m-submit-btn").textContent = isReg ? "Kayıt Ol ve Doğrulama Kodu Gönder" : "Giriş Yap";
+}
+
+function showModalVerifyPane(deliveryMsg) {
+  $("m-pane-auth").classList.add("hidden");
+  $("m-pane-forgot").classList.add("hidden");
+  $("m-pane-verify").classList.remove("hidden");
+  const prevCode = localStorage.getItem("karbontr_preview_code");
+  $("m-verify-msg").textContent = deliveryMsg || (prevCode
+    ? `Doğrulama kodu gönderildi (SMTP tanımlı değilken önizleme kodu: ${prevCode}):`
+    : "E-posta gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin:");
+  setTimeout(() => $("m-otp")?.focus(), 80);
+}
+
+async function demoLoginFromModal() {
+  $("m-email").value = "demo@aydin.edu.tr";
+  $("m-pass").value = "DemoKarbon2026!";
+  setModalTab("login");
+  await submitModalAuth();
+}
+
+async function submitModalAuth() {
+  $("m-err").textContent = "";
+  const email = ($("m-email").value || "").trim();
+  const password = $("m-pass").value || "";
+  if (!email || !password) { $("m-err").textContent = "E-posta ve parola gerekli."; return; }
+  const isReg = modalTab === "register";
+  if (isReg && !$("m-kvkk").checked) { $("m-err").textContent = "Kayıt için KVKK onay kutusunu işaretlemelisiniz."; return; }
+  const endpoint = isReg ? "/api/v1/auth/register" : "/api/v1/auth/login";
+  const body = isReg
+    ? { email, password, display_name: $("m-name").value || "", preferred_language: lang, kvkk_accepted: true }
+    : { email, password };
+  try {
+    const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) { $("m-err").textContent = data.detail || "İşlem başarısız"; return; }
+    authToken = data.access_token;
+    authUser = data.user;
+    localStorage.setItem("karbontr_jwt", authToken);
+    localStorage.setItem("karbontr_user", JSON.stringify(authUser));
+    if (data.preview_verification_code) {
+      localStorage.setItem("karbontr_preview_code", data.preview_verification_code);
+    } else {
+      localStorage.removeItem("karbontr_preview_code");
+    }
+    syncAuthUi();
+    await loadDbHistory();
+    if (isReg && !authUser.email_verified) {
+      const msg = data.verification_delivery && data.verification_delivery !== "in_app_preview"
+        ? `6 haneli doğrulama kodu ${authUser.email} adresine (${data.verification_delivery}) gönderildi:`
+        : `Hesabınız oluşturuldu! 6 haneli doğrulama kodunuz: ${data.preview_verification_code}`;
+      showModalVerifyPane(msg);
+      showToast("Hesap oluşturuldu — doğrulama bekleniyor.");
+    } else {
+      closeAuthModal();
+      showToast(`${authUser.display_name || authUser.email} oturumu açıldı.`);
+    }
+  } catch {
+    $("m-err").textContent = "Sunucuya bağlanılamadı.";
+  }
+}
+
+async function submitModalVerify() {
+  const code = ($("m-otp").value || "").trim();
+  if (!code || !authToken) return;
+  $("m-err").textContent = "";
+  const res = await fetch("/api/v1/auth/verify-email", {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ code })
+  });
+  const data = await res.json();
+  if (!res.ok) { $("m-err").textContent = data.detail || "Kod hatalı."; return; }
+  authUser = data;
+  localStorage.setItem("karbontr_user", JSON.stringify(authUser));
+  localStorage.removeItem("karbontr_preview_code");
+  syncAuthUi();
+  closeAuthModal();
+  showToast("E-posta adresiniz başarıyla doğrulandı!");
+}
+
+async function resendVerifyCode(inModal = false) {
+  if (!authToken) return;
+  const res = await fetch("/api/v1/auth/resend-verification", { method: "POST", headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || "Kod gönderilemedi."); return; }
+  if (data.preview_verification_code) {
+    localStorage.setItem("karbontr_preview_code", data.preview_verification_code);
+  }
+  syncAuthUi();
+  if (inModal) {
+    const msg = data.delivery && data.delivery !== "in_app_preview"
+      ? `Yeni 6 haneli kod ${authUser.email} adresine gönderildi.`
+      : `Yeni 6 haneli doğrulama kodunuz: ${data.preview_verification_code}`;
+    showModalVerifyPane(msg);
+  }
+  showToast("Yeni 6 haneli doğrulama kodu gönderildi.");
+}
+
+async function sendResetCode() {
+  $("m-err").textContent = "";
+  const email = ($("m-fp-email").value || "").trim();
+  if (!email) { $("m-err").textContent = "E-posta adresinizi girin."; return; }
+  const res = await fetch("/api/v1/auth/forgot-password", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email })
+  });
+  const data = await res.json();
+  $("m-fp-step2").classList.remove("hidden");
+  $("m-fp-hint").textContent = data.preview_reset_code
+    ? `Sıfırlama kodunuz (önizleme): ${data.preview_reset_code}`
+    : "E-posta adresinize 6 haneli parola sıfırlama kodu gönderildi (15 dk geçerli).";
+}
+
+async function confirmPasswordReset() {
+  $("m-err").textContent = "";
+  const email = ($("m-fp-email").value || "").trim();
+  const code = ($("m-fp-code").value || "").trim();
+  const new_password = $("m-fp-newpass").value || "";
+  const res = await fetch("/api/v1/auth/reset-password", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, code, new_password })
+  });
+  const data = await res.json();
+  if (!res.ok) { $("m-err").textContent = data.detail || "Sıfırlama başarısız."; return; }
+  showToast("Parolanız güncellendi! Yeni parolanızla giriş yapabilirsiniz.");
+  $("m-email").value = email;
+  setModalTab("login");
 }
 
 async function submitAuth() {
@@ -985,6 +1136,27 @@ async function submitEmailVerify() {
   localStorage.removeItem("karbontr_preview_code");
   syncAuthUi();
   showToast("E-posta adresiniz doğrulandı!");
+}
+
+async function resendEmailVerify() {
+  if (!authToken) return;
+  const res = await fetch("/api/v1/auth/resend-verification", {
+    method: "POST",
+    headers: authHeaders()
+  });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || "Gönderilemedi."); return; }
+  if (data.preview_verification_code) {
+    localStorage.setItem("karbontr_preview_code", data.preview_verification_code);
+  } else {
+    localStorage.removeItem("karbontr_preview_code");
+  }
+  syncAuthUi();
+  showToast(
+    data.delivery && data.delivery !== "in_app_preview"
+      ? `Yeni doğrulama kodu e-postanıza gönderildi (${data.delivery}).`
+      : "Yeni doğrulama kodu oluşturuldu."
+  );
 }
 
 function logoutUser() {
@@ -1188,9 +1360,9 @@ function showToast(msg) {
   setTimeout(() => el.classList.remove("show"), 2400);
 }
 
-/* KEYBOARD SHORTCUTS (1-5 views, Esc closes drawer) */
+/* KEYBOARD SHORTCUTS (1-5 views, Esc closes drawer & modal) */
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closeDrawer(); return; }
+  if (e.key === "Escape") { closeDrawer(); closeAuthModal(); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
   const views = ["overview", "whatif", "audit", "registry", "privacy"];
   const idx = Number(e.key) - 1;

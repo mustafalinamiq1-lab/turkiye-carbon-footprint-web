@@ -17,7 +17,9 @@ from app.engine.models import (
 from app.engine.recommendations import apply_what_if
 
 try:
-    from hypothesis import given, settings as h_settings, strategies as st
+    from hypothesis import given
+    from hypothesis import settings as h_settings
+    from hypothesis import strategies as st
 
     HAS_HYPOTHESIS = True
 except ImportError:

@@ -27,6 +27,10 @@ class User(Base):
     preferred_language: Mapped[str] = mapped_column(String(5), nullable=False, default="tr")
     email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     verification_code: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    reset_code: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    reset_code_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     kvkk_consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 

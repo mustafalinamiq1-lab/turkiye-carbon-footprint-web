@@ -856,6 +856,7 @@
               <div style="display:flex;gap:8px;align-items:center;">
                 <input type="text" id="verify-code-input" class="search-box mono" style="min-width:120px;width:120px;" placeholder="6 haneli kod" maxlength="6" />
                 <button type="button" class="btn-primary btn-emerald" onclick="submitEmailVerify()">Doğrula</button>
+                <button type="button" class="icon-btn" onclick="resendEmailVerify()">Tekrar Gönder</button>
               </div>
             </div>
 
@@ -884,6 +885,65 @@
     </div>
     <div class="drawer-body" id="drawer-body"></div>
   </aside>
+
+  <!-- PRO EMAIL AUTH MODAL -->
+  <div class="modal-backdrop" id="auth-modal-backdrop" onclick="if(event.target===this) closeAuthModal()">
+    <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="modal-auth-title">
+      <div class="modal-head">
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);">KarbonTR · Cloud Auth</div>
+          <div style="font-size:15px;font-weight:700;margin-top:2px;" id="modal-auth-title">Hesap Girişi &amp; Kayıt</div>
+        </div>
+        <button class="icon-btn" onclick="closeAuthModal()" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
+          <button type="button" id="m-tab-login" class="active" onclick="setModalTab('login')">Giriş Yap</button>
+          <button type="button" id="m-tab-register" onclick="setModalTab('register')">Kayıt Ol</button>
+          <button type="button" id="m-tab-forgot" onclick="setModalTab('forgot')">Şifre Sıfırla</button>
+        </div>
+
+        <!-- LOGIN / REGISTER FIELDS -->
+        <div id="m-pane-auth" style="display:flex;flex-direction:column;gap:10px;">
+          <input type="text" id="m-name" class="field-input hidden" placeholder="Ad Soyad" />
+          <input type="email" id="m-email" class="field-input" placeholder="E-posta adresiniz (örn. ad@aydin.edu.tr)" />
+          <input type="password" id="m-pass" class="field-input" placeholder="Parola (en az 8 karakter)" />
+          <label id="m-kvkk-wrap" class="hidden" style="display:flex;align-items:flex-start;gap:8px;font-size:11.5px;color:var(--ink-2);">
+            <input type="checkbox" id="m-kvkk" style="margin-top:2px;" />
+            <span>6698 sayılı KVKK kapsamında e-postamın ve kaydettiğim ayak izi geçmişimin bulut veritabanında işlenmesine açık rıza veriyorum.</span>
+          </label>
+          <button type="button" class="btn-primary btn-emerald" style="height:38px;justify-content:center;" id="m-submit-btn" onclick="submitModalAuth()">Giriş Yap</button>
+          <button type="button" class="icon-btn" style="height:34px;justify-content:center;" onclick="demoLoginFromModal()">Jüri Demo Hesabı ile Tek Tık Giriş (demo@aydin.edu.tr)</button>
+        </div>
+
+        <!-- 6-DIGIT EMAIL VERIFICATION PANE -->
+        <div id="m-pane-verify" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:12.5px;color:var(--ink-2);" id="m-verify-msg">
+            E-posta adresinize gönderilen 6 haneli doğrulama kodunu girin:
+          </div>
+          <input type="text" id="m-otp" class="field-input otp-input" placeholder="000000" maxlength="6" />
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-primary btn-emerald" style="flex:1;height:38px;justify-content:center;" onclick="submitModalVerify()">Kodu Doğrula</button>
+            <button type="button" class="icon-btn" style="height:38px;" onclick="resendVerifyCode(true)">Tekrar Gönder</button>
+          </div>
+        </div>
+
+        <!-- FORGOT / RESET PASSWORD PANE -->
+        <div id="m-pane-forgot" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <input type="email" id="m-fp-email" class="field-input" placeholder="Kayıtlı e-posta adresiniz" />
+          <button type="button" class="icon-btn" style="height:36px;justify-content:center;" onclick="sendResetCode()">6 Haneli Sıfırlama Kodu Gönder</button>
+          <div id="m-fp-step2" class="hidden" style="display:flex;flex-direction:column;gap:10px;padding-top:6px;border-top:1px solid var(--border);">
+            <div style="font-size:12px;color:var(--ink-2);" id="m-fp-hint"></div>
+            <input type="text" id="m-fp-code" class="field-input otp-input" placeholder="000000" maxlength="6" />
+            <input type="password" id="m-fp-newpass" class="field-input" placeholder="Yeni parolanız (en az 8 karakter)" />
+            <button type="button" class="btn-primary btn-emerald" style="height:38px;justify-content:center;" onclick="confirmPasswordReset()">Parolayı Güncelle</button>
+          </div>
+        </div>
+
+        <div id="m-err" style="font-size:12px;color:var(--rose);min-height:16px;"></div>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
   <script src="/static/app.js"></script>

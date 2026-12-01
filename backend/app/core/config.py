@@ -40,13 +40,24 @@ class Settings:
     osrm_base_url: str = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org")
     ors_api_key: str = os.getenv("ORS_API_KEY", "")
     rate_limit_per_minute: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
-    # Optional real email delivery (Resend API or SMTP)
+    # Real transactional email providers (Brevo HTTP API, Resend HTTP API, or SMTP)
+    brevo_api_key: str = os.getenv("BREVO_API_KEY", "")
     resend_api_key: str = os.getenv("RESEND_API_KEY", "")
     smtp_host: str = os.getenv("SMTP_HOST", "")
     smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
     smtp_user: str = os.getenv("SMTP_USER", "")
     smtp_pass: str = os.getenv("SMTP_PASS", "")
-    mail_from: str = os.getenv("MAIL_FROM", "KarbonTR <noreply@karbontr.app>")
+    mail_from_name: str = os.getenv("MAIL_FROM_NAME", "KarbonTR")
+    mail_from_email: str = os.getenv("MAIL_FROM_EMAIL", "onboarding@resend.dev")
+
+    def active_email_provider(self) -> str:
+        if self.brevo_api_key:
+            return "brevo"
+        if self.resend_api_key:
+            return "resend"
+        if self.smtp_host and self.smtp_user and self.smtp_pass:
+            return "smtp"
+        return "in_app_preview"
 
 
 settings = Settings()

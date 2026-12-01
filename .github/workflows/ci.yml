@@ -19,7 +19,7 @@ jobs:
       - name: Validate Türkiye emission-factor registry (JSON Schema)
         run: python backend/scripts/validate_factors.py
       - name: Lint backend with Ruff
-        run: ruff check backend benchmarks performance
+        run: ruff check --config backend/pyproject.toml backend benchmarks performance
       - name: Run pytest (55+ reference cases, Hypothesis properties, API tests, >=80% engine coverage)
         working-directory: backend
         run: pytest --cov=app/engine --cov-fail-under=80 --cov-report=term-missing
@@ -50,7 +50,7 @@ jobs:
       - name: Start stack for smoke check & OWASP ZAP baseline scan
         run: |
           docker compose up -d
-          sleep 10
+          sleep 15
           curl -f http://localhost:8000/api/v1/health
       - name: OWASP ZAP Baseline Security Scan
         uses: zaproxy/action-baseline@v0.12.0
