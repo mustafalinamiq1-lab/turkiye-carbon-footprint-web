@@ -142,7 +142,9 @@ const BENCHMARK_MATRIX = [
 ];
 
 let lang = "tr";
-let theme = localStorage.getItem("karbontr_theme") || "light";
+let theme = localStorage.getItem("karbontr_theme_v2") || "dark";
+let activeTrCity = "ankara";
+let trajMode = "2050";
 let currentView = "overview";
 let currentStep = 0;
 let state = { fuel: "petrol", elecMode: "kwh", gridMode: "consumption_lv", ngMode: "m3", dietMode: "profile", dietProfile: "medium_meat" };
@@ -166,7 +168,7 @@ const t = (k) => (I18N[lang] && I18N[lang][k]) || k;
 /* THEME & I18N */
 function applyTheme() {
   document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem("karbontr_theme", theme);
+  localStorage.setItem("karbontr_theme_v2", theme);
   $("icon-moon").classList.toggle("hidden", theme === "dark");
   $("icon-sun").classList.toggle("hidden", theme !== "dark");
   $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
@@ -443,12 +445,14 @@ function clearWhatIf() {
 
 /* RENDERERS */
 function animateTotal(target) {
-  const start = displayedTotal, t0 = performance.now(), dur = 240;
+  const start = displayedTotal, t0 = performance.now(), dur = 280;
   function step(now) {
     const p = Math.min(1, (now - t0) / dur);
     const v = start + (target - start) * (1 - Math.pow(1 - p, 3));
-    $("kpi-total").textContent = v.toFixed(2);
-    $("mini-total").textContent = v.toFixed(2);
+    const txt = v.toFixed(2);
+    $("kpi-total").textContent = txt;
+    $("mini-total").textContent = txt;
+    if ($("hero-total")) $("hero-total").textContent = txt;
     if (p < 1) requestAnimationFrame(step);
     else displayedTotal = target;
   }
@@ -502,6 +506,8 @@ function renderAll(r, wif) {
     if (el) el.textContent = `${c.annual_t_co2e.toFixed(2)}t`;
   });
 
+  renderFlagshipHero(r);
+  renderTrajectoryChart(r);
   renderDonut(r);
   renderBenchmarks(r, wif);
   renderQuickRecs(r);
@@ -1632,10 +1638,357 @@ window.addEventListener("keydown", (e) => {
   if (idx >= 0 && idx < views.length) switchView(views[idx]);
 });
 
+/* FLAGSHIP CLIMATE INTELLIGENCE: 3D GLOBE, AI COACH, TÜRKİYE MAP & 2050 TRAJECTORY */
+const TR_CITIES = [
+  { key: "istanbul", name: "İstanbul", x: 124, y: 72, hdd: 1850, ng: 78, kwh: 265, car: 520, metro: 260, bus: 140, note: "Marmara · Yoğun raylı sistem + ılıman kış (1.850 HDD)" },
+  { key: "bursa", name: "Bursa", x: 126, y: 108, hdd: 2150, ng: 88, kwh: 255, car: 640, metro: 140, bus: 110, note: "Güney Marmara · Sanayi + dengeli doğalgaz (2.150 HDD)" },
+  { key: "izmir", name: "İzmir", x: 82, y: 158, hdd: 1280, ng: 52, kwh: 320, car: 680, metro: 120, bus: 90, note: "Ege · Düşük kış ısıtması, yüksek yaz kliması (1.280 HDD)" },
+  { key: "antalya", name: "Antalya", x: 196, y: 204, hdd: 860, ng: 24, kwh: 370, car: 620, metro: 60, bus: 90, note: "Akdeniz · Minimum ısınma, yoğun klima elektriği (860 HDD)" },
+  { key: "ankara", name: "Ankara", x: 248, y: 112, hdd: 3200, ng: 95, kwh: 260, car: 600, metro: 150, bus: 120, note: "İç Anadolu · Karasal kış ısıtması + dengeli ulaşım (3.200 HDD)" },
+  { key: "konya", name: "Konya", x: 274, y: 168, hdd: 3100, ng: 108, kwh: 240, car: 720, metro: 70, bus: 80, note: "İç Anadolu · Yüksek güneş potansiyeli + soğuk kış (3.100 HDD)" },
+  { key: "gaziantep", name: "Gaziantep", x: 434, y: 186, hdd: 2180, ng: 82, kwh: 295, car: 700, metro: 40, bus: 110, note: "Güneydoğu · Sıcak yaz kliması + orta kış ısıtması (2.180 HDD)" },
+  { key: "erzurum", name: "Erzurum", x: 528, y: 104, hdd: 4850, ng: 165, kwh: 245, car: 540, metro: 0, bus: 130, note: "Doğu Anadolu · Ekstrem karasal kış ısıtması (4.850 HDD)" }
+];
+
+function renderTurkiyeMap() {
+  const g = $("tr-city-nodes");
+  if (!g) return;
+  g.innerHTML = TR_CITIES.map(c => {
+    const isAct = c.key === activeTrCity;
+    const fill = isAct ? "var(--accent)" : "var(--blue)";
+    return `
+      <g class="tr-city-node ${isAct ? "active" : ""}" onclick="selectTrCity('${c.key}')">
+        <circle class="pulse" cx="${c.x}" cy="${c.y}" r="${isAct ? 11 : 6}" fill="${fill}" fill-opacity="${isAct ? 0.35 : 0.14}"/>
+        <circle class="core" cx="${c.x}" cy="${c.y}" r="${isAct ? 6 : 4.5}" fill="${fill}" stroke="var(--bg-surface-solid)" stroke-width="1.8" filter="url(#cityGlow)"/>
+        <text x="${c.x}" y="${c.y - 11}" text-anchor="middle" font-size="${isAct ? 11 : 10}" font-weight="${isAct ? 800 : 600}" fill="${isAct ? "var(--ink)" : "var(--ink-2)"}" style="pointer-events:none;">${c.name}</text>
+      </g>
+    `;
+  }).join("");
+}
+
+function selectTrCity(key) {
+  const c = TR_CITIES.find(x => x.key === key);
+  if (!c) return;
+  activeTrCity = key;
+  renderTurkiyeMap();
+  if ($("tr-city-badge")) $("tr-city-badge").textContent = `${c.name} · ${c.hdd.toLocaleString()} HDD`;
+  if ($("tr-city-note")) $("tr-city-note").textContent = c.note;
+  if ($("hero-city-tag")) $("hero-city-tag").textContent = `Bölge: ${c.name} · EVÇED LV`;
+  setVal("natural_gas_m3_per_month", c.ng);
+  setVal("monthly_kwh", c.kwh);
+  setVal("car_km_per_month", c.car);
+  setVal("metro_tram_km_per_month", c.metro);
+  setVal("bus_km_per_month", c.bus);
+  showToast(`${c.name} bölgesel iklim profili uygulandı (${c.hdd.toLocaleString()} HDD).`);
+}
+
+function renderFlagshipHero(r) {
+  const totalT = r.total_annual_t_co2e;
+  const kg = r.total_annual_kg_co2e;
+  const diff = r.benchmarks.vs_turkiye_avg_pct;
+
+  // Grade calculation (A+ <= 2.0t, A <= 3.0t, B <= 4.8t, C <= 6.4t, D <= 9.0t, F > 9.0t)
+  let grade = "B", gColor = "var(--accent)", pillTxt = "DENGELİ BİOSFER";
+  if (totalT <= 2.0) { grade = "A+"; gColor = "var(--accent)"; pillTxt = "PARİS 1.5°C UYUMLU"; }
+  else if (totalT <= 3.2) { grade = "A"; gColor = "var(--accent)"; pillTxt = "DÜŞÜK EMİSYON"; }
+  else if (totalT <= 5.0) { grade = "B"; gColor = "var(--cyan)"; pillTxt = "TR ORT. ALTINDA"; }
+  else if (totalT <= 6.4) { grade = "C"; gColor = "var(--amber)"; pillTxt = "ORTA RİSK BANDI"; }
+  else if (totalT <= 9.5) { grade = "D"; gColor = "var(--amber)"; pillTxt = "YÜKSEK YOĞUNLUK"; }
+  else { grade = "F"; gColor = "var(--rose)"; pillTxt = "KRİTİK EMİSYON"; }
+
+  const gEl = $("hero-grade");
+  if (gEl) {
+    gEl.textContent = lang === "tr" ? `İKLİM NOTU: ${grade}` : `CLIMATE GRADE: ${grade}`;
+    gEl.style.color = gColor;
+  }
+  if ($("globe-status-pill")) {
+    $("globe-status-pill").textContent = pillTxt;
+    $("globe-status-pill").style.color = gColor;
+  }
+  if ($("hero-budget-tag")) $("hero-budget-tag").textContent = `Paris 2050 Bütçesi: ${r.benchmarks.vs_paris_target_ratio}×`;
+  const hVs = $("hero-vs-tr");
+  if (hVs) {
+    hVs.textContent = `${diff >= 0 ? "+" : ""}${diff}% TR Ort.`;
+    hVs.className = `delta-pill ${diff <= 0 ? "delta-good" : "delta-bad"}`;
+  }
+
+  // Real-world physical equivalencies (22 kg/tree/yr; 3.0 m² Arctic sea ice / tCO2e; 0.171 kg/km petrol)
+  if ($("eq-trees")) $("eq-trees").textContent = `${Math.round(kg / 22).toLocaleString()} ağaç`;
+  if ($("eq-ice")) $("eq-ice").textContent = `${(totalT * 3.0).toFixed(1)} m²`;
+  if ($("eq-km")) $("eq-km").textContent = `${Math.round(kg / 0.171).toLocaleString()} km`;
+
+  // AI Climate Coach Live Hotspot Diagnostics
+  const sortedCats = [...r.categories].sort((a, b) => b.annual_kg_co2e - a.annual_kg_co2e);
+  const topCat = sortedCats[0];
+  const top3 = r.recommendations.slice(0, 3);
+  const top3Sum = top3.reduce((s, x) => s + x.estimated_saving_t_co2e_year, 0);
+  const topAction = top3[0];
+  if ($("coach-save-pill")) $("coach-save-pill").textContent = `-${top3Sum.toFixed(2)} t potansiyel`;
+  const coachEl = $("coach-body");
+  if (coachEl && topCat) {
+    const catName = t(CAT_KEYS[topCat.category] || topCat.category);
+    const treesSaved = Math.round((top3Sum * 1000) / 22);
+    const actTitle = topAction ? (lang === "tr" ? topAction.title_tr : topAction.title_en) : "";
+    coachEl.innerHTML = lang === "tr"
+      ? `En büyük emisyon sürücünüz <strong>${catName} (%${topCat.share_pct.toFixed(0)} · ${topCat.annual_t_co2e.toFixed(2)} t)</strong>. ${topAction ? `Öncelikli hamle: <strong>${actTitle}</strong> (-${topAction.estimated_saving_t_co2e_year.toFixed(2)} t/yıl). ` : ""}İlk 3 aksiyonla yıllık <strong>${top3Sum.toFixed(2)} t CO₂e</strong> (≈ ${treesSaved} yetişkin ağaç) tasarruf edebilirsiniz.`
+      : `Your #1 hotspot is <strong>${catName} (${topCat.share_pct.toFixed(0)}% · ${topCat.annual_t_co2e.toFixed(2)} t)</strong>. ${topAction ? `Top lever: <strong>${actTitle}</strong> (-${topAction.estimated_saving_t_co2e_year.toFixed(2)} t/yr). ` : ""}Top 3 actions save <strong>${top3Sum.toFixed(2)} t CO₂e/yr</strong> (≈ ${treesSaved} trees).`;
+  }
+}
+
+function applyTop3WhatIf() {
+  if (!lastResult || !lastResult.recommendations.length) { switchView("whatif"); return; }
+  selectedActions = lastResult.recommendations.slice(0, 3).map(x => x.id);
+  switchView("whatif");
+  runWhatIf();
+  showToast("En yüksek etkili 3 aksiyon What-If Şelalesine uygulandı!");
+}
+
+/* INTERACTIVE 2026-2050 TRAJECTORY & 12-MONTH SEASONALITY STUDIO */
+function setTrajMode(mode) {
+  trajMode = mode;
+  $("seg-traj-2050")?.classList.toggle("active", mode === "2050");
+  $("seg-traj-season")?.classList.toggle("active", mode === "season");
+  if ($("traj-title")) {
+    $("traj-title").textContent = mode === "2050"
+      ? "2026–2050 Kümülatif Karbon Yörüngesi"
+      : "12 Aylık Türkiye Mevsimsel Emisyon Profili";
+  }
+  if ($("traj-sub")) {
+    $("traj-sub").textContent = mode === "2050"
+      ? "Mevcut rotanız vs optimize What-If rotanız ve Paris 1.5°C koridoru (fareyle yıl seçin)."
+      : "Kış doğalgaz/kömür ısınması ve yaz klima elektriği dalgalanması (fareyle ay seçin).";
+  }
+  if (lastResult) renderTrajectoryChart(lastResult);
+}
+
+function renderTrajectoryChart(r) {
+  const svg = $("traj-svg");
+  const tip = $("traj-tooltip");
+  if (!svg || !r) return;
+  const W = 560, H = 196, padL = 44, padR = 18, padT = 18, padB = 28;
+  const cw = W - padL - padR, ch = H - padT - padB;
+
+  if (trajMode === "season") {
+    const months = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+    const heat = (r.categories.find(c => c.category === "heating")?.annual_kg_co2e || 0) / 12;
+    const elec = (r.categories.find(c => c.category === "electricity")?.annual_kg_co2e || 0) / 12;
+    const base = Math.max(10, r.total_monthly_kg_co2e - heat - elec);
+    const hW = [2.1, 1.9, 1.5, 0.9, 0.3, 0.1, 0.1, 0.1, 0.2, 0.7, 1.4, 2.0];
+    const eW = [1.05, 1.0, 0.95, 0.9, 0.9, 1.05, 1.28, 1.30, 1.0, 0.9, 0.95, 1.05];
+    const vals = months.map((m, i) => ({
+      m,
+      kg: base + heat * hW[i] + elec * eW[i],
+      heatKg: heat * hW[i],
+      elecKg: elec * eW[i]
+    }));
+    const maxV = Math.max(...vals.map(v => v.kg), 100) * 1.15;
+    const bw = cw / 12;
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="seaBarGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--accent)"/>
+          <stop offset="100%" stop-color="var(--accent-2)" stop-opacity="0.45"/>
+        </linearGradient>
+      </defs>
+      ${[0.25, 0.5, 0.75, 1].map(f => {
+        const y = padT + ch * (1 - f);
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3"/>
+                <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9.5" fill="var(--ink-3)" class="mono">${Math.round(maxV * f)}</text>`;
+      }).join("")}
+      ${vals.map((v, i) => {
+        const h = Math.max(4, (v.kg / maxV) * ch);
+        const x = padL + i * bw + 6;
+        const y = padT + ch - h;
+        return `
+          <rect x="${x}" y="${y}" width="${bw - 12}" height="${h}" rx="5" fill="url(#seaBarGrad)" style="cursor:pointer;transition:opacity 0.15s;"
+                onmouseenter="showTrajTip(event,'<strong>${v.m}</strong> · ${v.kg.toFixed(0)} kg CO₂e<br/><span style=color:var(--ink-3)>Isınma: ${v.heatKg.toFixed(0)} kg · Elektrik: ${v.elecKg.toFixed(0)} kg</span>')"
+                onmouseleave="hideTrajTip()"/>
+          <text x="${x + (bw - 12) / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--ink-3)">${v.m}</text>
+        `;
+      }).join("")}
+    `;
+    return;
+  }
+
+  // 2026..2050 Cumulative Trajectory (25 years)
+  const years = Array.from({ length: 25 }, (_, i) => 2026 + i);
+  const top3Sum = r.recommendations.slice(0, 3).reduce((s, x) => s + x.estimated_saving_t_co2e_year, 0);
+  const optAnnual = Math.max(0.6, r.total_annual_t_co2e - top3Sum);
+  const bau = years.map((yr, i) => r.total_annual_t_co2e * (i + 1));
+  const opt = years.map((yr, i) => optAnnual * (i + 1));
+  const paris = years.map((yr, i) => 2.0 * (i + 1));
+  const maxY = Math.max(bau[bau.length - 1], paris[paris.length - 1], 30) * 1.1;
+
+  const xOf = (i) => padL + (i / (years.length - 1)) * cw;
+  const yOf = (v) => padT + ch - (v / maxY) * ch;
+  const pathOf = (arr) => arr.map((v, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+  const bauPath = pathOf(bau);
+  const optPath = pathOf(opt);
+  const parisPath = pathOf(paris);
+  const bauArea = `${bauPath} L${xOf(24).toFixed(1)},${(padT + ch).toFixed(1)} L${xOf(0).toFixed(1)},${(padT + ch).toFixed(1)} Z`;
+  const optArea = `${optPath} L${xOf(24).toFixed(1)},${(padT + ch).toFixed(1)} L${xOf(0).toFixed(1)},${(padT + ch).toFixed(1)} Z`;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="bauGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--rose)" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="var(--rose)" stop-opacity="0.0"/>
+      </linearGradient>
+      <linearGradient id="optGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.32"/>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0"/>
+      </linearGradient>
+    </defs>
+    ${[0.25, 0.5, 0.75, 1].map(f => {
+      const y = padT + ch * (1 - f);
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3"/>
+              <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9.5" fill="var(--ink-3)" class="mono">${Math.round(maxY * f)}t</text>`;
+    }).join("")}
+    <path d="${bauArea}" fill="url(#bauGrad)"/>
+    <path d="${optArea}" fill="url(#optGrad)"/>
+    <path d="${bauPath}" fill="none" stroke="var(--rose)" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="${optPath}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="${parisPath}" fill="none" stroke="var(--blue)" stroke-width="1.6" stroke-dasharray="5 4"/>
+    ${[0, 6, 12, 18, 24].map(i => `<text x="${xOf(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--ink-3)" class="mono">${years[i]}</text>`).join("")}
+    <text x="${W - padR - 4}" y="${Math.max(padT + 10, yOf(bau[24]) - 5)}" text-anchor="end" font-size="10" font-weight="700" fill="var(--rose)" class="mono">Mevcut: ${bau[24].toFixed(0)}t</text>
+    <text x="${W - padR - 4}" y="${Math.max(padT + 22, yOf(opt[24]) - 5)}" text-anchor="end" font-size="10" font-weight="700" fill="var(--accent)" class="mono">Optimize: ${opt[24].toFixed(0)}t</text>
+    <text x="${W - padR - 4}" y="${Math.min(padT + ch - 4, yOf(paris[24]) + 11)}" text-anchor="end" font-size="9.5" font-weight="600" fill="var(--blue)" class="mono">Paris 1.5°C: 50t</text>
+    ${years.map((yr, i) => {
+      const saved = bau[i] - opt[i];
+      return `<rect x="${(xOf(i) - cw / 50).toFixed(1)}" y="${padT}" width="${(cw / 24).toFixed(1)}" height="${ch}" fill="transparent" style="cursor:crosshair;"
+        onmouseenter="showTrajTip(event,'<strong>${yr} (Kümülatif)</strong><br/>Mevcut: <span style=color:var(--rose)>${bau[i].toFixed(1)} t</span> · Optimize: <span style=color:var(--accent)>${opt[i].toFixed(1)} t</span><br/>Tasarruf: <strong>${saved.toFixed(1)} t CO₂e</strong>')"
+        onmouseleave="hideTrajTip()"/>`;
+    }).join("")}
+  `;
+  if (tip) tip.classList.remove("show");
+}
+
+function showTrajTip(ev, html) {
+  const wrap = $("traj-wrap");
+  const tip = $("traj-tooltip");
+  if (!wrap || !tip) return;
+  const rect = wrap.getBoundingClientRect();
+  tip.innerHTML = html;
+  const x = Math.min(rect.width - 190, Math.max(10, ev.clientX - rect.left + 12));
+  const y = Math.max(8, ev.clientY - rect.top - 58);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+  tip.classList.add("show");
+}
+function hideTrajTip() { $("traj-tooltip")?.classList.remove("show"); }
+
+/* 60FPS 3D WIREFRAME CARBON BIOSPHERE GLOBE */
+function initCarbonGlobe() {
+  const canvas = $("carbon-globe");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2, R = 118;
+  const particles = Array.from({ length: 42 }, (_, i) => ({
+    angle: (i / 42) * Math.PI * 2,
+    orbit: R + 16 + (i % 5) * 8,
+    tilt: ((i % 7) - 3) * 0.24,
+    speed: 0.004 + (i % 4) * 0.0022,
+    size: 1.8 + (i % 3) * 1.1
+  }));
+  let rot = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const total = displayedTotal || 4.89;
+    const isHigh = total > 7.5;
+    const isMid = total > 3.5 && total <= 7.5;
+    const rgb = isHigh ? "251,113,133" : (isMid ? "245,158,11" : "16,185,129");
+    const rgb2 = "6,182,212";
+
+    // Outer Atmospheric Halo
+    const glow = ctx.createRadialGradient(cx, cy, R * 0.35, cx, cy, R * 1.48);
+    glow.addColorStop(0, `rgba(${rgb}, 0.26)`);
+    glow.addColorStop(0.65, `rgba(${rgb2}, 0.09)`);
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sphere Body
+    const sphereGrad = ctx.createRadialGradient(cx - 34, cy - 34, 16, cx, cy, R);
+    sphereGrad.addColorStop(0, `rgba(${rgb}, 0.34)`);
+    sphereGrad.addColorStop(0.55, `rgba(${rgb2}, 0.14)`);
+    sphereGrad.addColorStop(1, "rgba(5, 10, 18, 0.55)");
+    ctx.fillStyle = sphereGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wireframe Latitudes
+    ctx.strokeStyle = `rgba(${rgb}, 0.34)`;
+    ctx.lineWidth = 1.15;
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const rad = (lat * Math.PI) / 180;
+      const y = cy + Math.sin(rad) * R;
+      const rx = Math.cos(rad) * R;
+      ctx.beginPath();
+      ctx.ellipse(cx, y, rx, rx * 0.24, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Rotating 3D Longitudes
+    for (let i = 0; i < 6; i++) {
+      const a = rot + (i * Math.PI) / 6;
+      const rx = Math.abs(Math.cos(a)) * R;
+      ctx.strokeStyle = `rgba(${i % 2 === 0 ? rgb : rgb2}, 0.32)`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, Math.max(2, rx), R, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Crisp Rim Ring
+    ctx.strokeStyle = `rgba(${rgb}, 0.72)`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Orbiting CO2 Telemetry Particles (count & velocity react to footprint)
+    const activeCount = Math.min(particles.length, Math.max(12, Math.round(total * 4.5)));
+    const velMult = Math.min(2.6, 0.7 + total * 0.14);
+    for (let i = 0; i < activeCount; i++) {
+      const p = particles[i];
+      p.angle += p.speed * velMult;
+      const px = cx + Math.cos(p.angle) * p.orbit;
+      const py = cy + Math.sin(p.angle) * p.orbit * 0.38 + Math.sin(p.angle + p.tilt) * 44 * p.tilt;
+      const depth = (Math.sin(p.angle) + 1) / 2;
+      ctx.fillStyle = `rgba(${i % 3 === 0 ? rgb2 : rgb}, ${(0.25 + depth * 0.75).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * (0.7 + depth * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    rot += 0.0055;
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
+/* LINEAR / STRIPE MOUSE-TRACKING SPOTLIGHT GLOW */
+function initCardSpotlights() {
+  document.addEventListener("mousemove", (e) => {
+    const card = e.target.closest?.(".card");
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  }, { passive: true });
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   applyTheme();
   applyI18n();
   paintAllRanges();
+  renderTurkiyeMap();
+  initCarbonGlobe();
+  initCardSpotlights();
   syncAuthUi();
   syncServerHealth();
   if (authToken) {
