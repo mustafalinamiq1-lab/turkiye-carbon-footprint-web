@@ -11,7 +11,7 @@ const I18N = {
     susTitle: "Canlı Kullanıcı Çalışması: SUS Kullanılabilirlik & C4 Öneri Faydası Anketi",
     susSub: "Proposal C4 (≥%70 fayda) ve C6 (SUS ≥ 68, n ≥ 15) kriterleri için %100 anonim Brooke (1996) anketi — doğrudan bulut PostgreSQL'e kaydedilir ve CSV olarak dışa aktarılır.",
     liveLabel: "CANLI MODEL", themeDark: "Koyu Mod", themeLight: "Açık Mod",
-    btnSaveShort: "Kaydet", btnLogout: "Çıkış Yap", anonBadge: "Anonim Mod · KVKK 6698",
+    btnSaveShort: "Kaydet", btnLogout: "Çıkış Yap", btnCopy: "Paylaş", anonBadge: "Anonim Mod · KVKK 6698",
     pStudent: "İstanbul Öğrenci", pAnkara: "Ankara Aile", pIzmir: "İzmir Sık Uçan", pEco: "Düşük Karbon", pAnatolia: "Anadolu (LPG+Kömür)",
     kpiAnnual: "Yıllık Toplam Ayak İzi", kpiMonthly: "Aylık Ortalama & Mevsimsellik", kpiSeasonNote: "Oca–Ara tahmini mevsimsel eğri",
     kpiUnc: "Belirsizlik Bandı (RSS)", kpiUncNote: "Kareler toplamı (quadrature) yayılımı",
@@ -56,7 +56,7 @@ const I18N = {
     susTitle: "Live User Study: SUS Usability & C4 Recommendation Usefulness Survey",
     susSub: "100% anonymous Brooke (1996) SUS survey for Proposal C4 (≥70% usefulness) & C6 (SUS ≥ 68, n ≥ 15) — stored in Cloud PostgreSQL with 1-click CSV export.",
     liveLabel: "LIVE MODEL", themeDark: "Dark Mode", themeLight: "Light Mode",
-    btnSaveShort: "Save", btnLogout: "Sign Out", anonBadge: "Anonymous · KVKK 6698",
+    btnSaveShort: "Save", btnLogout: "Sign Out", btnCopy: "Share", anonBadge: "Anonymous · KVKK 6698",
     pStudent: "Istanbul Student", pAnkara: "Ankara Family", pIzmir: "Izmir Flyer", pEco: "Low-Carbon", pAnatolia: "Anatolia (LPG+Coal)",
     kpiAnnual: "Annual Total Footprint", kpiMonthly: "Monthly Avg & Seasonality", kpiSeasonNote: "Jan–Dec estimated seasonal curve",
     kpiUnc: "Uncertainty Band (RSS)", kpiUncNote: "Root-sum-square (quadrature) bounds",
@@ -172,19 +172,31 @@ let dbHistory = [];
 const $ = (id) => document.getElementById(id);
 const num = (id) => Math.max(0, Number($(id)?.value || 0));
 const t = (k) => (I18N[lang] && I18N[lang][k]) || k;
+function escHtml(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
-/* THEME & I18N */
+/* THEME & I18N (ZERO-FREEZE INSTANT SWITCH) */
 function applyTheme() {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("karbontr_theme_v2", theme);
   $("icon-moon").classList.toggle("hidden", theme === "dark");
   $("icon-sun").classList.toggle("hidden", theme !== "dark");
   $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
-  if (lastResult) renderWaterfall(lastResult, lastWhatIf);
+  if (lastResult && currentView === "whatif") renderWaterfall(lastResult, lastWhatIf);
 }
 function toggleTheme() {
+  const root = document.documentElement;
+  root.classList.add("theme-switching");
   theme = theme === "light" ? "dark" : "light";
   applyTheme();
+  void root.offsetHeight;
+  requestAnimationFrame(() => root.classList.remove("theme-switching"));
 }
 
 function applyI18n() {
@@ -945,13 +957,6 @@ function setAuthMode(mode) {
   $("auth-err").textContent = "";
 }
 
-async function demoLogin() {
-  $("auth-email").value = "demo@aydin.edu.tr";
-  $("auth-pass").value = "DemoKarbon2026!";
-  setAuthMode("login");
-  await submitAuth();
-}
-
 let modalTab = "login";
 let serverEmailProvider = "in_app_preview";
 
@@ -1114,13 +1119,6 @@ function showModalVerifyPane(deliveryMsg, errorMsg = "") {
     ? `Doğrulama kodu (yerel geliştirme önizleme kodu: ${prevCode}):`
     : `${emailLabel} gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin (gelmediyse Spam/Tanıtımlar klasörünü kontrol edip "Tekrar Gönder"e basın):`);
   setTimeout(() => document.querySelector("#m-otp-boxes .otp-box")?.focus(), 80);
-}
-
-async function demoLoginFromModal() {
-  $("m-email").value = "demo@aydin.edu.tr";
-  $("m-pass").value = "DemoKarbon2026!";
-  setModalTab("login");
-  await submitModalAuth();
 }
 
 async function submitModalAuth() {
@@ -1347,6 +1345,11 @@ function syncAuthUi() {
   $("user-bar")?.classList.toggle("hidden", !signedIn);
   $("top-logout-btn")?.classList.toggle("hidden", !signedIn);
   $("kvkk-logout-btn")?.classList.toggle("hidden", !signedIn);
+  $("kvkk-danger-zone")?.classList.toggle("hidden", !signedIn);
+  if (!signedIn && $("delete-confirm-input")) {
+    $("delete-confirm-input").value = "";
+    updateDeleteBtnState();
+  }
   const topLbl = $("top-auth-lbl");
   if (topLbl) {
     topLbl.textContent = signedIn && authUser
@@ -1468,15 +1471,15 @@ function renderHistory() {
     el.innerHTML = dbHistory.map(item => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);">
         <div>
-          <strong style="font-size:13px;">${item.label}</strong>
-          <div class="mono" style="font-size:11px;color:var(--ink-3);">${new Date(item.created_at).toLocaleString()} · ${item.registry_version}</div>
+          <strong style="font-size:13px;">${escHtml(item.label)}</strong>
+          <div class="mono" style="font-size:11px;color:var(--ink-3);">${escHtml(new Date(item.created_at).toLocaleString())} · ${escHtml(item.registry_version)}</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="mono" style="text-align:right;">
-            <strong style="color:var(--accent);">${item.total_annual_t_co2e.toFixed(2)} t CO₂e</strong>
-            <div style="font-size:10.5px;color:var(--ink-3);">${item.rss_low_annual_t_co2e.toFixed(2)}–${item.rss_high_annual_t_co2e.toFixed(2)} t</div>
+            <strong style="color:var(--accent);">${Number(item.total_annual_t_co2e).toFixed(2)} t CO₂e</strong>
+            <div style="font-size:10.5px;color:var(--ink-3);">${Number(item.rss_low_annual_t_co2e).toFixed(2)}–${Number(item.rss_high_annual_t_co2e).toFixed(2)} t</div>
           </div>
-          <button class="icon-btn" style="height:28px;color:var(--rose);" onclick="deleteDbRecord(${item.id})">Sil</button>
+          <button class="icon-btn" style="height:28px;color:var(--rose);" onclick="deleteDbRecord(${Number(item.id)})">Sil</button>
         </div>
       </div>`).join("");
     return;
@@ -1514,17 +1517,50 @@ async function exportKvkkData() {
   showToast("KVKK Madde 11 JSON verisi indirildi.");
 }
 
+function updateDeleteBtnState() {
+  const inp = $("delete-confirm-input");
+  const btn = $("kvkk-delete-confirm-btn");
+  if (!btn || !inp) return;
+  const ok = inp.value.trim().toUpperCase() === "SİL" || inp.value.trim().toUpperCase() === "SIL";
+  btn.disabled = !ok;
+  btn.style.opacity = ok ? "1" : "0.45";
+}
+
 async function deleteKvkkData() {
-  if (authToken) {
-    if (!window.confirm("Veritabanındaki hesabınız ve tüm geçmiş kayıtlarınız kalıcı olarak silinecek. Onaylıyor musunuz?")) return;
-    await fetch("/api/v1/privacy/account", { method: "DELETE", headers: authHeaders() });
-    logoutUser();
-    showToast("Hesabınız ve veritabanı kayıtlarınız kalıcı olarak silindi.");
-    return;
+  if (!authToken) return;
+  const inp = $("delete-confirm-input");
+  if (inp) {
+    const val = inp.value.trim().toUpperCase();
+    if (val !== "SİL" && val !== "SIL") {
+      showToast("Onaylamak için önce 'SİL' yazmalısınız.");
+      return;
+    }
   }
-  localStorage.removeItem("karbontr_history");
-  renderHistory();
-  showToast(lang === "tr" ? "Tüm yerel kayıtlar silindi." : "All local data erased.");
+  const res = await fetch("/api/v1/privacy/account", { method: "DELETE", headers: authHeaders() });
+  if (!res.ok) { showToast("Hesap silme işlemi başarısız oldu."); return; }
+  if (inp) inp.value = "";
+  updateDeleteBtnState();
+  logoutUser();
+  showToast("Hesabınız ve tüm veritabanı kayıtlarınız KVKK Md. 7 kapsamında kalıcı olarak silindi.");
+}
+
+async function copySummary() {
+  if (!lastResult) return;
+  const r = lastResult;
+  const txt = [
+    `KarbonTR — Kişisel Karbon Ayak İzi Özeti (${r.registry_version})`,
+    `• Yıllık Toplam: ${r.total_annual_t_co2e.toFixed(2)} t CO₂e/yıl (RSS: ${r.rss_low_annual_t_co2e.toFixed(2)}–${r.rss_high_annual_t_co2e.toFixed(2)} t)`,
+    `• Türkiye Ortalamasına Göre: ${r.benchmarks.vs_turkiye_avg_pct >= 0 ? "+" : ""}${r.benchmarks.vs_turkiye_avg_pct}%`,
+    `• Paris 2050 Hedefi (2.0 t): ${r.benchmarks.vs_paris_target_ratio}×`,
+    ...r.categories.map(c => `  - ${t(CAT_KEYS[c.category] || c.category)}: ${c.annual_t_co2e.toFixed(2)} t (%${c.share_pct.toFixed(0)})`),
+    `Canlı Analiz: https://karbontr-web.onrender.com`
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast(lang === "tr" ? "Karbon özetiniz panoya kopyalandı!" : "Carbon summary copied to clipboard!");
+  } catch {
+    showToast(lang === "tr" ? "Kopyalama izni verilemedi." : "Clipboard unavailable.");
+  }
 }
 
 function showToast(msg) {
@@ -1744,7 +1780,8 @@ function renderTurkiyeMap() {
     const isAct = c.key === activeTrCity;
     const fill = isAct ? "var(--accent)" : "var(--blue)";
     return `
-      <g class="tr-city-node ${isAct ? "active" : ""}" onclick="selectTrCity('${c.key}')">
+      <g class="tr-city-node ${isAct ? "active" : ""}" onclick="selectTrCity('${c.key}')"
+         onmouseenter="showMapTip(event,'${c.key}')" onmouseleave="hideMapTip()">
         <circle class="pulse" cx="${c.x}" cy="${c.y}" r="${isAct ? 11 : 6}" fill="${fill}" fill-opacity="${isAct ? 0.35 : 0.14}"/>
         <circle class="core" cx="${c.x}" cy="${c.y}" r="${isAct ? 6 : 4.5}" fill="${fill}" stroke="var(--bg-surface-solid)" stroke-width="1.8" filter="url(#cityGlow)"/>
         <text x="${c.x}" y="${c.y - 11}" text-anchor="middle" font-size="${isAct ? 11 : 10}" font-weight="${isAct ? 800 : 600}" fill="${isAct ? "var(--ink)" : "var(--ink-2)"}" style="pointer-events:none;">${c.name}</text>
@@ -1752,6 +1789,21 @@ function renderTurkiyeMap() {
     `;
   }).join("");
 }
+
+function showMapTip(ev, key) {
+  const c = TR_CITIES.find(x => x.key === key);
+  const wrap = document.querySelector(".tr-map-wrap");
+  const tip = $("map-tooltip");
+  if (!c || !wrap || !tip) return;
+  const rect = wrap.getBoundingClientRect();
+  tip.innerHTML = `<strong>${escHtml(c.name)}</strong> · <span class="mono" style="color:var(--accent);">${c.hdd.toLocaleString()} HDD</span><br/><span style="color:var(--ink-3);">Doğalgaz: ${c.ng} m³/ay · Elektrik: ${c.kwh} kWh/ay</span>`;
+  const x = Math.min(rect.width - 210, Math.max(8, ev.clientX - rect.left + 12));
+  const y = Math.max(8, ev.clientY - rect.top - 52);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+  tip.classList.add("show");
+}
+function hideMapTip() { $("map-tooltip")?.classList.remove("show"); }
 
 function selectTrCity(key) {
   const c = TR_CITIES.find(x => x.key === key);
@@ -1797,6 +1849,15 @@ function renderFlagshipHero(r) {
   if (hVs) {
     hVs.textContent = `${diff >= 0 ? "+" : ""}${diff}% TR Ort.`;
     hVs.className = `delta-pill ${diff <= 0 ? "delta-good" : "delta-bad"}`;
+  }
+
+  // Live Category Proportion Bar inside Hero
+  const shareBar = $("hero-share-bar");
+  if (shareBar) {
+    shareBar.innerHTML = r.categories
+      .filter(c => c.share_pct > 0)
+      .map(c => `<div title="${escHtml(t(CAT_KEYS[c.category] || c.category))}: ${c.annual_t_co2e.toFixed(2)} t (${c.share_pct.toFixed(0)}%)" style="width:${c.share_pct}%;background:${CAT_COLORS[c.category]};transition:width 0.35s ease;"></div>`)
+      .join("");
   }
 
   // Real-world physical equivalencies (22 kg/tree/yr; 3.0 m² Arctic sea ice / tCO2e; 0.171 kg/km petrol)
@@ -1981,6 +2042,10 @@ function initCarbonGlobe() {
   let rot = 0;
 
   function draw() {
+    if (document.hidden) {
+      requestAnimationFrame(draw);
+      return;
+    }
     ctx.clearRect(0, 0, W, H);
     const total = displayedTotal || 4.89;
     const isHigh = total > 7.5;

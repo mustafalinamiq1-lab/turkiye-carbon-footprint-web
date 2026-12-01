@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hmac
 import io
 import statistics
 from datetime import datetime, timedelta, timezone
@@ -306,7 +307,9 @@ def verify_email(
             kvkk_consent_at=user.kvkk_consent_at,
             created_at=user.created_at,
         )
-    if not user.verification_code or req.code.strip() != user.verification_code:
+    if not user.verification_code or not hmac.compare_digest(
+        req.code.strip(), user.verification_code
+    ):
         raise HTTPException(status_code=400, detail="Invalid verification code.")
     user.email_verified = True
     user.verification_code = None
@@ -377,7 +380,9 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)) -
 def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)) -> dict[str, str]:
     email_norm = req.email.strip().lower()
     user = db.query(User).filter(User.email == email_norm).first()
-    if user is None or not user.reset_code or user.reset_code != req.code.strip():
+    if user is None or not user.reset_code or not hmac.compare_digest(
+        req.code.strip(), user.reset_code
+    ):
         raise HTTPException(status_code=400, detail="Invalid or expired reset code.")
     expires_at = user.reset_code_expires_at
     if expires_at is not None:

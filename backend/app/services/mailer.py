@@ -182,7 +182,11 @@ def _dispatch_email_detailed(
             logger.warning("SMTP exception for %s: %s", to_email, exc)
 
     if configured_any:
-        return "delivery_failed", last_error or "Email provider rejected the delivery request."
+        logger.error("All configured email providers failed for %s: %s", to_email, last_error)
+        return (
+            "delivery_failed",
+            "E-posta gönderimi geçici olarak başarısız oldu. Lütfen adresinizi kontrol edip tekrar deneyin.",
+        )
     return "in_app_preview", None
 
 

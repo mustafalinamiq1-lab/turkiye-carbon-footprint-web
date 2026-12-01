@@ -243,3 +243,17 @@ def test_sus_user_study_submit_summary_and_csv() -> None:
     r_csv = _request("GET", "/api/v1/study/export.csv")
     assert r_csv.status_code == 200
     assert "participant_id,role_group,language,q1" in r_csv.text
+
+
+def test_security_headers_and_auth_no_store() -> None:
+    r = _request("GET", "/api/v1/health")
+    assert r.status_code == 200
+    assert r.headers.get("x-frame-options") == "DENY"
+    assert r.headers.get("x-content-type-options") == "nosniff"
+    assert "max-age=" in (r.headers.get("strict-transport-security") or "")
+    assert "frame-ancestors 'none'" in (r.headers.get("content-security-policy") or "")
+    assert r.headers.get("cross-origin-opener-policy") == "same-origin"
+
+    r_auth = _request("GET", "/api/v1/auth/me")
+    assert r_auth.status_code == 401
+    assert "no-store" in (r_auth.headers.get("cache-control") or "")

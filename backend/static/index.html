@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261201e" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261201f" />
 </head>
 <body>
   <div class="app-shell">
@@ -140,9 +140,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
             <span>PDF</span>
           </button>
-          <a class="icon-btn" href="/docs" target="_blank" rel="noopener" style="text-decoration:none;" title="OpenAPI / Swagger">
-            <span class="mono" style="font-size:11px;">API</span>
-          </a>
+          <button class="icon-btn" onclick="copySummary()" title="Hesaplama Özetini Kopyala">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <span data-i18n="btnCopy">Paylaş</span>
+          </button>
           <button class="icon-btn" id="top-auth-btn" onclick="openAuthView()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span id="top-auth-lbl">Giriş / Kayıt</span>
@@ -179,6 +180,7 @@
                 <span class="hero-big-unit">t CO₂e / yıl</span>
                 <span class="delta-pill delta-good" id="hero-vs-tr">-23.6% TR Ort.</span>
               </div>
+              <div class="hero-share-bar" id="hero-share-bar" aria-label="Kategori dağılım çubuğu"></div>
               <div class="equiv-strip">
                 <div class="equiv-pill">
                   <span class="equiv-val" id="eq-trees">222 ağaç</span>
@@ -325,6 +327,7 @@
                   </g>
                   <g id="tr-city-nodes"></g>
                 </svg>
+                <div class="chart-tooltip" id="map-tooltip"></div>
               </div>
             </div>
 
@@ -932,24 +935,22 @@
               <div style="display:flex;gap:8px;flex-wrap:wrap;" id="kvkk-action-btns">
                 <button class="icon-btn hidden" id="kvkk-logout-btn" onclick="logoutUser()">Çıkış Yap</button>
                 <button class="btn-primary btn-emerald" onclick="exportKvkkData()" data-i18n="kvkkExport">KVKK JSON İndir</button>
-                <button class="icon-btn" style="color:var(--rose);" onclick="deleteKvkkData()" data-i18n="kvkkDelete">Verileri / Hesabı Kalıcı Sil</button>
               </div>
             </div>
 
             <!-- REAL FASTAPI AUTH PANEL (shown when anonymous) -->
-            <div id="auth-panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px;padding:16px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);">
+            <div id="auth-panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px;padding:16px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);">
               <div>
                 <div style="display:flex;gap:6px;margin-bottom:10px;">
                   <button type="button" class="icon-btn" id="auth-tab-login" onclick="setAuthMode('login')" style="background:var(--bg-active);color:var(--fg-active);">Giriş Yap</button>
                   <button type="button" class="icon-btn" id="auth-tab-reg" onclick="setAuthMode('register')">Hesap Oluştur</button>
-                  <button type="button" class="icon-btn" style="border-color:var(--accent-border);color:var(--accent);" onclick="demoLogin()">Jüri Demo Girişi →</button>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px;">
                   <input type="text" id="auth-name" class="search-box hidden" placeholder="Ad Soyad" />
-                  <input type="email" id="auth-email" class="search-box" placeholder="E-posta (örn. demo@aydin.edu.tr)" />
+                  <input type="email" id="auth-email" class="search-box" placeholder="E-posta adresiniz" />
                   <input type="password" id="auth-pass" class="search-box" placeholder="Parola (en az 8 karakter)" />
                   <label id="auth-kvkk-wrap" class="hidden" style="display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:var(--ink-2);">
-                    <input type="checkbox" id="auth-kvkk" style="margin-top:2px;" />
+                    <input type="checkbox" id="auth-kvkk" style="margin-top:2px;accent-color:var(--accent);" />
                     <span>6698 sayılı KVKK kapsamında verilerimin yalnızca hesaplama geçmişimi saklamak için işlenmesine açık rıza veriyorum.</span>
                   </label>
                   <div style="display:flex;align-items:center;gap:10px;">
@@ -958,11 +959,11 @@
                   </div>
                 </div>
               </div>
-              <div style="font-size:12px;color:var(--ink-2);display:flex;flex-direction:column;justify-content:center;gap:6px;">
-                <strong>Gerçek Veritabanı &amp; JWT Modu</strong>
-                <span>• Anonim modda hiçbir kişisel veriniz sunucuya kaydedilmez.</span>
-                <span>• <strong>Jüri Demo Girişi</strong> (<code>demo@aydin.edu.tr</code>) ile 4 aylık örnek azaltım trendini ve gerçek SQLite/PostgreSQL kayıtlarını anında inceleyebilirsiniz.</span>
-                <span>• Kayıtlı hesaplarda <strong>KVKK JSON İndir</strong> ve <strong>Kalıcı Hesap Silme (CASCADE)</strong> doğrudan veritabanı üzerinde çalışır.</span>
+              <div style="font-size:12px;color:var(--ink-2);display:flex;flex-direction:column;justify-content:center;gap:7px;">
+                <strong style="color:var(--ink);">KVKK 6698 Uyumlu Bulut Saklama</strong>
+                <span>• Varsayılan anonim modda hiçbir kişisel veriniz sunucuya kaydedilmez.</span>
+                <span>• İsteğe bağlı hesap oluşturduğunuzda 6 haneli gerçek e-posta doğrulamasıyla geçmişinizi bulut PostgreSQL'de takip edebilirsiniz.</span>
+                <span>• Hesabınıza giriş yaptığınızda Madde 11 JSON dışa aktarımı ve Madde 7 kontrollü kalıcı silme hakkınız her zaman aktiftir.</span>
               </div>
             </div>
 
@@ -998,6 +999,23 @@
             </div>
 
             <div id="history-list"></div>
+
+            <!-- GUARDED KVKK ART. 7 DANGER ZONE (signed-in users only, requires typing SİL) -->
+            <details class="danger-zone hidden" id="kvkk-danger-zone">
+              <summary>
+                <span>KVKK Madde 7 · Kalıcı Hesap ve Veri Silme (Tehlikeli Alan)</span>
+                <span style="font-size:11px;opacity:0.8;">Genişlet ▾</span>
+              </summary>
+              <div class="danger-zone-body">
+                <div style="font-size:12px;color:var(--ink-2);">
+                  Bu işlem hesabınızı ve PostgreSQL veritabanındaki tüm kayıtlı karbon geçmişinizi geri dönüşsüz olarak (<code>CASCADE</code>) siler. Onaylamak için aşağıya <strong>SİL</strong> yazın:
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <input type="text" id="delete-confirm-input" class="search-box mono" style="min-width:150px;width:150px;" placeholder="SİL yazın" oninput="updateDeleteBtnState()" />
+                  <button type="button" class="icon-btn" id="kvkk-delete-confirm-btn" disabled style="color:var(--rose);border-color:rgba(244,63,94,0.35);opacity:0.45;" onclick="deleteKvkkData()">Hesabımı Kalıcı Olarak Sil</button>
+                </div>
+              </div>
+            </details>
           </section>
         </div>
 
@@ -1216,29 +1234,34 @@
 
           <div class="auth-feat-list">
             <div class="auth-feat">
-              <span class="auth-feat-ico">✉</span>
+              <span class="auth-feat-ico">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </span>
               <span><strong>Evrensel E-posta Doğrulama:</strong> Her e-posta adresine anında 6 haneli gerçek doğrulama kodu.</span>
             </div>
             <div class="auth-feat">
-              <span class="auth-feat-ico">📈</span>
+              <span class="auth-feat-ico">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              </span>
               <span><strong>Zaman Serisi &amp; Trend:</strong> Aylar içinde Paris 2050 hedefine yaklaşım grafiği.</span>
             </div>
             <div class="auth-feat">
-              <span class="auth-feat-ico">🛡</span>
-              <span><strong>KVKK 6698 Güvencesi:</strong> Tek tıkla Madde 11 JSON indirme ve Madde 7 kalıcı silme.</span>
+              <span class="auth-feat-ico">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              </span>
+              <span><strong>KVKK 6698 Güvencesi:</strong> Madde 11 JSON veri aktarımı ve Madde 7 kontrollü kalıcı silme.</span>
             </div>
           </div>
         </div>
 
         <div class="auth-demo-box">
           <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:11px;font-weight:700;color:#34d399;letter-spacing:0.04em;text-transform:uppercase;">Jüri / Hızlı İnceleme</span>
-            <span class="mono" style="font-size:10.5px;color:#94a3b8;">4 aylık veri</span>
+            <span style="font-size:10.5px;font-weight:700;color:#34d399;letter-spacing:0.06em;text-transform:uppercase;">Kurumsal Güvenlik Katmanı</span>
+            <span class="mono" style="font-size:10px;color:#94a3b8;">OWASP · HSTS</span>
           </div>
-          <div style="font-size:11.5px;color:#cbd5e1;">Hazır düşüş trendi (6.48 t → 2.46 t) yüklü demo hesabı ile tek tıkta giriş yapın:</div>
-          <button type="button" class="btn-primary btn-emerald" style="width:100%;height:35px;justify-content:center;" onclick="demoLoginFromModal()">
-            Jüri Demo Girişi (demo@aydin.edu.tr) →
-          </button>
+          <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+            Parolalarınız <strong>PBKDF2-SHA256 (310.000 tur)</strong> ile özetlenir; oturumlar imzalı JWT ve kaba kuvvet korumalı hız sınırlayıcı ile korunur.
+          </div>
         </div>
       </div>
 
@@ -1371,6 +1394,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261201e"></script>
+  <script src="/static/app.js?v=20261201f"></script>
 </body>
 </html>
