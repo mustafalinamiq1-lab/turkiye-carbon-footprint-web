@@ -210,3 +210,15 @@ class SusSubmitRequest(BaseModel):
     transparency_rating: int = Field(..., ge=1, le=5)
     kvkk_comfort: int = Field(..., ge=1, le=5)
     comment: str = Field(default="", max_length=600)
+
+
+class AiChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=1200)
+
+
+class AiChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=1000)
+    calculation: CalculationRequest
+    history: list[AiChatMessage] = Field(default_factory=list, max_length=12)
+    language: Literal["tr", "en"] = "tr"

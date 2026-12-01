@@ -51,6 +51,9 @@ class Settings:
     smtp_pass: str = os.getenv("SMTP_PASS", "").strip()
     mail_from_name: str = os.getenv("MAIL_FROM_NAME", "KarbonTR").strip()
     mail_from_email: str = os.getenv("MAIL_FROM_EMAIL", "onboarding@resend.dev").strip()
+    # Optional LLM API keys for KarbonAI Copilot (grounded scientific engine always runs even without keys)
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()
+    openai_api_key: str = os.getenv("OPENAI_API_KEY", "").strip()
 
     def active_email_provider(self) -> str:
         if self.mail_webhook_url:

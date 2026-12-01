@@ -527,6 +527,9 @@ function renderAll(r, wif) {
   });
 
   renderFlagshipHero(r);
+  if ($("ai-ctx-pill")) {
+    $("ai-ctx-pill").textContent = `Canlı Profil: ${r.total_annual_t_co2e.toFixed(2)} t · ${r.registry_version}`;
+  }
   renderTrajectoryChart(r);
   renderDonut(r);
   renderBenchmarks(r, wif);
@@ -1675,6 +1678,7 @@ function getCmdActions() {
     { group: "Türkiye Personaları", title: "İzmir Sık Uçan Profesyonel", sub: "Yüksek havacılık & dizel · 12.22 t", kbd: "İZ", run: () => loadPersona("izmir", true) },
     { group: "Türkiye Personaları", title: "Düşük Karbon Kentli", sub: "Yeşil tarife + vejetaryen · 2.44 t", kbd: "EK", run: () => loadPersona("eco", true) },
     { group: "Türkiye Personaları", title: "Anadolu Aile (LPG + Kömür)", sub: "Tüplü LPG + konut kömürü · 5.79 t", kbd: "AD", run: () => loadPersona("anatolia", true) },
+    { group: "Hızlı İşlemler", title: "KarbonAI İklim Asistanını Aç", sub: "Canlı simülasyon, 30 günlük plan & sesli giriş", kbd: "AI", run: () => toggleAiPanel(true) },
     { group: "Hızlı İşlemler", title: "Türkçe PDF Raporu İndir", sub: "ReportLab Unicode PDF çıktısı", kbd: "PDF", run: () => exportPdf() },
     { group: "Hızlı İşlemler", title: "CSV Veri Tablosu İndir", sub: "Excel uyumlu döküm", kbd: "CSV", run: () => exportCsv() },
     { group: "Hızlı İşlemler", title: "Tema Değiştir (Açık / Obsidian Koyu)", sub: "Anlık görünüm geçişi", kbd: "TEMA", run: () => toggleTheme() },
@@ -1754,7 +1758,7 @@ window.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); runCmdAt(cmdIndex); return; }
     return;
   }
-  if (e.key === "Escape") { closeDrawer(); closeAuthModal(); return; }
+  if (e.key === "Escape") { closeDrawer(); closeAuthModal(); toggleAiPanel(false); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
   const views = ["overview", "whatif", "audit", "registry", "privacy", "academic"];
   const idx = Number(e.key) - 1;
@@ -2246,6 +2250,192 @@ async function submitSusSurvey() {
   } catch {
     showToast("Sunucuya bağlanılamadı.");
   }
+}
+
+/* KARBONAI AGENTIC CLIMATE COPILOT (LIVE SIMULATOR + NLP PROFILE + VOICE + XSS-SAFE) */
+let aiHistory = [];
+let aiActionStore = [];
+let aiSpeechRec = null;
+
+function formatAiMarkdown(raw) {
+  let safe = escHtml(raw || "");
+  safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  safe = safe.replace(/`([^`]+)`/g, '<code class="mono" style="font-size:11.5px;padding:1px 5px;border-radius:5px;background:var(--bg-surface-solid);border:1px solid var(--border);">$1</code>');
+  safe = safe.replace(/\n/g, "<br/>");
+  return safe;
+}
+
+function toggleAiPanel(forceState) {
+  const panel = $("ai-panel");
+  if (!panel) return;
+  const open = typeof forceState === "boolean" ? forceState : !panel.classList.contains("open");
+  panel.classList.toggle("open", open);
+  if (open) {
+    if (!aiHistory.length && !$("ai-msgs").children.length) renderAiWelcome();
+    setTimeout(() => $("ai-input")?.focus(), 80);
+  }
+}
+
+function renderAiWelcome() {
+  const box = $("ai-msgs");
+  if (!box) return;
+  const totalStr = lastResult ? `${lastResult.total_annual_t_co2e.toFixed(2)} t CO₂e/yıl` : "canlı profiliniz";
+  box.innerHTML = `
+    <div class="ai-bubble assistant">
+      ${formatAiMarkdown(`Merhaba! Ben **KarbonAI**, canlı hesaplama motorunuza doğrudan bağlı akıllı iklim asistanınız.\n• Şu an **${totalStr}** profilinizi canlı görüyorum.\n• Bana doğal dille tüketiminizi anlatabilir (*"İstanbul, 800 km benzin, 300 kWh, 2 kişi"*), **What-If senaryosu** sorabilir (*"Elektrikli araca geçsem?"*) veya **30 günlük azaltım planı** isteyebilirsiniz.`)}
+    </div>
+  `;
+}
+
+function resetAiChat() {
+  aiHistory = [];
+  aiActionStore = [];
+  renderAiWelcome();
+}
+
+function appendAiBubble(role, text, extras = null) {
+  const box = $("ai-msgs");
+  if (!box) return;
+  const div = document.createElement("div");
+  div.className = `ai-bubble ${role}`;
+  let html = formatAiMarkdown(text);
+
+  if (extras && Array.isArray(extras.metrics) && extras.metrics.length) {
+    html += `<div class="ai-metrics-row">${extras.metrics.map(m =>
+      `<span class="ai-metric-chip"><span>${escHtml(m.label)}:</span><strong>${escHtml(m.value)}</strong></span>`
+    ).join("")}</div>`;
+  }
+  if (extras && Array.isArray(extras.actions) && extras.actions.length) {
+    html += `<div class="ai-actions-row">${extras.actions.map(act => {
+      const idx = aiActionStore.push(act) - 1;
+      return `<button type="button" class="btn-primary btn-emerald" style="height:30px;font-size:11px;padding:0 11px;" onclick="executeAiAction(${idx})">${escHtml(act.label)}</button>`;
+    }).join("")}</div>`;
+  }
+  div.innerHTML = html;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function updateAiSuggestions(list) {
+  const wrap = $("ai-chips");
+  if (!wrap || !Array.isArray(list) || !list.length) return;
+  wrap.innerHTML = list.map(s => {
+    const safe = escHtml(s);
+    return `<button type="button" class="ai-chip" onclick="sendAiPrompt(this.dataset.q)" data-q="${safe}">${safe}</button>`;
+  }).join("");
+}
+
+function executeAiAction(idx) {
+  const act = aiActionStore[idx];
+  if (!act) return;
+  if (act.type === "apply_whatif" && Array.isArray(act.action_ids)) {
+    selectedActions = act.action_ids;
+    switchView("whatif");
+    runWhatIf();
+    showToast("KarbonAI: Seçilen aksiyonlar What-If Şelalesine uygulandı!");
+  } else if (act.type === "apply_patch" && act.patch) {
+    const p = act.patch;
+    if (p.city) selectTrCity(p.city);
+    if (p.car_fuel_type) setFuel(p.car_fuel_type);
+    if (typeof p.car_km_per_month === "number") setVal("car_km_per_month", p.car_km_per_month);
+    if (typeof p.flight_domestic_km_per_year === "number") setVal("flight_domestic_km_per_year", p.flight_domestic_km_per_year);
+    if (typeof p.monthly_kwh === "number") setVal("monthly_kwh", p.monthly_kwh);
+    if (typeof p.natural_gas_m3_per_month === "number") setVal("natural_gas_m3_per_month", p.natural_gas_m3_per_month);
+    if (typeof p.household_size === "number") syncHouseholds(p.household_size);
+    if (p.diet_profile) setDietProfile(p.diet_profile);
+    switchView("overview");
+    showToast("KarbonAI: Doğal dilden çıkarılan profil panele uygulandı!");
+  } else if (act.type === "switch_view" && act.view) {
+    switchView(act.view);
+  } else if (act.type === "export_pdf") {
+    exportPdf();
+  }
+}
+
+async function sendAiPrompt(text) {
+  const clean = (text || "").trim();
+  if (!clean) return;
+  const box = $("ai-msgs");
+  if (!$("ai-panel")?.classList.contains("open")) toggleAiPanel(true);
+  appendAiBubble("user", clean);
+
+  const typing = document.createElement("div");
+  typing.className = "ai-bubble assistant";
+  typing.innerHTML = `<div class="ai-typing"><span></span><span></span><span></span></div>`;
+  box.appendChild(typing);
+  box.scrollTop = box.scrollHeight;
+
+  try {
+    const payload = lastPayload || buildPayload();
+    const res = await fetch("/api/v1/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: clean,
+        calculation: payload,
+        history: aiHistory.slice(-8),
+        language: lang
+      })
+    });
+    const data = await res.json();
+    typing.remove();
+    if (!res.ok) {
+      appendAiBubble("assistant", data.detail || "KarbonAI şu an yanıt veremedi.");
+      return;
+    }
+    aiHistory.push({ role: "user", content: clean });
+    aiHistory.push({ role: "assistant", content: data.reply || "" });
+    appendAiBubble("assistant", data.reply || "", { metrics: data.metrics, actions: data.actions });
+    if (data.suggestions) updateAiSuggestions(data.suggestions);
+  } catch {
+    typing.remove();
+    appendAiBubble("assistant", "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.");
+  }
+}
+
+function sendAiInput() {
+  const inp = $("ai-input");
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  sendAiPrompt(text);
+}
+
+function toggleAiVoice() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = $("ai-mic-btn");
+  if (!SpeechRec) {
+    showToast("Tarayıcınız sesli girişi (Web Speech API) desteklemiyor.");
+    return;
+  }
+  if (aiSpeechRec) {
+    aiSpeechRec.stop();
+    aiSpeechRec = null;
+    btn?.classList.remove("recording");
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = lang === "tr" ? "tr-TR" : "en-US";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  aiSpeechRec = rec;
+  btn?.classList.add("recording");
+  showToast(lang === "tr" ? "Dinliyorum — konuşabilirsiniz..." : "Listening...");
+  rec.onresult = (ev) => {
+    const spoken = ev.results?.[0]?.[0]?.transcript || "";
+    if ($("ai-input")) $("ai-input").value = spoken;
+    if (spoken) sendAiInput();
+  };
+  rec.onerror = () => {
+    btn?.classList.remove("recording");
+    aiSpeechRec = null;
+  };
+  rec.onend = () => {
+    btn?.classList.remove("recording");
+    aiSpeechRec = null;
+  };
+  rec.start();
 }
 
 window.addEventListener("DOMContentLoaded", () => {

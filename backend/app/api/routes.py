@@ -23,6 +23,7 @@ from ..engine.calculator import calculate_footprint
 from ..engine.recommendations import apply_what_if
 from ..engine.registry import DEFAULT_REGISTRY_VERSION, get_registry, list_available_versions
 from ..schemas.api_schemas import (
+    AiChatRequest,
     AuthTokenResponse,
     CalculationRequest,
     ExportRequest,
@@ -38,6 +39,7 @@ from ..schemas.api_schemas import (
     VerifyEmailRequest,
     WhatIfRequest,
 )
+from ..services.ai_copilot import run_ai_copilot
 from ..services.exporter import generate_csv_report, generate_pdf_report
 from ..services.mailer import (
     generate_code,
@@ -739,3 +741,20 @@ def export_sus_csv(db: Session = Depends(get_db)) -> Response:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="karbontr-sus-study.csv"'},
     )
+
+
+# --- KarbonAI Grounded Climate Copilot ---
+
+
+@router.post("/ai/chat", tags=["KarbonAI Copilot"])
+def ai_copilot_chat(req: AiChatRequest) -> dict[str, Any]:
+    """Context-aware AI climate copilot with live What-If simulation, NLP profile extraction, and factor Q&A."""
+    try:
+        return run_ai_copilot(
+            message=req.message,
+            calc_input=req.calculation.to_engine_input(),
+            history=[m.model_dump() for m in req.history],
+            language=req.language,
+        )
+    except (FileNotFoundError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

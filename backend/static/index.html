@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261201f" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261201g" />
 </head>
 <body>
   <div class="app-shell">
@@ -1393,7 +1393,53 @@
     </div>
   </div>
 
+  <!-- KARBONAI FLOATING CLIMATE COPILOT -->
+  <button type="button" class="ai-fab no-print" id="ai-fab" onclick="toggleAiPanel()" aria-label="KarbonAI İklim Asistanını Aç">
+    <span class="ai-fab-dot" aria-hidden="true"></span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+    <span>KarbonAI</span>
+  </button>
+
+  <section class="ai-panel no-print" id="ai-panel" role="dialog" aria-label="KarbonAI İklim Asistanı">
+    <div class="ai-head">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <div class="ai-orb" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        </div>
+        <div style="min-width:0;">
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;line-height:1.1;">KarbonAI Copilot</div>
+          <div class="mono" style="font-size:10.5px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="ai-ctx-pill">Canlı Motor · EVÇED v2024.1</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <button type="button" class="icon-btn" style="height:28px;padding:0 8px;font-size:11px;" onclick="resetAiChat()" title="Sohbeti Temizle">Temizle</button>
+        <button type="button" class="icon-btn" style="height:28px;padding:0 8px;" onclick="toggleAiPanel(false)" aria-label="Kapat">✕</button>
+      </div>
+    </div>
+
+    <div class="ai-msgs" id="ai-msgs" aria-live="polite"></div>
+
+    <div class="ai-chips" id="ai-chips">
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Profilimi analiz et')">Profilimi analiz et</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Elektrikli araca geçsem ve et yemeyi azaltsam ne kadar düşer?')">EV + Az Et simüle et</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Bana 30 günlük azaltım planı oluştur')">30 günlük plan</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Yıllık TL tasarrufum ne olur?')">TL tasarruf hesabı</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('EVÇED vs AB-27 farkı nedir?')">EVÇED vs AB-27</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('İstanbul, ayda 800 km benzinli araç, 300 kWh elektrik, 2 kişiyiz')">Doğal dille profil gir</button>
+    </div>
+
+    <div class="ai-input-bar">
+      <button type="button" class="icon-btn ai-mic-btn" id="ai-mic-btn" style="height:38px;width:38px;padding:0;justify-content:center;" onclick="toggleAiVoice()" title="Sesli Komut (TR/EN)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      </button>
+      <input type="text" id="ai-input" class="ai-input" placeholder="Sor veya anlat (örn. 'Elektrikli araca geçsem?')" onkeydown="if(event.key==='Enter') sendAiInput()" />
+      <button type="button" class="btn-primary btn-emerald" style="height:38px;padding:0 13px;" onclick="sendAiInput()" aria-label="Gönder">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+      </button>
+    </div>
+  </section>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261201f"></script>
+  <script src="/static/app.js?v=20261201g"></script>
 </body>
 </html>

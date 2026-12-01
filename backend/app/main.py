@@ -124,12 +124,18 @@ async def security_headers_and_rate_limit(request: Request, call_next) -> Respon
                         status_code=429,
                         content={"detail": "Kısa sürede çok fazla anket gönderimi algılandı."},
                     )
+            if path == "/api/v1/ai/chat" and request.method == "POST":
+                if not check_rate_limit(f"ai:{ip}", 30):
+                    return JSONResponse(
+                        status_code=429,
+                        content={"detail": "KarbonAI hız sınırı aşıldı. Lütfen kısa süre sonra tekrar deneyin."},
+                    )
 
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), payment=()"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(self), camera=(), payment=()"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"

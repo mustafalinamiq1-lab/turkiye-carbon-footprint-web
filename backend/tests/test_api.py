@@ -257,3 +257,58 @@ def test_security_headers_and_auth_no_store() -> None:
     r_auth = _request("GET", "/api/v1/auth/me")
     assert r_auth.status_code == 401
     assert "no-store" in (r_auth.headers.get("cache-control") or "")
+
+
+def test_karbonai_copilot_capabilities() -> None:
+    # 1. Live profile hotspot analysis
+    r1 = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        json={"message": "Profilimi analiz et", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert "reply" in d1 and len(d1["metrics"]) >= 2
+
+    # 2. Live What-If simulation by natural language
+    r2 = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        json={
+            "message": "Elektrikli araca geçsem ve et yemeyi azaltsam ne kadar düşer?",
+            "calculation": SAMPLE_PAYLOAD,
+            "language": "tr",
+        },
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["engine"] == "karbonai-live-simulator"
+    assert any(a["type"] == "apply_whatif" for a in d2["actions"])
+
+    # 3. Natural-language Turkish lifestyle profile extractor
+    r3 = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        json={
+            "message": "İstanbul'da yaşıyorum, ayda 900 km benzinli araç, 320 kWh elektrik, 2 kişiyiz",
+            "calculation": SAMPLE_PAYLOAD,
+            "language": "tr",
+        },
+    )
+    assert r3.status_code == 200
+    d3 = r3.json()
+    assert d3["engine"] == "karbonai-nlp-extractor"
+    patch = d3["actions"][0]["patch"]
+    assert patch["city"] == "istanbul"
+    assert patch["car_km_per_month"] == 900
+    assert patch["monthly_kwh"] == 320
+    assert patch["household_size"] == 2
+
+    # 4. EVÇED vs AB-27 scientific Q&A
+    r4 = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        json={"message": "EVÇED vs AB-27 farkı nedir?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r4.status_code == 200
+    assert "0.474" in r4.json()["reply"]
