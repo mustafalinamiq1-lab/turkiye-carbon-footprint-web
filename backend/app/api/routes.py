@@ -34,7 +34,11 @@ from ..schemas.api_schemas import (
     WhatIfRequest,
 )
 from ..services.exporter import generate_csv_report, generate_pdf_report
-from ..services.mailer import generate_code, send_password_reset_email, send_verification_email
+from ..services.mailer import (
+    generate_code,
+    send_password_reset_email_detailed,
+    send_verification_email_detailed,
+)
 from ..services.routing import estimate_route_distance_km
 
 router = APIRouter(prefix="/api/v1")
@@ -216,7 +220,9 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenRe
     db.commit()
     db.refresh(user)
 
-    delivery = send_verification_email(user.email, user.display_name, code, user.preferred_language)
+    delivery, delivery_err = send_verification_email_detailed(
+        user.email, user.display_name, code, user.preferred_language
+    )
     token = create_access_token(user.id, user.email)
     return AuthTokenResponse(
         access_token=token,
@@ -230,6 +236,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenRe
             created_at=user.created_at,
         ),
         verification_delivery=delivery,
+        verification_error=delivery_err,
         preview_verification_code=code if delivery == "in_app_preview" else None,
     )
 
@@ -278,10 +285,13 @@ def resend_verification(
     code = generate_code()
     user.verification_code = code
     db.commit()
-    delivery = send_verification_email(user.email, user.display_name, code, user.preferred_language)
+    delivery, delivery_err = send_verification_email_detailed(
+        user.email, user.display_name, code, user.preferred_language
+    )
     return {
-        "status": "sent",
+        "status": "failed" if delivery == "delivery_failed" else "sent",
         "delivery": delivery,
+        "error": delivery_err,
         "preview_verification_code": code if delivery == "in_app_preview" else None,
     }
 
@@ -295,17 +305,21 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)) -
             "status": "ok",
             "message": "If an account exists for that email, a reset code has been sent.",
             "delivery": settings.active_email_provider(),
+            "error": None,
             "preview_reset_code": None,
         }
     code = generate_code()
     user.reset_code = code
     user.reset_code_expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
     db.commit()
-    delivery = send_password_reset_email(user.email, user.display_name, code, user.preferred_language)
+    delivery, delivery_err = send_password_reset_email_detailed(
+        user.email, user.display_name, code, user.preferred_language
+    )
     return {
-        "status": "ok",
+        "status": "failed" if delivery == "delivery_failed" else "ok",
         "message": "If an account exists for that email, a reset code has been sent.",
         "delivery": delivery,
+        "error": delivery_err,
         "preview_reset_code": code if delivery == "in_app_preview" else None,
     }
 

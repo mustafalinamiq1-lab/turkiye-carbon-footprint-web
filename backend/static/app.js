@@ -6,7 +6,7 @@ const I18N = {
     navOverview: "Genel Bakış", navWhatIf: "What-If Simülatör", navAudit: "Hesaplama Dökümü",
     navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK",
     liveLabel: "CANLI MODEL", themeDark: "Koyu Mod", themeLight: "Açık Mod",
-    btnSaveShort: "Kaydet", anonBadge: "Anonim Mod · KVKK 6698",
+    btnSaveShort: "Kaydet", btnLogout: "Çıkış Yap", anonBadge: "Anonim Mod · KVKK 6698",
     pStudent: "İstanbul Öğrenci", pAnkara: "Ankara Aile", pIzmir: "İzmir Sık Uçan", pEco: "Düşük Karbon", pAnatolia: "Anadolu (LPG+Kömür)",
     kpiAnnual: "Yıllık Toplam Ayak İzi", kpiMonthly: "Aylık Ortalama & Mevsimsellik", kpiSeasonNote: "Oca–Ara tahmini mevsimsel eğri",
     kpiUnc: "Belirsizlik Bandı (RSS)", kpiUncNote: "Kareler toplamı (quadrature) yayılımı",
@@ -46,7 +46,7 @@ const I18N = {
     navOverview: "Overview", navWhatIf: "What-If Lab", navAudit: "Audit Ledger",
     navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK",
     liveLabel: "LIVE MODEL", themeDark: "Dark Mode", themeLight: "Light Mode",
-    btnSaveShort: "Save", anonBadge: "Anonymous · KVKK 6698",
+    btnSaveShort: "Save", btnLogout: "Sign Out", anonBadge: "Anonymous · KVKK 6698",
     pStudent: "Istanbul Student", pAnkara: "Ankara Family", pIzmir: "Izmir Flyer", pEco: "Low-Carbon", pAnatolia: "Anatolia (LPG+Coal)",
     kpiAnnual: "Annual Total Footprint", kpiMonthly: "Monthly Avg & Seasonality", kpiSeasonNote: "Jan–Dec estimated seasonal curve",
     kpiUnc: "Uncertainty Band (RSS)", kpiUncNote: "Root-sum-square (quadrature) bounds",
@@ -933,6 +933,43 @@ async function demoLogin() {
 }
 
 let modalTab = "login";
+let serverEmailProvider = "in_app_preview";
+
+async function syncServerHealth() {
+  try {
+    const res = await fetch("/api/v1/health");
+    if (!res.ok) return;
+    const h = await res.json();
+    serverEmailProvider = h.email_provider || "in_app_preview";
+    if (serverEmailProvider !== "in_app_preview") {
+      localStorage.removeItem("karbontr_preview_code");
+    }
+    syncAuthUi();
+  } catch {
+    // ignore offline health check errors
+  }
+}
+
+async function refreshSessionUser() {
+  if (!authToken) return;
+  try {
+    const res = await fetch("/api/v1/auth/me", { headers: authHeaders() });
+    if (res.status === 401) {
+      logoutUser();
+      return;
+    }
+    if (res.ok) {
+      authUser = await res.json();
+      localStorage.setItem("karbontr_user", JSON.stringify(authUser));
+      if (authUser.email_verified) {
+        localStorage.removeItem("karbontr_preview_code");
+      }
+      syncAuthUi();
+    }
+  } catch {
+    // ignore transient network errors
+  }
+}
 
 function openAuthView() {
   if (authToken && authUser && authUser.email_verified) {
@@ -967,14 +1004,18 @@ function setModalTab(tab) {
   $("m-submit-btn").textContent = isReg ? "Kayıt Ol ve Doğrulama Kodu Gönder" : "Giriş Yap";
 }
 
-function showModalVerifyPane(deliveryMsg) {
+function showModalVerifyPane(deliveryMsg, errorMsg = "") {
   $("m-pane-auth").classList.add("hidden");
   $("m-pane-forgot").classList.add("hidden");
   $("m-pane-verify").classList.remove("hidden");
-  const prevCode = localStorage.getItem("karbontr_preview_code");
+  $("m-err").textContent = errorMsg || "";
+  const prevCode = serverEmailProvider === "in_app_preview"
+    ? localStorage.getItem("karbontr_preview_code")
+    : null;
+  const emailLabel = authUser?.email || "e-posta";
   $("m-verify-msg").textContent = deliveryMsg || (prevCode
-    ? `Doğrulama kodu gönderildi (SMTP tanımlı değilken önizleme kodu: ${prevCode}):`
-    : "E-posta gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin:");
+    ? `Doğrulama kodu (yerel geliştirme önizleme kodu: ${prevCode}):`
+    : `${emailLabel} gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin (gelmediyse Spam/Tanıtımlar klasörünü kontrol edip "Tekrar Gönder"e basın):`);
   setTimeout(() => $("m-otp")?.focus(), 80);
 }
 
@@ -1012,11 +1053,21 @@ async function submitModalAuth() {
     syncAuthUi();
     await loadDbHistory();
     if (isReg && !authUser.email_verified) {
-      const msg = data.verification_delivery && data.verification_delivery !== "in_app_preview"
-        ? `6 haneli doğrulama kodu ${authUser.email} adresine (${data.verification_delivery}) gönderildi:`
-        : `Hesabınız oluşturuldu! 6 haneli doğrulama kodunuz: ${data.preview_verification_code}`;
-      showModalVerifyPane(msg);
-      showToast("Hesap oluşturuldu — doğrulama bekleniyor.");
+      if (data.verification_delivery === "delivery_failed") {
+        showModalVerifyPane(
+          `${authUser.email} adresine doğrulama e-postası iletilemedi. Lütfen aşağıdaki hata mesajını kontrol edin veya doğru e-posta adresiyle tekrar deneyin:`,
+          data.verification_error || "E-posta sağlayıcısı gönderimi reddetti."
+        );
+        showToast("E-posta gönderilemedi — hata detayını inceleyin.");
+      } else if (data.verification_delivery && data.verification_delivery !== "in_app_preview") {
+        showModalVerifyPane(
+          `6 haneli doğrulama kodu ${authUser.email} gelen kutunuza gönderildi (${data.verification_delivery}). Spam/Tanıtımlar klasörünü de kontrol edin:`
+        );
+        showToast("Doğrulama e-postası gönderildi!");
+      } else {
+        showModalVerifyPane(`Hesabınız oluşturuldu! 6 haneli doğrulama kodunuz: ${data.preview_verification_code}`);
+        showToast("Hesap oluşturuldu — doğrulama bekleniyor.");
+      }
     } else {
       closeAuthModal();
       showToast(`${authUser.display_name || authUser.email} oturumu açıldı.`);
@@ -1045,20 +1096,31 @@ async function submitModalVerify() {
 
 async function resendVerifyCode(inModal = false) {
   if (!authToken) return;
+  $("m-err").textContent = "";
   const res = await fetch("/api/v1/auth/resend-verification", { method: "POST", headers: authHeaders() });
   const data = await res.json();
   if (!res.ok) { showToast(data.detail || "Kod gönderilemedi."); return; }
   if (data.preview_verification_code) {
     localStorage.setItem("karbontr_preview_code", data.preview_verification_code);
+  } else {
+    localStorage.removeItem("karbontr_preview_code");
   }
   syncAuthUi();
   if (inModal) {
+    if (data.delivery === "delivery_failed") {
+      showModalVerifyPane(
+        `${authUser.email} adresine e-posta iletilemedi:`,
+        data.error || "E-posta sağlayıcısı gönderimi reddetti."
+      );
+      showToast("E-posta gönderilemedi.");
+      return;
+    }
     const msg = data.delivery && data.delivery !== "in_app_preview"
-      ? `Yeni 6 haneli kod ${authUser.email} adresine gönderildi.`
+      ? `Yeni 6 haneli kod ${authUser.email} gelen kutunuza gönderildi (${data.delivery}). Spam/Tanıtımlar klasörünü de kontrol edin:`
       : `Yeni 6 haneli doğrulama kodunuz: ${data.preview_verification_code}`;
     showModalVerifyPane(msg);
   }
-  showToast("Yeni 6 haneli doğrulama kodu gönderildi.");
+  showToast(data.delivery === "delivery_failed" ? "E-posta gönderilemedi." : "Yeni 6 haneli doğrulama kodu gönderildi.");
 }
 
 async function sendResetCode() {
@@ -1069,10 +1131,14 @@ async function sendResetCode() {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email })
   });
   const data = await res.json();
+  if (data.delivery === "delivery_failed") {
+    $("m-err").textContent = data.error || "Parola sıfırlama e-postası gönderilemedi.";
+    return;
+  }
   $("m-fp-step2").classList.remove("hidden");
   $("m-fp-hint").textContent = data.preview_reset_code
     ? `Sıfırlama kodunuz (önizleme): ${data.preview_reset_code}`
-    : "E-posta adresinize 6 haneli parola sıfırlama kodu gönderildi (15 dk geçerli).";
+    : "E-posta gelen kutunuza 6 haneli parola sıfırlama kodu gönderildi (15 dk geçerli).";
 }
 
 async function confirmPasswordReset() {
@@ -1152,9 +1218,15 @@ async function resendEmailVerify() {
     localStorage.removeItem("karbontr_preview_code");
   }
   syncAuthUi();
+  if (data.delivery === "delivery_failed") {
+    const hint = $("verify-hint");
+    if (hint) hint.textContent = `E-posta gönderilemedi: ${data.error || "Sağlayıcı hatası"}`;
+    showToast("E-posta gönderilemedi — hata detayına bakın.");
+    return;
+  }
   showToast(
     data.delivery && data.delivery !== "in_app_preview"
-      ? `Yeni doğrulama kodu e-postanıza gönderildi (${data.delivery}).`
+      ? `Yeni doğrulama kodu ${authUser?.email || "e-postanıza"} gönderildi (${data.delivery}).`
       : "Yeni doğrulama kodu oluşturuldu."
   );
 }
@@ -1166,15 +1238,18 @@ function logoutUser() {
   localStorage.removeItem("karbontr_jwt");
   localStorage.removeItem("karbontr_user");
   localStorage.removeItem("karbontr_preview_code");
+  closeAuthModal();
   syncAuthUi();
   renderHistory();
-  showToast("Anonim moda dönüldü.");
+  showToast(lang === "tr" ? "Hesaptan çıkış yapıldı (Anonim Mod)." : "Signed out (Anonymous Mode).");
 }
 
 function syncAuthUi() {
   const signedIn = Boolean(authToken && authUser);
   $("auth-panel")?.classList.toggle("hidden", signedIn);
   $("user-bar")?.classList.toggle("hidden", !signedIn);
+  $("top-logout-btn")?.classList.toggle("hidden", !signedIn);
+  $("kvkk-logout-btn")?.classList.toggle("hidden", !signedIn);
   const topLbl = $("top-auth-lbl");
   if (topLbl) {
     topLbl.textContent = signedIn && authUser
@@ -1192,12 +1267,14 @@ function syncAuthUi() {
     const needsVerify = !authUser.email_verified;
     verifyBar?.classList.toggle("hidden", !needsVerify);
     if (needsVerify) {
-      const prevCode = localStorage.getItem("karbontr_preview_code");
+      const prevCode = serverEmailProvider === "in_app_preview"
+        ? localStorage.getItem("karbontr_preview_code")
+        : null;
       const hint = $("verify-hint");
       if (hint) {
         hint.textContent = prevCode
-          ? `Doğrulama kodu (SMTP tanımlı değilken önizleme): ${prevCode}`
-          : "E-postanıza gönderilen 6 haneli doğrulama kodunu girin.";
+          ? `Doğrulama kodu (yerel önizleme): ${prevCode}`
+          : `${authUser.email} gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin.`;
       }
     }
   } else {
@@ -1374,6 +1451,10 @@ window.addEventListener("DOMContentLoaded", () => {
   applyI18n();
   paintAllRanges();
   syncAuthUi();
-  if (authToken) loadDbHistory();
+  syncServerHealth();
+  if (authToken) {
+    refreshSessionUser();
+    loadDbHistory();
+  }
   runCalculation();
 });

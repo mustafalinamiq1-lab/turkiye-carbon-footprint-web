@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261201b" />
 </head>
 <body>
   <div class="app-shell">
@@ -133,6 +133,10 @@
           <button class="icon-btn" id="top-auth-btn" onclick="openAuthView()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span id="top-auth-lbl">Giriş / Kayıt</span>
+          </button>
+          <button class="icon-btn hidden" id="top-logout-btn" onclick="logoutUser()" title="Hesaptan Çıkış Yap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+            <span data-i18n="btnLogout">Çıkış Yap</span>
           </button>
           <button class="btn-primary" onclick="saveSnapshot()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
@@ -800,6 +804,7 @@
                 <div class="wb-sub" data-i18n="kvkkSub">Varsayılan Anonim Modda sunucuya sıfır veri yazılır. İsteğe bağlı hesap açarak geçmişinizi PostgreSQL/SQLite veritabanında takip edebilir, Madde 11 kapsamında JSON indirebilir veya kalıcı olarak silebilirsiniz.</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;" id="kvkk-action-btns">
+                <button class="icon-btn hidden" id="kvkk-logout-btn" onclick="logoutUser()">Çıkış Yap</button>
                 <button class="btn-primary btn-emerald" onclick="exportKvkkData()" data-i18n="kvkkExport">KVKK JSON İndir</button>
                 <button class="icon-btn" style="color:var(--rose);" onclick="deleteKvkkData()" data-i18n="kvkkDelete">Verileri / Hesabı Kalıcı Sil</button>
               </div>
@@ -919,13 +924,14 @@
         <!-- 6-DIGIT EMAIL VERIFICATION PANE -->
         <div id="m-pane-verify" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
           <div style="font-size:12.5px;color:var(--ink-2);" id="m-verify-msg">
-            E-posta adresinize gönderilen 6 haneli doğrulama kodunu girin:
+            E-posta gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin:
           </div>
           <input type="text" id="m-otp" class="field-input otp-input" placeholder="000000" maxlength="6" />
           <div style="display:flex;gap:8px;">
             <button type="button" class="btn-primary btn-emerald" style="flex:1;height:38px;justify-content:center;" onclick="submitModalVerify()">Kodu Doğrula</button>
             <button type="button" class="icon-btn" style="height:38px;" onclick="resendVerifyCode(true)">Tekrar Gönder</button>
           </div>
+          <button type="button" class="icon-btn" style="height:34px;justify-content:center;" onclick="logoutUser()">Çıkış Yap / Farklı Hesapla Giriş</button>
         </div>
 
         <!-- FORGOT / RESET PASSWORD PANE -->
@@ -946,6 +952,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=20261201b"></script>
 </body>
 </html>

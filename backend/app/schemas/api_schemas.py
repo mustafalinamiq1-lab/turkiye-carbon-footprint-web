@@ -175,6 +175,7 @@ class AuthTokenResponse(BaseModel):
     token_type: str = "bearer"
     user: UserProfileResponse
     verification_delivery: str | None = None
+    verification_error: str | None = None
     preview_verification_code: str | None = None
 
 

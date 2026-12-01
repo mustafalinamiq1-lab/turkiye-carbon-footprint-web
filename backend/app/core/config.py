@@ -41,14 +41,14 @@ class Settings:
     ors_api_key: str = os.getenv("ORS_API_KEY", "")
     rate_limit_per_minute: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
     # Real transactional email providers (Brevo HTTP API, Resend HTTP API, or SMTP)
-    brevo_api_key: str = os.getenv("BREVO_API_KEY", "")
-    resend_api_key: str = os.getenv("RESEND_API_KEY", "")
-    smtp_host: str = os.getenv("SMTP_HOST", "")
+    brevo_api_key: str = os.getenv("BREVO_API_KEY", "").strip()
+    resend_api_key: str = os.getenv("RESEND_API_KEY", "").strip()
+    smtp_host: str = os.getenv("SMTP_HOST", "").strip()
     smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user: str = os.getenv("SMTP_USER", "")
-    smtp_pass: str = os.getenv("SMTP_PASS", "")
-    mail_from_name: str = os.getenv("MAIL_FROM_NAME", "KarbonTR")
-    mail_from_email: str = os.getenv("MAIL_FROM_EMAIL", "onboarding@resend.dev")
+    smtp_user: str = os.getenv("SMTP_USER", "").strip()
+    smtp_pass: str = os.getenv("SMTP_PASS", "").strip()
+    mail_from_name: str = os.getenv("MAIL_FROM_NAME", "KarbonTR").strip()
+    mail_from_email: str = os.getenv("MAIL_FROM_EMAIL", "onboarding@resend.dev").strip()
 
     def active_email_provider(self) -> str:
         if self.brevo_api_key:
