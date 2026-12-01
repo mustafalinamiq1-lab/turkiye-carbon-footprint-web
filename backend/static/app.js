@@ -2115,8 +2115,15 @@ async function fetchLiveClimate(cityKey = "ankara", showFeedback = false) {
     }
     if ($("lt-weather")) {
       const tStr = typeof w.temperature_c === "number" ? `${w.temperature_c.toFixed(1)}°C` : "—";
-      const rStr = typeof w.shortwave_radiation_wm2 === "number" ? `${Math.round(w.shortwave_radiation_wm2)} W/m²` : "—";
-      $("lt-weather").textContent = `${tStr} · Güneş ${rStr}`;
+      if (typeof w.shortwave_radiation_wm2 === "number") {
+        $("lt-weather").textContent = `${tStr} · Güneş ${Math.round(w.shortwave_radiation_wm2)} W/m²`;
+      } else if (typeof w.humidity_pct === "number") {
+        $("lt-weather").textContent = `${tStr} · Nem %${Math.round(w.humidity_pct)}`;
+      } else if (typeof w.wind_kmh === "number") {
+        $("lt-weather").textContent = `${tStr} · Rüzgar ${w.wind_kmh.toFixed(0)} km/s`;
+      } else {
+        $("lt-weather").textContent = tStr;
+      }
     }
     if ($("lt-aqi")) {
       const aqiVal = aq.european_aqi;
