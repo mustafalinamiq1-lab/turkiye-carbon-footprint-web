@@ -58,6 +58,7 @@ jobs:
         with:
           target: "http://localhost:8080"
           cmd_options: "-I"
+          allow_issue_writing: false
       - name: Tear down stack
         if: always()
         run: docker compose down -v
