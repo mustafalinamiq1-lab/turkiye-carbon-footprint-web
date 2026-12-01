@@ -42,6 +42,7 @@ from ..schemas.api_schemas import (
 from ..services.ai_copilot import run_ai_copilot
 from ..services.ai_nlp_model import TURKIYE_CITIES
 from ..services.exporter import generate_csv_report, generate_pdf_report
+from ..services.live_climate import get_city_live_climate
 from ..services.mailer import (
     generate_code,
     send_password_reset_email_detailed,
@@ -275,6 +276,12 @@ def calculate_multi_scenarios(req: CalculationRequest) -> dict[str, Any]:
 def list_turkiye_cities() -> dict[str, Any]:
     """Return 16 curated Türkiye cities with HDD, GEPA solar irradiance, and coordinates."""
     return {"count": len(TURKIYE_CITIES), "cities": list(TURKIYE_CITIES.values())}
+
+
+@router.get("/live/climate", tags=["Live Climate Data"])
+def live_climate_telemetry(city: str = Query(default="ankara")) -> dict[str, Any]:
+    """Real-time free Open-Meteo weather/solar + European AQI/PM2.5 + NOAA global CO₂ ppm."""
+    return get_city_live_climate(city)
 
 
 @router.post("/calculate/ablation", tags=["Calculation"])

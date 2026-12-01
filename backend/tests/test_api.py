@@ -397,8 +397,58 @@ def test_karbonai_copilot_capabilities() -> None:
     assert r_rag.status_code == 200
     assert r_rag.json()["engine"] == "karbonai-tfidf-rag"
 
+    # 6. Live Open-Meteo Telemetry, NOAA CO2, Climate Encyclopedia & Zero-Hallucination Scope Guard
+    r_aqi = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Bugün Ankara'da hava kalitesi nasıl?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_aqi.status_code == 200
+    assert r_aqi.json()["engine"] == "karbonai-live-telemetry"
+
+    r_noaa = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Atmosferdeki CO2 şu an kaç ppm?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_noaa.status_code == 200
+    assert r_noaa.json()["engine"] == "karbonai-live-noaa"
+    assert "ppm" in r_noaa.json()["reply"]
+
+    r_enc = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "SKDM sınırda karbon düzenleme mekanizması nedir?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_enc.status_code == 200
+    assert r_enc.json()["engine"] == "karbonai-climate-encyclopedia"
+    assert "SKDM" in r_enc.json()["reply"]
+
+    r_guard = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Yarın borsa ve dolar kuru ne olur?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_guard.status_code == 200
+    assert r_guard.json()["engine"] == "karbonai-scope-guard"
+
     # Clean up test user
     _request("DELETE", "/api/v1/privacy/account", headers=headers)
+
+
+def test_live_climate_telemetry_endpoint() -> None:
+    r_live = _request("GET", "/api/v1/live/climate?city=istanbul")
+    assert r_live.status_code == 200
+    body = r_live.json()
+    assert body["city_key"] == "istanbul"
+    assert body["city_name"] == "İstanbul"
+    assert "weather" in body and "air_quality" in body and "global_co2" in body
+    assert body["global_co2"]["ppm"] > 380.0
+    assert len(body["live_advice_tr"]) > 10
 
 
 def test_multi_scenarios_and_16_cities_geo_endpoints() -> None:

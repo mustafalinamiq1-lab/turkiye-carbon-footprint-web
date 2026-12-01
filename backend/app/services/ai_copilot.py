@@ -28,6 +28,11 @@ from .ai_nlp_model import (
     haversine_road_km,
     retrieve_matching_factors,
 )
+from .live_climate import (
+    get_city_live_climate,
+    get_global_co2_live,
+    lookup_encyclopedia_or_wiki,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -460,8 +465,72 @@ def run_ai_copilot(
             "suggestions": suggestions,
         }
 
-    # 2D. TWO-CITY COMPARISON & INTERCITY ROUTE ADVISOR ("İstanbul'dan Ankara'ya uçakla mı trenle mi?")
+    # 2D-0. LIVE WEATHER, SOLAR RADIATION, AIR QUALITY (OPEN-METEO) & GLOBAL NOAA CO2 PPM
     mentioned_cities = [info for key, info in CITY_HINTS.items() if re.search(rf"\b{key}", norm)]
+    if any(
+        w in norm
+        for w in (
+            "hava kalitesi", "aqi", "pm2.5", "pm25", "pm10", "no2", "kirlilik",
+            "canli hava", "sicaklik", "hava durumu", "bugun hava", "gunes isinimi", "air quality",
+        )
+    ):
+        target_city = mentioned_cities[0]["key"] if mentioned_cities else "ankara"
+        live = get_city_live_climate(target_city)
+        w = live["weather"]
+        aq = live["air_quality"]
+        temp_s = f"{w['temperature_c']:.1f}°C" if isinstance(w.get("temperature_c"), (int, float)) else "—"
+        rad_s = f"{w['shortwave_radiation_wm2']:.0f} W/m²" if isinstance(w.get("shortwave_radiation_wm2"), (int, float)) else "—"
+        aqi_s = f"{aq['european_aqi']} ({aq['aqi_label_tr']})" if aq.get("european_aqi") is not None else "—"
+        pm25_s = f"{aq['pm2_5']:.1f} µg/m³" if isinstance(aq.get("pm2_5"), (int, float)) else "—"
+        no2_s = f"{aq['no2']:.1f} µg/m³" if isinstance(aq.get("no2"), (int, float)) else "—"
+        reply = (
+            f"**{live['city_name']} Canlı İklim & Hava Kalitesi Telemetrisi** *(Open-Meteo Canlı Veri)*:\n"
+            f"• **Anlık Sıcaklık & Güneş Işınımı:** `{temp_s}` · `{rad_s}`\n"
+            f"• **Avrupa Hava Kalitesi (EAQI):** `{aqi_s}` · **PM2.5:** `{pm25_s}` · **NO₂:** `{no2_s}`\n"
+            f"• **Canlı Enerji Yorumu:** {live['live_advice_tr']}"
+        )
+        metrics = [
+            {"label": f"{live['city_name']} Sıcaklık", "value": temp_s},
+            {"label": "EAQI", "value": aqi_s},
+            {"label": "PM2.5", "value": pm25_s},
+        ]
+        actions.append({"type": "apply_patch", "label": f"{live['city_name']} İklim Profilini Yükle →", "patch": {"city": live["city_key"]}})
+        suggestions = ["Atmosferdeki CO₂ şu an kaç ppm?", "Tüm senaryoları kıyasla", "Sera etkisi nedir?"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-live-telemetry",
+            "confidence": 0.99,
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
+
+    if any(w in norm for w in ("ppm", "mauna loa", "noaa", "atmosferdeki co2", "kuresel co2", "dunyada co2")):
+        co2 = get_global_co2_live()
+        delta_pre = co2["ppm"] - co2["pre_industrial_ppm"]
+        reply = (
+            f"**Küresel Atmosferik CO₂ Konsantrasyonu ({co2['date']})** *({co2['source']})*:\n"
+            f"• **Anlık Ölçüm:** **`{co2['ppm']:.2f} ppm`** *(Trend: {co2['trend_ppm']:.2f} ppm)*\n"
+            f"• **Sanayi Öncesi Seviye (1850):** `280 ppm` → **+{delta_pre:.1f} ppm artış (+%{(delta_pre / 280 * 100):.1f})**\n"
+            f"• **Güvenli İklim Eşiği:** `350 ppm` · Bu yüzden Paris 1.5°C hedefi bireysel ayak izinin **2.0 t/yıl** altına inmesini gerektirir."
+        )
+        metrics = [
+            {"label": "NOAA Canlı CO₂", "value": f"{co2['ppm']:.2f} ppm"},
+            {"label": "1850'den Artış", "value": f"+{delta_pre:.1f} ppm"},
+            {"label": "Güvenli Eşik", "value": "350 ppm"},
+        ]
+        actions.append({"type": "switch_view", "label": "2050 Senaryo Stüdyosunu Aç →", "view": "whatif"})
+        suggestions = ["Bugün İstanbul'da hava kalitesi nasıl?", "Paris İklim Anlaşması ne diyor?", "Profilimi analiz et"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-live-noaa",
+            "confidence": 0.99,
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
+
+    # 2D. TWO-CITY COMPARISON & INTERCITY ROUTE ADVISOR ("İstanbul'dan Ankara'ya uçakla mı trenle mi?")
     if len(mentioned_cities) >= 2:
         c1, c2 = mentioned_cities[0], mentioned_cities[1]
         road_km = haversine_road_km(c1["lat"], c1["lon"], c2["lat"], c2["lon"])
@@ -728,9 +797,17 @@ def run_ai_copilot(
             )
         actions.append({"type": "export_pdf", "label": "Planı PDF Rapor İndir" if is_tr else "Download PDF Report"})
         suggestions = ["Yıllık TL tasarrufum ne olur?", "Elektrikli araca geçsem?", "EVÇED vs AB-27 farkı nedir?"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-roadmap-planner",
+            "confidence": max(intent_conf, 0.90),
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
 
     # 4. FINANCIAL (TL) + CARBON SAVINGS ESTIMATOR
-    elif any(w in norm for w in ("tl", "para", "fatura", "maliyet", "ekonomi", "cost", "money", "saving")):
+    if any(w in norm for w in ("tl", "para", "fatura", "maliyet", "ekonomi", "cost", "money", "saving")):
         car_km_yr = calc_input.transport.car_km_per_month * 12.0
         ev_save_tl = (
             car_km_yr * (TRY_PER_KM_PETROL - TRY_PER_KM_EV)
@@ -764,9 +841,17 @@ def run_ai_copilot(
                 }
             )
         suggestions = ["30 günlük azaltım planı oluştur", "EVÇED vs AB-27 farkı nedir?", "Profilimi analiz et"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-finance-analyst",
+            "confidence": max(intent_conf, 0.92),
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
 
     # 5. EVÇED / AB-27 / UNCERTAINTY (RSS) / KVKK SCIENTIFIC Q&A
-    elif any(w in norm for w in ("evced", "sebeke", "ab-27", "ab27", "grid", "ablasyon", "elektrik faktor")):
+    if any(w in norm for w in ("evced", "sebeke", "ab-27", "ab27", "grid", "ablasyon", "elektrik faktor")):
         lv = reg.get("electricity_tr_consumption_lv")
         eu = reg.get("electricity_eu_average_ref")
         elec_cat = next((c for c in result.categories if c.category == "electricity"), None)
@@ -784,8 +869,16 @@ def run_ai_copilot(
         ]
         actions.append({"type": "switch_view", "label": "Canlı EVÇED Ablasyonunu Aç →", "view": "academic"})
         suggestions = ["RSS belirsizlik bandı nedir?", "Profilimi analiz et", "Elektrikli araca geçsem?"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-evced-scientist",
+            "confidence": 0.98,
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
 
-    elif any(w in norm for w in ("rss", "belirsizlik", "uncert", "quadrature", "ipcc", "kvkk", "gizlilik")):
+    if any(w in norm for w in ("rss", "belirsizlik", "uncert", "quadrature", "ipcc", "kvkk", "gizlilik")):
         rss_span = (result.rss_high_annual_t_co2e - result.rss_low_annual_t_co2e) / 2.0
         reply = (
             f"**Metodoloji & KVKK 6698 Güvencesi:**\n"
@@ -798,68 +891,134 @@ def run_ai_copilot(
         ]
         actions.append({"type": "switch_view", "label": "Hesaplama Dökümünü Gör →", "view": "audit"})
         suggestions = ["EVÇED vs AB-27 farkı nedir?", "30 günlük azaltım planı oluştur", "Profilimi analiz et"]
-
-    # 6. DEFAULT: DEEP LIVE PROFILE DIAGNOSTIC (AND OPTIONAL LLM ENHANCEMENT)
-    else:
-        grounded_ctx = (
-            f"Annual total: {total_t:.2f} t CO2e/yr (RSS: {result.rss_low_annual_t_co2e:.2f}-{result.rss_high_annual_t_co2e:.2f} t), "
-            f"vs Turkiye avg (6.40 t): {result.benchmarks['vs_turkiye_avg_pct']:+.1f}%, "
-            f"vs Paris 2050 (2.0 t): {result.benchmarks['vs_paris_target_ratio']}x. "
-            "Categories: "
-            + ", ".join(f"{c.category}={c.annual_t_co2e:.2f}t ({c.share_pct:.0f}%)" for c in sorted_cats)
-            + ". Top 3 recommendations: "
-            + "; ".join(f"{r.title_tr} (-{r.estimated_saving_t_co2e_year:.2f}t)" for r in top3)
-        )
-        llm_text, engine_name = _call_optional_llm(message, grounded_ctx, history or [], language)
-        if llm_text:
-            reply = llm_text
-        else:
-            sec_str = (
-                f" İkinci sırada **{cat_labels[second_cat.category]} (%{second_cat.share_pct:.0f} · {second_cat.annual_t_co2e:.2f} t)** yer alıyor."
-                if second_cat
-                else ""
-            )
-            reply = (
-                f"Canlı profilinizi analiz ettim (**{total_t:.2f} t CO₂e/yıl** · ≈ **{trees_eq} ağaç**):\n"
-                f"• **1 Numaralı Sıcak Nokta:** **{cat_labels[top_cat.category]} (%{top_cat.share_pct:.0f} · {top_cat.annual_t_co2e:.2f} t)**.{sec_str}\n"
-                f"• **Türkiye Ortalamasına Göre (6.40 t):** **{result.benchmarks['vs_turkiye_avg_pct']:+.1f}%** · Paris 2050 hedefinin **{result.benchmarks['vs_paris_target_ratio']}×** katı.\n"
-                f"• **En Hızlı Kazanç:** İlk 3 öneriyi uygulayarak yıllık **-{top3_sum:.2f} t CO₂e** düşüş yakalayabilirsiniz."
-                if is_tr
-                else f"Live profile analysis (**{total_t:.2f} t CO₂e/yr** · ≈ **{trees_eq} trees**):\n"
-                f"• **#1 Hotspot:** **{cat_labels[top_cat.category]} ({top_cat.share_pct:.0f}% · {top_cat.annual_t_co2e:.2f} t)**.\n"
-                f"• **vs Türkiye Avg (6.40 t):** **{result.benchmarks['vs_turkiye_avg_pct']:+.1f}%** · **{result.benchmarks['vs_paris_target_ratio']}×** Paris 2050 target.\n"
-                f"• **Fastest Lever:** Top 3 actions save **-{top3_sum:.2f} t CO₂e/yr**."
-            )
-        metrics = [
-            {"label": "Toplam", "value": f"{total_t:.2f} t/yıl"},
-            {"label": "1. Sıcak Nokta", "value": f"{cat_labels[top_cat.category]} %{top_cat.share_pct:.0f}"},
-            {"label": "Azaltım", "value": f"-{top3_sum:.2f} t"},
-        ]
-        if top3_ids:
-            actions.append(
-                {
-                    "type": "apply_whatif",
-                    "label": "İlk 3 Aksiyonu Simüle Et →" if is_tr else "Simulate Top 3 →",
-                    "action_ids": top3_ids,
-                }
-            )
-        suggestions = [
-            "Elektrikli araca geçsem ne kadar düşer?",
-            "30 günlük azaltım planı oluştur",
-            "Yıllık TL tasarrufum ne olur?",
-            "EVÇED vs AB-27 farkı nedir?",
-        ]
         return {
             "reply": reply,
-            "engine": engine_name,
+            "engine": "karbonai-methodology-guard",
+            "confidence": 0.97,
             "metrics": metrics,
             "actions": actions,
             "suggestions": suggestions,
         }
 
+    # 6. ZERO-HALLUCINATION CLIMATE ENCYCLOPEDIA + LIVE FREE WIKIPEDIA RAG
+    is_profile_explicit = any(
+        w in norm
+        for w in (
+            "profilim", "analiz", "benim", "durumum", "sicak nokta", "ayak izim",
+            "sonucum", "rapor", "ozet", "my profile", "analyze", "footprint",
+        )
+    )
+    if not is_profile_explicit:
+        wiki_hit = lookup_encyclopedia_or_wiki(message, language=language)
+        if wiki_hit:
+            src_str = wiki_hit["source"]
+            reply = (
+                f"**{wiki_hit['title']}**\n"
+                f"{wiki_hit['extract']}\n\n"
+                f"*Doğrulanmış Kaynak: {src_str} — tahmin veya uydurma veri içermez.*"
+            )
+            metrics = [
+                {"label": "Bilgi Kaynağı", "value": src_str},
+                {"label": "Halüsinasyon Koruması", "value": "Doğrulanmış RAG"},
+            ]
+            suggestions = ["Atmosferdeki CO₂ şu an kaç ppm?", "Bugün Ankara'da hava kalitesi nasıl?", "Profilimi analiz et"]
+            return {
+                "reply": reply,
+                "engine": "karbonai-verified-wiki-rag" if wiki_hit["is_live_wiki"] else "karbonai-climate-encyclopedia",
+                "confidence": 0.95,
+                "metrics": metrics,
+                "actions": actions,
+                "suggestions": suggestions,
+            }
+
+    # 6B. STRICT ZERO-HALLUCINATION OUT-OF-DOMAIN GUARD
+    domain_signal = is_profile_explicit or intent_conf >= 0.24 or any(
+        w in norm
+        for w in (
+            "karbon", "co2", "iklim", "emisyon", "enerji", "elektrik", "dogalgaz", "isinma",
+            "ulasim", "araba", "arac", "ucak", "tren", "beslenme", "et", "vegan", "atik",
+            "gunes", "ges", "paris", "sera", "hava", "turkiye", "sehir", "site", "karbontr",
+            "senaryo", "simule", "what-if", "carbon", "climate", "energy", "emission",
+        )
+    )
+    if not domain_signal and not settings.gemini_api_key and not settings.openai_api_key:
+        reply = (
+            f"{greet_prefix}Yanlış veya uydurma bilgi vermemek için **KarbonAI** yalnızca doğrulanmış **iklim bilimi, canlı meteoroloji/hava kalitesi (Open-Meteo & NOAA CO₂), EVÇED/IPCC emisyon faktörleri** ve **KarbonTR hesaplama motoru** kapsamında yanıt üretir.\n"
+            f"• İklim, enerji, hava kalitesi, küresel CO₂ veya kendi **{total_t:.2f} t** profilin hakkında her şeyi sorabilirsin!"
+            if is_tr
+            else f"{greet_prefix}To guarantee **zero hallucination**, KarbonAI only answers within verified **climate science, live Open-Meteo/NOAA telemetry, EVÇED/IPCC emission factors**, and your live KarbonTR profile (**{total_t:.2f} t**)."
+        )
+        return {
+            "reply": reply,
+            "engine": "karbonai-scope-guard",
+            "confidence": 1.0,
+            "metrics": [
+                {"label": "Halüsinasyon Koruması", "value": "Aktif (Sıfır Uydurma)"},
+                {"label": "Canlı Kaynaklar", "value": "Open-Meteo · NOAA · Wiki"},
+            ],
+            "actions": actions,
+            "suggestions": [
+                "Bugün Ankara'da hava kalitesi nasıl?",
+                "Atmosferdeki CO₂ şu an kaç ppm?",
+                "SKDM / Karbon vergisi nedir?",
+                "Profilimi analiz et",
+            ],
+        }
+
+    # 7. DEFAULT: DEEP LIVE PROFILE DIAGNOSTIC (AND OPTIONAL LLM ENHANCEMENT)
+    co2_live = get_global_co2_live()
+    grounded_ctx = (
+        f"Annual total: {total_t:.2f} t CO2e/yr (RSS: {result.rss_low_annual_t_co2e:.2f}-{result.rss_high_annual_t_co2e:.2f} t), "
+        f"Global NOAA CO2: {co2_live['ppm']:.2f} ppm ({co2_live['date']}), "
+        f"vs Turkiye avg (6.40 t): {result.benchmarks['vs_turkiye_avg_pct']:+.1f}%, "
+        f"vs Paris 2050 (2.0 t): {result.benchmarks['vs_paris_target_ratio']}x. "
+        "Categories: "
+        + ", ".join(f"{c.category}={c.annual_t_co2e:.2f}t ({c.share_pct:.0f}%)" for c in sorted_cats)
+        + ". Top 3 recommendations: "
+        + "; ".join(f"{r.title_tr} (-{r.estimated_saving_t_co2e_year:.2f}t)" for r in top3)
+    )
+    llm_text, engine_name = _call_optional_llm(message, grounded_ctx, history or [], language)
+    if llm_text:
+        reply = llm_text
+    else:
+        sec_str = (
+            f" İkinci sırada **{cat_labels[second_cat.category]} (%{second_cat.share_pct:.0f} · {second_cat.annual_t_co2e:.2f} t)** yer alıyor."
+            if second_cat
+            else ""
+        )
+        reply = (
+            f"Canlı profilinizi analiz ettim (**{total_t:.2f} t CO₂e/yıl** · ≈ **{trees_eq} ağaç**):\n"
+            f"• **1 Numaralı Sıcak Nokta:** **{cat_labels[top_cat.category]} (%{top_cat.share_pct:.0f} · {top_cat.annual_t_co2e:.2f} t)**.{sec_str}\n"
+            f"• **Türkiye Ortalamasına Göre (6.40 t):** **{result.benchmarks['vs_turkiye_avg_pct']:+.1f}%** · Paris 2050 hedefinin **{result.benchmarks['vs_paris_target_ratio']}×** katı.\n"
+            f"• **En Hızlı Kazanç:** İlk 3 öneriyi uygulayarak yıllık **-{top3_sum:.2f} t CO₂e** düşüş yakalayabilirsiniz."
+            if is_tr
+            else f"Live profile analysis (**{total_t:.2f} t CO₂e/yr** · ≈ **{trees_eq} trees**):\n"
+            f"• **#1 Hotspot:** **{cat_labels[top_cat.category]} ({top_cat.share_pct:.0f}% · {top_cat.annual_t_co2e:.2f} t)**.\n"
+            f"• **vs Türkiye Avg (6.40 t):** **{result.benchmarks['vs_turkiye_avg_pct']:+.1f}%** · **{result.benchmarks['vs_paris_target_ratio']}×** Paris 2050 target.\n"
+            f"• **Fastest Lever:** Top 3 actions save **-{top3_sum:.2f} t CO₂e/yr**."
+        )
+    metrics = [
+        {"label": "Toplam", "value": f"{total_t:.2f} t/yıl"},
+        {"label": "1. Sıcak Nokta", "value": f"{cat_labels[top_cat.category]} %{top_cat.share_pct:.0f}"},
+        {"label": "Azaltım", "value": f"-{top3_sum:.2f} t"},
+    ]
+    if top3_ids:
+        actions.append(
+            {
+                "type": "apply_whatif",
+                "label": "İlk 3 Aksiyonu Simüle Et →" if is_tr else "Simulate Top 3 →",
+                "action_ids": top3_ids,
+            }
+        )
+    suggestions = [
+        "Bugün Ankara'da hava kalitesi nasıl?",
+        "Atmosferdeki CO₂ şu an kaç ppm?",
+        "Elektrikli araca geçsem ne kadar düşer?",
+        "30 günlük azaltım planı oluştur",
+    ]
     return {
         "reply": reply,
-        "engine": "karbonai-grounded-engine",
+        "engine": engine_name,
         "metrics": metrics,
         "actions": actions,
         "suggestions": suggestions,

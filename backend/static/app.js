@@ -2089,7 +2089,55 @@ function selectTrCity(key) {
   setVal("car_km_per_month", c.car);
   setVal("metro_tram_km_per_month", c.metro);
   setVal("bus_km_per_month", c.bus);
-  showToast(`${c.name} bölgesel iklim profili uygulandı (${c.hdd.toLocaleString()} HDD).`);
+  fetchLiveClimate(key);
+  showToast(`${c.name} bölgesel iklim profili ve canlı hava verileri yüklendi (${c.hdd.toLocaleString()} HDD).`);
+}
+
+/* REAL-TIME LIVE CLIMATE TELEMETRY (OPEN-METEO WEATHER/AQI + NOAA MAUNA LOA CO2) */
+async function fetchLiveClimate(cityKey = "ankara", showFeedback = false) {
+  const key = cityKey || "ankara";
+  try {
+    const res = await fetch(`/api/v1/live/climate?city=${encodeURIComponent(key)}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    const w = d.weather || {};
+    const aq = d.air_quality || {};
+    const co2 = d.global_co2 || {};
+
+    if ($("lt-source-tag")) {
+      $("lt-source-tag").textContent = d.is_live ? "CANLI TELEMETRİ" : "REFERANS VERİ";
+    }
+    if ($("lt-co2") && typeof co2.ppm === "number") {
+      $("lt-co2").textContent = `${co2.ppm.toFixed(2)} ppm`;
+    }
+    if ($("lt-city-lbl")) {
+      $("lt-city-lbl").textContent = `${d.city_name || key} Canlı`;
+    }
+    if ($("lt-weather")) {
+      const tStr = typeof w.temperature_c === "number" ? `${w.temperature_c.toFixed(1)}°C` : "—";
+      const rStr = typeof w.shortwave_radiation_wm2 === "number" ? `${Math.round(w.shortwave_radiation_wm2)} W/m²` : "—";
+      $("lt-weather").textContent = `${tStr} · Güneş ${rStr}`;
+    }
+    if ($("lt-aqi")) {
+      const aqiVal = aq.european_aqi;
+      const pmStr = typeof aq.pm2_5 === "number" ? ` · PM2.5 ${aq.pm2_5.toFixed(1)}` : "";
+      const lbl = lang === "tr" ? (aq.aqi_label_tr || "") : (aq.aqi_label_en || "");
+      $("lt-aqi").textContent = aqiVal !== null && aqiVal !== undefined
+        ? `EAQI ${aqiVal} (${lbl})${pmStr}`
+        : "EAQI —";
+      $("lt-aqi").style.color = aqiVal <= 40 ? "var(--accent)" : (aqiVal <= 70 ? "var(--amber)" : "var(--rose)");
+    }
+    if ($("lt-advice")) {
+      $("lt-advice").textContent = lang === "tr" ? (d.live_advice_tr || "") : (d.live_advice_en || "");
+    }
+    if (showFeedback) {
+      showToast(`${d.city_name || key} canlı meteoroloji, hava kalitesi ve NOAA CO₂ verileri yenilendi.`);
+    }
+  } catch {
+    if ($("lt-advice")) {
+      $("lt-advice").textContent = "Canlı telemetri geçici olarak offline — hesaplama motoru tam çalışıyor.";
+    }
+  }
 }
 
 function renderFlagshipHero(r) {
@@ -2753,6 +2801,7 @@ window.addEventListener("DOMContentLoaded", () => {
   initOtpBoxes();
   syncAuthUi();
   syncServerHealth();
+  fetchLiveClimate(activeTrCity || "ankara");
   if (authToken) {
     refreshSessionUser();
     loadDbHistory();
