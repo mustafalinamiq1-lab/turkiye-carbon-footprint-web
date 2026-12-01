@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import csv
+import io
+import statistics
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -14,7 +17,7 @@ from ..core.cache import cache_backend_name, cache_get_json, cache_set_json
 from ..core.config import settings
 from ..core.security import create_access_token, decode_access_token, hash_password, verify_password
 from ..db.database import get_db
-from ..db.models import CalculationRecord, User
+from ..db.models import CalculationRecord, SusStudyResponse, User
 from ..engine.calculator import calculate_footprint
 from ..engine.recommendations import apply_what_if
 from ..engine.registry import DEFAULT_REGISTRY_VERSION, get_registry, list_available_versions
@@ -29,6 +32,7 @@ from ..schemas.api_schemas import (
     RouteDistanceRequest,
     SaveCalculationRequest,
     SavedCalculationSummary,
+    SusSubmitRequest,
     UserProfileResponse,
     VerifyEmailRequest,
     WhatIfRequest,
@@ -561,3 +565,172 @@ def kvkk_delete_account(
         "status": "deleted",
         "message": "Your account and all saved calculation records have been permanently deleted.",
     }
+
+
+# --- Anonymous SUS Usability & C4 Usefulness User Study (Contribution C4 & C6) ---
+
+
+def _compute_sus_score(req: SusSubmitRequest) -> float:
+    odd_sum = (req.q1 - 1) + (req.q3 - 1) + (req.q5 - 1) + (req.q7 - 1) + (req.q9 - 1)
+    even_sum = (5 - req.q2) + (5 - req.q4) + (5 - req.q6) + (5 - req.q8) + (5 - req.q10)
+    return round((odd_sum + even_sum) * 2.5, 2)
+
+
+def _sus_adjective(score: float) -> str:
+    if score >= 85.0:
+        return "Best Imaginable (A+)"
+    if score >= 80.3:
+        return "Excellent (A)"
+    if score >= 68.0:
+        return "Good / Above Benchmark (B)"
+    if score >= 51.0:
+        return "OK / Marginal (C)"
+    return "Needs Improvement (D)"
+
+
+def _build_sus_summary(db: Session) -> dict[str, Any]:
+    rows = db.query(SusStudyResponse).order_by(SusStudyResponse.created_at.desc()).all()
+    n = len(rows)
+    if n == 0:
+        return {
+            "count": 0,
+            "target_sample_size": 15,
+            "target_sus_benchmark": 68.0,
+            "target_c4_usefulness_pct": 70.0,
+            "mean_sus": None,
+            "median_sus": None,
+            "min_sus": None,
+            "max_sus": None,
+            "c4_usefulness_high_pct": None,
+            "mean_transparency": None,
+            "mean_kvkk_comfort": None,
+            "meets_sus_target": False,
+            "meets_c4_target": False,
+            "meets_sample_target": False,
+        }
+    scores = [float(r.sus_score) for r in rows]
+    mean_sus = round(statistics.mean(scores), 2)
+    median_sus = round(statistics.median(scores), 2)
+    c4_high_pct = round(
+        sum(1 for r in rows if r.recommendation_usefulness >= 4) / n * 100.0, 1
+    )
+    mean_trans = round(statistics.mean(r.transparency_rating for r in rows), 2)
+    mean_kvkk = round(statistics.mean(r.kvkk_comfort for r in rows), 2)
+    return {
+        "count": n,
+        "target_sample_size": 15,
+        "target_sus_benchmark": 68.0,
+        "target_c4_usefulness_pct": 70.0,
+        "mean_sus": mean_sus,
+        "median_sus": median_sus,
+        "min_sus": round(min(scores), 2),
+        "max_sus": round(max(scores), 2),
+        "c4_usefulness_high_pct": c4_high_pct,
+        "mean_transparency": mean_trans,
+        "mean_kvkk_comfort": mean_kvkk,
+        "meets_sus_target": mean_sus >= 68.0,
+        "meets_c4_target": c4_high_pct >= 70.0,
+        "meets_sample_target": n >= 15,
+    }
+
+
+@router.get("/study/summary", tags=["User Study (SUS)"])
+def get_sus_summary(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Return aggregate anonymous SUS & C4 usefulness metrics for C6 thesis evaluation."""
+    return _build_sus_summary(db)
+
+
+@router.post("/study/sus", status_code=201, tags=["User Study (SUS)"])
+def submit_sus_response(req: SusSubmitRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Submit an anonymous 10-item Brooke (1996) SUS + C4 usefulness survey response."""
+    score = _compute_sus_score(req)
+    count_now = db.query(SusStudyResponse).count()
+    rec = SusStudyResponse(
+        participant_code=f"P{count_now + 1:02d}",
+        role_group=req.role_group,
+        language=req.language,
+        q1=req.q1,
+        q2=req.q2,
+        q3=req.q3,
+        q4=req.q4,
+        q5=req.q5,
+        q6=req.q6,
+        q7=req.q7,
+        q8=req.q8,
+        q9=req.q9,
+        q10=req.q10,
+        sus_score=score,
+        recommendation_usefulness=req.recommendation_usefulness,
+        transparency_rating=req.transparency_rating,
+        kvkk_comfort=req.kvkk_comfort,
+        comment=req.comment.strip(),
+    )
+    db.add(rec)
+    db.commit()
+    db.refresh(rec)
+    return {
+        "participant_code": rec.participant_code,
+        "sus_score": score,
+        "grade": _sus_adjective(score),
+        "summary": _build_sus_summary(db),
+    }
+
+
+@router.get("/study/export.csv", tags=["User Study (SUS)"])
+def export_sus_csv(db: Session = Depends(get_db)) -> Response:
+    """Export anonymous SUS responses as CSV directly compatible with benchmarks/analyze_sus.py."""
+    rows = db.query(SusStudyResponse).order_by(SusStudyResponse.id.asc()).all()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "participant_id",
+            "role_group",
+            "language",
+            "q1",
+            "q2",
+            "q3",
+            "q4",
+            "q5",
+            "q6",
+            "q7",
+            "q8",
+            "q9",
+            "q10",
+            "sus_score",
+            "recommendation_usefulness",
+            "transparency_rating",
+            "kvkk_comfort",
+            "comment",
+            "created_at",
+        ]
+    )
+    for r in rows:
+        writer.writerow(
+            [
+                r.participant_code,
+                r.role_group,
+                r.language,
+                r.q1,
+                r.q2,
+                r.q3,
+                r.q4,
+                r.q5,
+                r.q6,
+                r.q7,
+                r.q8,
+                r.q9,
+                r.q10,
+                r.sus_score,
+                r.recommendation_usefulness,
+                r.transparency_rating,
+                r.kvkk_comfort,
+                r.comment,
+                r.created_at.isoformat() if r.created_at else "",
+            ]
+        )
+    return Response(
+        content=buf.getvalue().encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="karbontr-sus-study.csv"'},
+    )

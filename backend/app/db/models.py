@@ -72,3 +72,30 @@ class EmissionFactorVersionRecord(Base):
     factor_count: Mapped[int] = mapped_column(Integer, nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class SusStudyResponse(Base):
+    """Anonymous System Usability Scale (SUS, Brooke 1996) & C4 usefulness survey record."""
+
+    __tablename__ = "sus_study_responses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    participant_code: Mapped[str] = mapped_column(String(32), nullable=False, default="ANON")
+    role_group: Mapped[str] = mapped_column(String(40), nullable=False, default="student")
+    language: Mapped[str] = mapped_column(String(5), nullable=False, default="tr")
+    q1: Mapped[int] = mapped_column(Integer, nullable=False)
+    q2: Mapped[int] = mapped_column(Integer, nullable=False)
+    q3: Mapped[int] = mapped_column(Integer, nullable=False)
+    q4: Mapped[int] = mapped_column(Integer, nullable=False)
+    q5: Mapped[int] = mapped_column(Integer, nullable=False)
+    q6: Mapped[int] = mapped_column(Integer, nullable=False)
+    q7: Mapped[int] = mapped_column(Integer, nullable=False)
+    q8: Mapped[int] = mapped_column(Integer, nullable=False)
+    q9: Mapped[int] = mapped_column(Integer, nullable=False)
+    q10: Mapped[int] = mapped_column(Integer, nullable=False)
+    sus_score: Mapped[float] = mapped_column(Float, nullable=False)
+    recommendation_usefulness: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    transparency_rating: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    kvkk_comfort: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    comment: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, index=True)

@@ -205,5 +205,41 @@ def test_live_grid_ablation_endpoint() -> None:
     assert scenarios["consumption_lv"]["electricity_kg"] > scenarios["consumption_mv"]["electricity_kg"]
     assert scenarios["consumption_mv"]["electricity_kg"] > scenarios["production"]["electricity_kg"]
     assert scenarios["production"]["electricity_kg"] > scenarios["eu_reference"]["electricity_kg"]
-    # Using EU-27 average underestimates Türkiye LV household electricity emissions by ~48%
-    assert -52.0 < scenarios["eu_reference"]["delta_electricity_pct"] < -44.0
+    # Using EU-27 average underestimates Türkiye LV household electricity emissions by ~47%
+    assert -50.0 < scenarios["eu_reference"]["delta_electricity_pct"] < -44.0
+
+
+def test_sus_user_study_submit_summary_and_csv() -> None:
+    payload = {
+        "role_group": "student",
+        "language": "tr",
+        "q1": 5,
+        "q2": 1,
+        "q3": 5,
+        "q4": 1,
+        "q5": 5,
+        "q6": 2,
+        "q7": 5,
+        "q8": 1,
+        "q9": 5,
+        "q10": 1,
+        "recommendation_usefulness": 5,
+        "transparency_rating": 5,
+        "kvkk_comfort": 5,
+        "comment": "Cok akici ve seffaf.",
+    }
+    r_sub = _request("POST", "/api/v1/study/sus", json=payload)
+    assert r_sub.status_code == 201
+    body = r_sub.json()
+    assert body["sus_score"] == 97.5
+    assert body["summary"]["count"] >= 1
+    assert body["summary"]["meets_sus_target"] is True
+    assert body["summary"]["meets_c4_target"] is True
+
+    r_sum = _request("GET", "/api/v1/study/summary")
+    assert r_sum.status_code == 200
+    assert r_sum.json()["mean_sus"] >= 68.0
+
+    r_csv = _request("GET", "/api/v1/study/export.csv")
+    assert r_csv.status_code == 200
+    assert "participant_id,role_group,language,q1" in r_csv.text

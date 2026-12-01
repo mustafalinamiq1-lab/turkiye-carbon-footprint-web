@@ -6,6 +6,10 @@ const I18N = {
     navOverview: "Genel Bakış", navWhatIf: "What-If Simülatör", navAudit: "Hesaplama Dökümü",
     navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", cmdSearch: "Hızlı ara...",
     acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
+    eqTreesLbl: "Dengelemek için yıllık yetişkin ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Benzinli otomobil sürüş eşdeğeri",
+    coachTitle: "AKILLI İKLİM KOÇU", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
+    susTitle: "Canlı Kullanıcı Çalışması: SUS Kullanılabilirlik & C4 Öneri Faydası Anketi",
+    susSub: "Proposal C4 (≥%70 fayda) ve C6 (SUS ≥ 68, n ≥ 15) kriterleri için %100 anonim Brooke (1996) anketi — doğrudan bulut PostgreSQL'e kaydedilir ve CSV olarak dışa aktarılır.",
     liveLabel: "CANLI MODEL", themeDark: "Koyu Mod", themeLight: "Açık Mod",
     btnSaveShort: "Kaydet", btnLogout: "Çıkış Yap", anonBadge: "Anonim Mod · KVKK 6698",
     pStudent: "İstanbul Öğrenci", pAnkara: "Ankara Aile", pIzmir: "İzmir Sık Uçan", pEco: "Düşük Karbon", pAnatolia: "Anadolu (LPG+Kömür)",
@@ -47,6 +51,10 @@ const I18N = {
     navOverview: "Overview", navWhatIf: "What-If Lab", navAudit: "Audit Ledger",
     navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", cmdSearch: "Quick search...",
     acadTitle: "Personal Carbon Footprint Calculation System for Türkiye-Specific Lifestyle Emissions",
+    eqTreesLbl: "Mature trees needed per year to offset", eqIceLbl: "Annual Arctic sea-ice loss equivalent", eqKmLbl: "Petrol passenger car distance equivalent",
+    coachTitle: "SMART CLIMATE COACH", mapTitle: "Interactive Türkiye Regional Climate & Energy Map",
+    susTitle: "Live User Study: SUS Usability & C4 Recommendation Usefulness Survey",
+    susSub: "100% anonymous Brooke (1996) SUS survey for Proposal C4 (≥70% usefulness) & C6 (SUS ≥ 68, n ≥ 15) — stored in Cloud PostgreSQL with 1-click CSV export.",
     liveLabel: "LIVE MODEL", themeDark: "Dark Mode", themeLight: "Light Mode",
     btnSaveShort: "Save", btnLogout: "Sign Out", anonBadge: "Anonymous · KVKK 6698",
     pStudent: "Istanbul Student", pAnkara: "Ankara Family", pIzmir: "Izmir Flyer", pEco: "Low-Carbon", pAnatolia: "Anatolia (LPG+Coal)",
@@ -992,7 +1000,7 @@ function openAuthView() {
   if (authToken && authUser && !authUser.email_verified) {
     showModalVerifyPane();
   } else {
-    setModalTab("register");
+    setModalTab("login");
   }
 }
 
@@ -1011,9 +1019,84 @@ function setModalTab(tab) {
   $("m-pane-verify").classList.add("hidden");
   $("m-pane-forgot").classList.toggle("hidden", tab !== "forgot");
   const isReg = tab === "register";
-  $("m-name").classList.toggle("hidden", !isReg);
-  $("m-kvkk-wrap").classList.toggle("hidden", !isReg);
-  $("m-submit-btn").textContent = isReg ? "Kayıt Ol ve Doğrulama Kodu Gönder" : "Giriş Yap";
+  $("m-name-wrap")?.classList.toggle("hidden", !isReg);
+  $("pw-strength-wrap")?.classList.toggle("hidden", !isReg);
+  $("m-kvkk-wrap")?.classList.toggle("hidden", !isReg);
+  const titleMap = {
+    login: lang === "tr" ? "Hesabınıza Giriş Yapın" : "Sign In to Your Account",
+    register: lang === "tr" ? "Yeni Bulut Hesabı Oluşturun" : "Create a Cloud Account",
+    forgot: lang === "tr" ? "Parolanızı Sıfırlayın" : "Reset Your Password"
+  };
+  if ($("modal-auth-title")) $("modal-auth-title").textContent = titleMap[tab] || titleMap.login;
+  $("m-submit-btn").textContent = isReg
+    ? (lang === "tr" ? "Kayıt Ol ve 6 Haneli Doğrulama Kodu Gönder →" : "Create Account & Send 6-Digit Code →")
+    : (lang === "tr" ? "Giriş Yap →" : "Sign In →");
+}
+
+function togglePassEye(inputId) {
+  const el = $(inputId);
+  if (!el) return;
+  el.type = el.type === "password" ? "text" : "password";
+}
+
+function updatePasswordStrength(inputId, barsId, lblId) {
+  const val = $(inputId)?.value || "";
+  const bars = $(barsId)?.querySelectorAll("span") || [];
+  const lbl = $(lblId);
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (/[A-ZÇĞİÖŞÜ]/.test(val) && /[a-zçğıöşü]/.test(val)) score++;
+  if (/\d/.test(val)) score++;
+  if (/[^A-Za-z0-9çğıöşüÇĞİÖŞÜ]/.test(val) || val.length >= 12) score++;
+  const colors = ["var(--rose)", "var(--amber)", "var(--cyan)", "var(--accent)"];
+  const labels = ["Çok Zayıf", "Orta", "Güçlü", "Çok Güçlü"];
+  bars.forEach((b, i) => {
+    b.style.background = i < score ? colors[Math.max(0, score - 1)] : "var(--track-bg)";
+  });
+  if (lbl) {
+    lbl.textContent = val.length === 0 ? "Min. 8 karakter" : labels[Math.max(0, score - 1)];
+    lbl.style.color = val.length === 0 ? "var(--ink-3)" : colors[Math.max(0, score - 1)];
+  }
+}
+
+function syncOtpHidden() {
+  const boxes = Array.from(document.querySelectorAll("#m-otp-boxes .otp-box"));
+  if (!boxes.length) return;
+  const code = boxes.map(b => (b.value || "").replace(/\D/g, "")).join("");
+  if ($("m-otp")) $("m-otp").value = code;
+}
+
+function initOtpBoxes() {
+  const boxes = Array.from(document.querySelectorAll("#m-otp-boxes .otp-box"));
+  boxes.forEach((box, idx) => {
+    box.addEventListener("input", () => {
+      const clean = (box.value || "").replace(/\D/g, "");
+      box.value = clean.slice(-1);
+      syncOtpHidden();
+      if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+    });
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !box.value && idx > 0) {
+        boxes[idx - 1].focus();
+      } else if (e.key === "Enter") {
+        submitModalVerify();
+      }
+    });
+    box.addEventListener("paste", (e) => {
+      const txt = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+      if (!txt) return;
+      e.preventDefault();
+      txt.split("").forEach((ch, i) => { if (boxes[i]) boxes[i].value = ch; });
+      syncOtpHidden();
+      const target = boxes[Math.min(txt.length, boxes.length - 1)];
+      target?.focus();
+    });
+  });
+}
+
+function clearOtpBoxes() {
+  document.querySelectorAll("#m-otp-boxes .otp-box").forEach(b => { b.value = ""; });
+  if ($("m-otp")) $("m-otp").value = "";
 }
 
 function showModalVerifyPane(deliveryMsg, errorMsg = "") {
@@ -1021,6 +1104,8 @@ function showModalVerifyPane(deliveryMsg, errorMsg = "") {
   $("m-pane-forgot").classList.add("hidden");
   $("m-pane-verify").classList.remove("hidden");
   $("m-err").textContent = errorMsg || "";
+  if ($("modal-auth-title")) $("modal-auth-title").textContent = "6 Haneli E-posta Doğrulama";
+  clearOtpBoxes();
   const prevCode = serverEmailProvider === "in_app_preview"
     ? localStorage.getItem("karbontr_preview_code")
     : null;
@@ -1028,7 +1113,7 @@ function showModalVerifyPane(deliveryMsg, errorMsg = "") {
   $("m-verify-msg").textContent = deliveryMsg || (prevCode
     ? `Doğrulama kodu (yerel geliştirme önizleme kodu: ${prevCode}):`
     : `${emailLabel} gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin (gelmediyse Spam/Tanıtımlar klasörünü kontrol edip "Tekrar Gönder"e basın):`);
-  setTimeout(() => $("m-otp")?.focus(), 80);
+  setTimeout(() => document.querySelector("#m-otp-boxes .otp-box")?.focus(), 80);
 }
 
 async function demoLoginFromModal() {
@@ -1485,6 +1570,7 @@ async function renderAcademicView() {
       `;
     }
   }
+  renderAcademicView_susHook();
   if (!lastPayload) return;
   try {
     const res = await fetch("/api/v1/calculate/ablation", {
@@ -1546,7 +1632,8 @@ function getCmdActions() {
     { group: "Görünümler", title: "Şeffaf Hesaplama Dökümü", sub: "Kalem bazlı formül ve kaynaklar", kbd: "3", run: () => switchView("audit") },
     { group: "Görünümler", title: "Türkiye Faktör Defteri (40 Faktör)", sub: "EVÇED, IPCC, DESNZ kayıt defteri", kbd: "4", run: () => switchView("registry") },
     { group: "Görünümler", title: "Kıyaslama Matrisi & KVKK Merkezi", sub: "5 persona, geçmiş ve gizlilik", kbd: "5", run: () => switchView("privacy") },
-    { group: "Görünümler", title: "Tez & Akademik Metodoloji Sunumu", sub: "Canlı EVÇED ablasyonu, RSS & C1–C5", kbd: "6", run: () => switchView("academic") },
+    { group: "Görünümler", title: "Tez & Akademik Metodoloji Sunumu", sub: "Canlı EVÇED ablasyonu, RSS & C1–C7", kbd: "6", run: () => switchView("academic") },
+    { group: "Görünümler", title: "SUS Kullanılabilirlik Anketi (C4 & C6)", sub: "Anonim 60 sn anketi → PostgreSQL", kbd: "SUS", run: () => { switchView("academic"); openSusForm(); } },
     { group: "Türkiye Personaları", title: "İstanbul Öğrenci Profili", sub: "Toplu taşıma ağırlıklı · 3.54 t", kbd: "İS", run: () => loadPersona("student", true) },
     { group: "Türkiye Personaları", title: "Ankara Aile Profili", sub: "Otomobil + Doğalgaz · 4.89 t", kbd: "AN", run: () => loadPersona("ankara", true) },
     { group: "Türkiye Personaları", title: "İzmir Sık Uçan Profesyonel", sub: "Yüksek havacılık & dizel · 12.22 t", kbd: "İZ", run: () => loadPersona("izmir", true) },
@@ -1982,6 +2069,120 @@ function initCardSpotlights() {
   }, { passive: true });
 }
 
+/* LIVE IN-APP SUS USABILITY & C4 USEFULNESS USER STUDY (PROPOSAL C4 & C6) */
+const SUS_QUESTIONS = [
+  { key: "q1", tr: "1. Bu karbon ayak izi sistemini düzenli olarak kullanmak isterim.", en: "1. I think that I would like to use this system frequently." },
+  { key: "q2", tr: "2. Sistemi gereksiz yere karmaşık buldum.", en: "2. I found the system unnecessarily complex." },
+  { key: "q3", tr: "3. Sistemin kullanımının kolay olduğunu düşündüm.", en: "3. I thought the system was easy to use." },
+  { key: "q4", tr: "4. Bu sistemi kullanabilmek için teknik bir kişinin desteğine ihtiyaç duyarım.", en: "4. I think I would need technical support to use this system." },
+  { key: "q5", tr: "5. Sistemdeki çeşitli işlevlerin (What-If, Harita, Döküm, PDF) iyi bütünleştirildiğini gördüm.", en: "5. I found the various functions in this system were well integrated." },
+  { key: "q6", tr: "6. Sistemde çok fazla tutarsızlık olduğunu düşündüm.", en: "6. I thought there was too much inconsistency in this system." },
+  { key: "q7", tr: "7. Çoğu insanın bu sistemi çok çabuk kullanmayı öğreneceğini düşünüyorum.", en: "7. I would imagine that most people would learn to use this system very quickly." },
+  { key: "q8", tr: "8. Sistemi kullanmayı çok hantal/zahmetli buldum.", en: "8. I found the system very cumbersome to use." },
+  { key: "q9", tr: "9. Sistemi kullanırken kendimi çok güvende ve rahat hissettim.", en: "9. I felt very confident using the system." },
+  { key: "q10", tr: "10. Bu sistemi kullanmaya başlamadan önce çok fazla şey öğrenmem gerekti.", en: "10. I needed to learn a lot of things before I could get going with this system." },
+  { key: "recommendation_usefulness", tr: "C4. Azaltım önerileri ve What-If simülatörü karar vermemde faydalı oldu.", en: "C4. The ranked recommendations and What-If simulator were useful." },
+  { key: "transparency_rating", tr: "C3. Formüllerin, EVÇED kaynaklarının ve belirsizlik bandının gösterilmesi güven verdi.", en: "C3. Seeing exact formulas, EVÇED sources, and uncertainty bands built trust." },
+  { key: "kvkk_comfort", tr: "C7. Anonim mod ve KVKK veri indirme/silme seçenekleri gizlilik açısından tatmin edici.", en: "C7. Anonymous mode and KVKK export/delete controls satisfied my privacy expectations." }
+];
+const susAnswers = {
+  q1: 5, q2: 1, q3: 5, q4: 1, q5: 5, q6: 1, q7: 5, q8: 1, q9: 5, q10: 1,
+  recommendation_usefulness: 5, transparency_rating: 5, kvkk_comfort: 5
+};
+
+function renderAcademicView_susHook() {
+  loadSusSummary();
+  renderSusQuestions();
+}
+
+function renderSusQuestions() {
+  const el = $("sus-q-list");
+  if (!el) return;
+  el.innerHTML = SUS_QUESTIONS.map(q => `
+    <div class="sus-q-row">
+      <div class="sus-q-text">${lang === "tr" ? q.tr : q.en}</div>
+      <div class="likert-group" role="radiogroup" aria-label="${q.key}">
+        ${[1, 2, 3, 4, 5].map(v => `
+          <button type="button" class="likert-btn ${susAnswers[q.key] === v ? "active" : ""}" onclick="setSusAnswer('${q.key}', ${v})">${v}</button>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function setSusAnswer(key, val) {
+  susAnswers[key] = val;
+  renderSusQuestions();
+}
+
+function toggleSusForm() {
+  const wrap = $("sus-form-wrap");
+  if (!wrap) return;
+  const willShow = wrap.classList.contains("hidden");
+  wrap.classList.toggle("hidden", !willShow);
+  if (willShow) {
+    renderSusQuestions();
+    wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function openSusForm() {
+  const wrap = $("sus-form-wrap");
+  if (wrap) {
+    wrap.classList.remove("hidden");
+    renderSusQuestions();
+    setTimeout(() => $("sus-study-card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  }
+}
+
+function paintSusSummary(s) {
+  if (!s) return;
+  if ($("sus-stat-n")) $("sus-stat-n").textContent = `${s.count} / ${s.target_sample_size}`;
+  if ($("sus-stat-mean")) $("sus-stat-mean").textContent = s.mean_sus !== null && s.mean_sus !== undefined ? `${s.mean_sus.toFixed(1)}` : "—";
+  if ($("sus-stat-c4")) $("sus-stat-c4").textContent = s.c4_usefulness_high_pct !== null && s.c4_usefulness_high_pct !== undefined ? `%${s.c4_usefulness_high_pct.toFixed(0)}` : "—";
+  if ($("sus-stat-kvkk")) {
+    const avg = (s.mean_transparency && s.mean_kvkk_comfort)
+      ? ((s.mean_transparency + s.mean_kvkk_comfort) / 2).toFixed(2)
+      : "—";
+    $("sus-stat-kvkk").textContent = avg === "—" ? "—" : `${avg} / 5`;
+  }
+}
+
+async function loadSusSummary() {
+  try {
+    const res = await fetch("/api/v1/study/summary");
+    if (res.ok) paintSusSummary(await res.json());
+  } catch {
+    // ignore
+  }
+}
+
+async function submitSusSurvey() {
+  const payload = {
+    ...susAnswers,
+    role_group: $("sus-role")?.value || "student",
+    language: lang,
+    comment: ($("sus-comment")?.value || "").trim()
+  };
+  try {
+    const res = await fetch("/api/v1/study/sus", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.detail || "Anket gönderilemedi."); return; }
+    paintSusSummary(data.summary);
+    if ($("sus-result-msg")) {
+      $("sus-result-msg").textContent = `Teşekkürler (${data.participant_code})! Hesaplanan SUS Skorunuz: ${data.sus_score.toFixed(1)} / 100 · ${data.grade}`;
+    }
+    if ($("sus-comment")) $("sus-comment").value = "";
+    showToast(`Anonim SUS yanıtınız kaydedildi: ${data.sus_score.toFixed(1)} / 100!`);
+  } catch {
+    showToast("Sunucuya bağlanılamadı.");
+  }
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   applyTheme();
   applyI18n();
@@ -1989,6 +2190,7 @@ window.addEventListener("DOMContentLoaded", () => {
   renderTurkiyeMap();
   initCarbonGlobe();
   initCardSpotlights();
+  initOtpBoxes();
   syncAuthUi();
   syncServerHealth();
   if (authToken) {

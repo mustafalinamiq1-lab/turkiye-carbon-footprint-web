@@ -189,3 +189,24 @@ class SavedCalculationSummary(BaseModel):
     created_at: datetime
     input_payload: dict[str, Any]
     result_payload: dict[str, Any]
+
+
+class SusSubmitRequest(BaseModel):
+    """Anonymous Brooke (1996) 10-item SUS + C4 usefulness & KVKK evaluation."""
+
+    role_group: Literal["student", "academic", "engineer", "general"] = "student"
+    language: Literal["tr", "en"] = "tr"
+    q1: int = Field(..., ge=1, le=5)
+    q2: int = Field(..., ge=1, le=5)
+    q3: int = Field(..., ge=1, le=5)
+    q4: int = Field(..., ge=1, le=5)
+    q5: int = Field(..., ge=1, le=5)
+    q6: int = Field(..., ge=1, le=5)
+    q7: int = Field(..., ge=1, le=5)
+    q8: int = Field(..., ge=1, le=5)
+    q9: int = Field(..., ge=1, le=5)
+    q10: int = Field(..., ge=1, le=5)
+    recommendation_usefulness: int = Field(..., ge=1, le=5)
+    transparency_rating: int = Field(..., ge=1, le=5)
+    kvkk_comfort: int = Field(..., ge=1, le=5)
+    comment: str = Field(default="", max_length=600)

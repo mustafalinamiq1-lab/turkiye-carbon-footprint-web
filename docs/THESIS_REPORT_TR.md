@@ -12,9 +12,9 @@
 
 Küresel iklim değişikliğiyle mücadelede bireysel tüketim kaynaklı sera gazı (GHG) emisyonlarının şeffaf ve bilimsel biçimde ölçülmesi kritik öneme sahiptir. Ancak uluslararası ölçekte yaygın kullanılan kişisel karbon ayak izi hesaplayıcıları (Carbon Footprint Ltd., WWF-UK, CoolClimate/EPA), Türkiye'nin ulusal elektrik şebekesi emisyon yoğunluğunu, alçak gerilim iletim ve dağıtım (T&D) kayıplarını, minibüs/dolmuş ve tüplü LPG/konut kömürü gibi yerel tüketim pratiklerini ve 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) gereksinimlerini doğrudan modelleyememektedir.
 
-Bu bitirme projesinde **KarbonTR** adı verilen, Türkiye'ye özgü tam yığın (full-stack) kişisel karbon ayak izi hesaplama ve karar destek web sistemi tasarlanmış, geliştirilmiş, doğrulanmış ve bulut ortamında canlıya alınmıştır. Sistem; (C1) varsayılan anonim-öncelikli KVKK 6698 mimarisi, (C2) CC BY 4.0 lisanslı ve JSON Schema Draft 2020-12 doğrulamalı 40 maddelik versiyonlu Türkiye Emisyon Faktörü Kayıt Defteri (`v2024.1` ve `v2023.1`), (C3) EVÇED 2022–2024 alçak gerilim T&D kayıplı şebeke faktörünü (0,487 kgCO₂e/kWh), elektrikli araç-şebeke bağlaşımını ve IPCC 2006 Yaklaşım-1 kareler toplamı (RSS) belirsizlik yayılımını birleştiren izole saf-Python hesaplama motoru, (C4) tam yeniden hesaplamalı What-If azaltım simülatörü ve Waterfall (şelale) görselleştirmesi ile (C5) 5 Türkiye personası üzerinde 3 uluslararası araçla çapraz tutarlılık kıyaslamasını sunmaktadır.
+Bu bitirme projesinde **KarbonTR** adı verilen, Türkiye'ye özgü tam yığın (full-stack) kişisel karbon ayak izi hesaplama ve karar destek web sistemi tasarlanmış, geliştirilmiş, doğrulanmış ve bulut ortamında canlıya alınmıştır. Sistem; (C1) varsayılan anonim-öncelikli KVKK 6698 mimarisi, (C2) CC BY 4.0 lisanslı ve JSON Schema Draft 2020-12 doğrulamalı 40 maddelik versiyonlu Türkiye Emisyon Faktörü Kayıt Defteri (`v2024.1` ve `v2023.1`), (C3) EVÇED 2022–2024 alçak gerilim T&D kayıplı şebeke faktörünü (0,474 kgCO₂e/kWh), elektrikli araç-şebeke bağlaşımını ve IPCC 2006 Yaklaşım-1 kareler toplamı (RSS) belirsizlik yayılımını birleştiren izole saf-Python hesaplama motoru, (C4) tam yeniden hesaplamalı What-If azaltım simülatörü ve Waterfall (şelale) görselleştirmesi ile (C5) 5 Türkiye personası üzerinde 3 uluslararası araçla çapraz tutarlılık kıyaslamasını sunmaktadır.
 
-Doğrulama aşamasında 55 elle hesaplanmış referans vakanın tamamı (55/55) ±%0,01'den düşük sapmayla geçmiş, Hypothesis özellik-tabanlı (property-based) testleriyle monotonluk ve sınır değişmezleri doğrulanmış, hesaplama motorunda %91,24 test kapsamına ulaşılmıştır. Çapraz kıyaslamada Carbon Footprint Ltd. ile ortalama mutlak sapma (MAD) **0,315 t CO₂e/yıl** olarak ölçülmüş; şebeke ablasyon deneyinde AB-27 ortalama faktörü (0,251 kg/kWh) kullanmanın Türkiye mesken elektrik emisyonlarını **%48,5 oranında eksik hesapladığı** nicel olarak ortaya konulmuştur. Sistem; FastAPI, SQLAlchemy 2.0, Alembic, PostgreSQL, React 18/TypeScript, ReportLab Türkçe PDF motoru, OSRM rota API'si, HTTPS işlem e-postası doğrulaması ve GitHub Actions + OWASP ZAP (0 Yüksek/Orta bulgu) güvenlik hattıyla üretim düzeyinde yayınlanmıştır.
+Doğrulama aşamasında 55 elle hesaplanmış referans vakanın tamamı (55/55) ±%0,01'den düşük sapmayla geçmiş, Hypothesis özellik-tabanlı (property-based) testleriyle monotonluk ve sınır değişmezleri doğrulanmış, hesaplama motorunda %91,24 test kapsamına ulaşılmıştır. Çapraz kıyaslamada Carbon Footprint Ltd. ile ortalama mutlak sapma (MAD) **0,315 t CO₂e/yıl** olarak ölçülmüş; şebeke ablasyon deneyinde AB-27 ortalama faktörü (0,251 kg/kWh) kullanmanın Türkiye mesken elektrik emisyonlarını **%47,05 oranında eksik hesapladığı** nicel olarak ortaya konulmuştur. Sistem; FastAPI, SQLAlchemy 2.0, Alembic, PostgreSQL, React 18/TypeScript, ReportLab Türkçe PDF motoru, OSRM rota API'si, HTTPS işlem e-postası doğrulaması ve GitHub Actions + OWASP ZAP (0 Yüksek/Orta bulgu) güvenlik hattıyla üretim düzeyinde yayınlanmıştır.
 
 **Anahtar Kelimeler:** Karbon Ayak İzi, EVÇED Şebeke Emisyon Faktörü, Belirsizlik Yayılımı (RSS), What-If Simülasyonu, KVKK 6698, FastAPI, Şeffaf Hesaplama Motoru.
 
@@ -38,7 +38,7 @@ Verification achieves 55/55 reference case agreement (<0.01% error), property-ba
 Türkiye'nin ulusal sera gazı envanteri verilerine göre kişi başı yıllık ortalama emisyon yaklaşık **6,40 t CO₂e/yıl** düzeyindedir (TÜİK, 2024). Paris İklim Anlaşması'nın 1,5 °C senaryosuyla uyumlu 2050 kişi başı sürdürülebilir hedefi ise **2,00 t CO₂e/yıl** olarak öngörülmektedir (IPCC AR6 WGIII, 2022). Bireylerin kendi yaşam tarzlarından doğan emisyonları bilimsel güvenilirlikle ölçebilmesi için yerel şebeke ve yakıt faktörlerine dayanan, şeffaf ve gizlilik odaklı bir yazılıma ihtiyaç duyulmaktadır.
 
 Mevcut popüler araçlarda dört temel boşluk tespit edilmiştir:
-1. **Şebeke ve Yakıt Yerelleştirme Eksikliği:** AB-27 ortalama şebeke faktörünün (0,251 kg/kWh) kullanılması, Türkiye'nin EVÇED alçak gerilim tüketim faktörüne (0,487 kg/kWh) kıyasla elektrik emisyonlarını neredeyse yarı yarıya (%48,5) düşük göstermektedir.
+1. **Şebeke ve Yakıt Yerelleştirme Eksikliği:** AB-27 ortalama şebeke faktörünün (0,251 kg/kWh) kullanılması, Türkiye'nin EVÇED alçak gerilim tüketim faktörüne (0,487 kg/kWh) kıyasla elektrik emisyonlarını neredeyse yarı yarıya (%47,05) düşük göstermektedir.
 2. **Kara Kutu (Black-Box) Hesaplama:** Çoğu web hesaplayıcısı kullandığı emisyon faktörünü, kaynağını, yılını, formülünü ve belirsizlik aralığını kullanıcıya göstermez.
 3. **Doğrusal Olmayan Aksiyon Etkileşimlerinin Göz Ardı Edilmesi:** Statik tavsiyeler, örneğin hem çatı GES/yeşil tarife hem de elektrikli araç (BEV) seçildiğinde doğan bileşik etkileşimi yansıtamaz.
 4. **KVKK 6698 Uyumsuzluğu:** Zorunlu üyelik ve izinsiz veri toplama pratikleri, veri minimizasyonu ilkesini ihlal eder.
@@ -181,10 +181,10 @@ Ankara Aile personası (260 kWh/ay, 3 kişi) üzerinde şebeke sınırının de�
 
 | Şebeke Sınırı | Emisyon Faktörü (kgCO₂e/kWh) | Yıllık Elektrik (kg) | Elektrik Farkı |
 | :--- | :---: | :---: | :---: |
-| **EVÇED Alçak Gerilim (T&D dahil — Referans)** | **0,487** | **506,5 kg** | **0,0%** |
-| EVÇED Orta Gerilim | 0,464 | 482,6 kg | -4,7% |
-| EVÇED Üretim Noktası | 0,440 | 457,6 kg | -9,7% |
-| AB-27 Ortalaması (Yabancı Hesaplayıcı) | 0,251 | 261,0 kg | **-48,5%** |
+| **EVÇED Alçak Gerilim (T&D dahil — Referans)** | **0,474** | **492,96 kg** | **0,00%** |
+| EVÇED Orta Gerilim | 0,453 | 471,12 kg | -4,43% |
+| EVÇED Üretim Noktası | 0,438 | 455,52 kg | -7,59% |
+| AB-27 Ortalaması (Yabancı Hesaplayıcı) | 0,251 | 261,04 kg | **-47,05%** |
 
 ### 5.4 Güvenlik (OWASP ZAP) ve Performans Testleri
 - **OWASP ZAP Baseline (CI):** Nginx `server_tokens off`, katı CSP (`frame-ancestors 'none'; form-action 'self'`), HSTS ve X-Frame-Options başlıklarıyla **0 Yüksek (High) ve 0 Orta (Medium) bulgu** elde edilmiştir.
