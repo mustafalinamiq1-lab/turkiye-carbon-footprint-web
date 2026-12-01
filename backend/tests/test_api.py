@@ -10,6 +10,7 @@ import asyncio
 import os
 import tempfile
 import unittest
+import uuid
 
 try:
     import httpx
@@ -260,20 +261,45 @@ def test_security_headers_and_auth_no_store() -> None:
 
 
 def test_karbonai_copilot_capabilities() -> None:
-    # 1. Live profile hotspot analysis
-    r1 = _request(
+    # 0. Must reject unauthenticated requests with 401
+    r_unauth = _request(
         "POST",
         "/api/v1/ai/chat",
         json={"message": "Profilimi analiz et", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
     )
-    assert r1.status_code == 200
-    d1 = r1.json()
-    assert "reply" in d1 and len(d1["metrics"]) >= 2
+    assert r_unauth.status_code == 401
+
+    # Register temp authenticated user to test signed-in KarbonAI
+    email = f"ai_user_{uuid.uuid4().hex[:8]}@example.com"
+    r_reg = _request(
+        "POST",
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "password": "StrongPassword123!",
+            "display_name": "Namig Test",
+            "preferred_language": "tr",
+            "kvkk_accepted": True,
+        },
+    )
+    assert r_reg.status_code == 201
+    headers = {"Authorization": f"Bearer {r_reg.json()['access_token']}"}
+
+    # 1. Conversational greeting uses user's name
+    r_hi = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Merhaba neler yapabilirsin?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_hi.status_code == 200
+    assert "Namig" in r_hi.json()["reply"]
 
     # 2. Live What-If simulation by natural language
     r2 = _request(
         "POST",
         "/api/v1/ai/chat",
+        headers=headers,
         json={
             "message": "Elektrikli araca geçsem ve et yemeyi azaltsam ne kadar düşer?",
             "calculation": SAMPLE_PAYLOAD,
@@ -289,6 +315,7 @@ def test_karbonai_copilot_capabilities() -> None:
     r3 = _request(
         "POST",
         "/api/v1/ai/chat",
+        headers=headers,
         json={
             "message": "İstanbul'da yaşıyorum, ayda 900 km benzinli araç, 320 kWh elektrik, 2 kişiyiz",
             "calculation": SAMPLE_PAYLOAD,
@@ -304,11 +331,33 @@ def test_karbonai_copilot_capabilities() -> None:
     assert patch["monthly_kwh"] == 320
     assert patch["household_size"] == 2
 
-    # 4. EVÇED vs AB-27 scientific Q&A
+    # 4. Deep category line-item diagnostic + two-city comparison + EVÇED Q&A
+    r_cat = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Ulaşımım neden yüksek?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_cat.status_code == 200
+    assert r_cat.json()["engine"] == "karbonai-category-inspector"
+
+    r_city = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "İstanbul ile Erzurum farkı nedir?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_city.status_code == 200
+    assert r_city.json()["engine"] == "karbonai-geo-analyst"
+
     r4 = _request(
         "POST",
         "/api/v1/ai/chat",
+        headers=headers,
         json={"message": "EVÇED vs AB-27 farkı nedir?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
     )
     assert r4.status_code == 200
     assert "0.474" in r4.json()["reply"]
+
+    # Clean up test user
+    _request("DELETE", "/api/v1/privacy/account", headers=headers)

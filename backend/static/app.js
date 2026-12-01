@@ -1349,6 +1349,7 @@ function syncAuthUi() {
   $("top-logout-btn")?.classList.toggle("hidden", !signedIn);
   $("kvkk-logout-btn")?.classList.toggle("hidden", !signedIn);
   $("kvkk-danger-zone")?.classList.toggle("hidden", !signedIn);
+  syncAiAuthGate(signedIn);
   if (!signedIn && $("delete-confirm-input")) {
     $("delete-confirm-input").value = "";
     updateDeleteBtnState();
@@ -2265,12 +2266,27 @@ function formatAiMarkdown(raw) {
   return safe;
 }
 
+function syncAiAuthGate(signedIn) {
+  $("ai-lock-gate")?.classList.toggle("hidden", signedIn);
+  $("ai-msgs")?.classList.toggle("hidden", !signedIn);
+  $("ai-chips")?.classList.toggle("hidden", !signedIn);
+  $("ai-input-bar")?.classList.toggle("hidden", !signedIn);
+  $("ai-clear-btn")?.classList.toggle("hidden", !signedIn);
+  if (!signedIn) {
+    aiHistory = [];
+    aiActionStore = [];
+    if ($("ai-msgs")) $("ai-msgs").innerHTML = "";
+  }
+}
+
 function toggleAiPanel(forceState) {
   const panel = $("ai-panel");
   if (!panel) return;
   const open = typeof forceState === "boolean" ? forceState : !panel.classList.contains("open");
   panel.classList.toggle("open", open);
-  if (open) {
+  const signedIn = Boolean(authToken && authUser);
+  syncAiAuthGate(signedIn);
+  if (open && signedIn) {
     if (!aiHistory.length && !$("ai-msgs").children.length) renderAiWelcome();
     setTimeout(() => $("ai-input")?.focus(), 80);
   }
@@ -2279,10 +2295,12 @@ function toggleAiPanel(forceState) {
 function renderAiWelcome() {
   const box = $("ai-msgs");
   if (!box) return;
+  const name = (authUser?.display_name || authUser?.email?.split("@")[0] || "").split(" ")[0];
+  const hello = name ? `Merhaba **${name}**!` : "Merhaba!";
   const totalStr = lastResult ? `${lastResult.total_annual_t_co2e.toFixed(2)} t CO₂e/yıl` : "canlı profiliniz";
   box.innerHTML = `
     <div class="ai-bubble assistant">
-      ${formatAiMarkdown(`Merhaba! Ben **KarbonAI**, canlı hesaplama motorunuza doğrudan bağlı akıllı iklim asistanınız.\n• Şu an **${totalStr}** profilinizi canlı görüyorum.\n• Bana doğal dille tüketiminizi anlatabilir (*"İstanbul, 800 km benzin, 300 kWh, 2 kişi"*), **What-If senaryosu** sorabilir (*"Elektrikli araca geçsem?"*) veya **30 günlük azaltım planı** isteyebilirsiniz.`)}
+      ${formatAiMarkdown(`${hello} Ben **KarbonAI**, hesabına ve canlı hesaplama motoruna doğrudan bağlı kişisel iklim asistanınım.\n• Ekrandaki **${totalStr}** profilini ve bulut geçmişini canlı görebiliyorum.\n• İstediğin kategoriyi sorabilir (*"Ulaşımım neden yüksek?"*), şehirleri kıyaslayabilir, **What-If simülasyonu** yaptırabilir veya doğal dille tüketimini anlatıp paneli güncelleyebilirsin.`)}
     </div>
   `;
 }
@@ -2355,6 +2373,11 @@ function executeAiAction(idx) {
 async function sendAiPrompt(text) {
   const clean = (text || "").trim();
   if (!clean) return;
+  if (!authToken) {
+    toggleAiPanel(true);
+    showToast("KarbonAI kullanmak için önce giriş yapmalısınız.");
+    return;
+  }
   const box = $("ai-msgs");
   if (!$("ai-panel")?.classList.contains("open")) toggleAiPanel(true);
   appendAiBubble("user", clean);
@@ -2369,7 +2392,7 @@ async function sendAiPrompt(text) {
     const payload = lastPayload || buildPayload();
     const res = await fetch("/api/v1/ai/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
         message: clean,
         calculation: payload,
@@ -2379,6 +2402,12 @@ async function sendAiPrompt(text) {
     });
     const data = await res.json();
     typing.remove();
+    if (res.status === 401) {
+      logoutUser();
+      toggleAiPanel(true);
+      showToast("Oturum süreniz doldu; KarbonAI için tekrar giriş yapın.");
+      return;
+    }
     if (!res.ok) {
       appendAiBubble("assistant", data.detail || "KarbonAI şu an yanıt veremedi.");
       return;

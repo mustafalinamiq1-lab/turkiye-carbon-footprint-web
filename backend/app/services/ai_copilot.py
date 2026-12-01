@@ -222,12 +222,17 @@ def run_ai_copilot(
     calc_input: CalculationInput,
     history: list[dict[str, str]] | None = None,
     language: str = "tr",
+    user_name: str = "",
+    saved_history: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Execute grounded KarbonAI analysis, live simulations, profile extraction, and actions."""
+    """Execute grounded KarbonAI conversation, live simulations, profile extraction, history trends & site Q&A."""
     is_tr = language == "tr"
     norm = _norm(message)
+    first_name = (user_name or "").strip().split(" ")[0]
+    greet_prefix = f"Merhaba **{first_name}**! " if (first_name and is_tr) else (f"Hi **{first_name}**! " if first_name else "")
     result = calculate_footprint(calc_input)
     reg = get_registry(result.registry_version)
+    cloud_snaps = saved_history or []
 
     total_t = result.total_annual_t_co2e
     total_kg = result.total_annual_kg_co2e
@@ -369,6 +374,174 @@ def run_ai_copilot(
             "actions": actions,
             "suggestions": suggestions,
         }
+
+    # 2B. CONVERSATIONAL GREETING & "WHAT DOES THIS SITE DO / WHAT CAN YOU DO?"
+    if any(
+        w in norm
+        for w in (
+            "merhaba",
+            "selam",
+            "nasilsin",
+            "kimsin",
+            "neler yapabilir",
+            "ne ise yarar",
+            "bu site",
+            "yardim",
+            "hello",
+            "hi ",
+            "help",
+        )
+    ) and len(norm) < 75:
+        reply = (
+            f"{greet_prefix}Ben **KarbonAI**, bu sitedeki hesaplama motoruna, 40 maddelik Türkiye emisyon faktörü defterine ve bulut geçmişine doğrudan bağlı akıllı iklim asistanınım.\n"
+            f"• **Anlık Durumun:** Şu an ekranda **{total_t:.2f} t CO₂e/yıl** profili açık (Türkiye ortalaması 6.40 t, Paris 2050 hedefi 2.00 t).\n"
+            f"• **Benimle canlı konuşabilirsin:** Örneğin *\"Ulaşımım neden yüksek?\"*, *\"Elektrikli araca geçsem ne kadar düşer?\"*, *\"İstanbul ile Erzurum farkı ne?\"*, *\"Geçmişim nasıl gidiyor?\"* veya *\"Ayda 700 km benzin, 250 kWh elektrik, 2 kişiyiz\"* yazabilirsin — doğrudan paneli bile senin için güncellerim!"
+            if is_tr
+            else f"{greet_prefix}I'm **KarbonAI**, connected live to your calculation engine, Türkiye's 40-factor registry, and your cloud history.\n"
+            f"• **Live Profile:** **{total_t:.2f} t CO₂e/yr** (Türkiye avg 6.40 t, Paris 2050 target 2.00 t).\n"
+            f"• Ask me about any category, compare Turkish cities, run a What-If simulation, or describe your lifestyle in plain language!"
+        )
+        metrics = [
+            {"label": "Canlı Ayak İzi", "value": f"{total_t:.2f} t/yıl"},
+            {"label": "Bulut Kaydı", "value": f"{len(cloud_snaps)} kayıt"},
+        ]
+        suggestions = [
+            "Profilimi analiz et",
+            "Ulaşımım neden yüksek?",
+            "İstanbul ile Erzurum farkı nedir?",
+            "Geçmişim nasıl gidiyor?",
+        ]
+        return {
+            "reply": reply,
+            "engine": "karbonai-conversational",
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
+
+    # 2C. PERSONAL CLOUD HISTORY TREND ANALYSIS (REAL POSTGRESQL SNAPSHOTS)
+    if any(w in norm for w in ("gecmis", "trend", "kayitlarim", "ilerleme", "history", "progress")):
+        if len(cloud_snaps) >= 2:
+            newest = cloud_snaps[0]
+            oldest = cloud_snaps[-1]
+            delta = newest["total_t"] - oldest["total_t"]
+            delta_pct = (delta / oldest["total_t"] * 100.0) if oldest["total_t"] > 0 else 0.0
+            direction = "azalış (harika gidiyorsun!)" if delta < 0 else "artış"
+            reply = (
+                f"{greet_prefix}PostgreSQL bulut geçmişindeki **{len(cloud_snaps)} kaydı** analiz ettim:\n"
+                f"• **İlk Kayıt ({oldest['label']}):** **{oldest['total_t']:.2f} t CO₂e/yıl**\n"
+                f"• **Son Kayıt ({newest['label']}):** **{newest['total_t']:.2f} t CO₂e/yıl**\n"
+                f"• **Net Değişim:** **{delta:+.2f} t ({delta_pct:+.1f}%)** — {direction}\n"
+                f"• Paris 2050 hedefine (2.00 t) ulaşmak için kalan fark: **{max(0.0, newest['total_t'] - 2.0):.2f} t/yıl**."
+            )
+            metrics = [
+                {"label": "Kayıt Sayısı", "value": f"{len(cloud_snaps)}"},
+                {"label": "Net Değişim", "value": f"{delta:+.2f} t ({delta_pct:+.0f}%)"},
+            ]
+        elif len(cloud_snaps) == 1:
+            only = cloud_snaps[0]
+            reply = (
+                f"{greet_prefix}Bulut geçmişinde şu an **1 kayıt** var (**{only['label']} · {only['total_t']:.2f} t**). "
+                f"Üst bardaki **Kaydet** butonuna basarak ikinci bir anlık görüntü eklediğinde zaman serisi düşüş grafiğin ve trend analizin otomatik açılır!"
+            )
+            metrics = [{"label": "Kayıtlı Sonuç", "value": f"{only['total_t']:.2f} t"}]
+        else:
+            reply = (
+                f"{greet_prefix}Bulut veritabanında henüz kaydedilmiş bir hesaplaman yok. "
+                f"Üst sağdaki **Kaydet** butonuna tıklayarak mevcut **{total_t:.2f} t** sonucunu hesabına kaydedebilir ve aylar içindeki düşüşünü takip edebilirsin."
+            )
+            metrics = [{"label": "Canlı Sonuç", "value": f"{total_t:.2f} t"}]
+        actions.append({"type": "switch_view", "label": "Geçmiş & Trend Ekranını Aç →", "view": "privacy"})
+        suggestions = ["30 günlük azaltım planı oluştur", "Profilimi analiz et", "Elektrikli araca geçsem?"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-history-analyst",
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
+
+    # 2D. TWO-CITY COMPARISON ("İstanbul ile Erzurum farkı nedir?")
+    mentioned_cities = [info for key, info in CITY_HINTS.items() if re.search(rf"\b{key}", norm)]
+    if len(mentioned_cities) >= 2:
+        c1, c2 = mentioned_cities[0], mentioned_cities[1]
+        gas_diff = c2["ng"] - c1["ng"]
+        kwh_diff = c2["kwh"] - c1["kwh"]
+        reply = (
+            f"**{c1['name']} vs {c2['name']}** bölgesel iklim ve enerji karşılaştırması:\n"
+            f"• **{c1['name']}:** Ortalama doğalgaz `{c1['ng']} m³/ay`, elektrik `{c1['kwh']} kWh/ay`\n"
+            f"• **{c2['name']}:** Ortalama doğalgaz `{c2['ng']} m³/ay` (`{gas_diff:+d} m³`), elektrik `{c2['kwh']} kWh/ay` (`{kwh_diff:+d} kWh`)\n"
+            f"• Karasal soğuk şehirlerde (Erzurum, Ankara, Konya) kış ısınması baskınken, kıyı şehirlerde (Antalya, İzmir) yaz klima elektriği öne çıkar. İstediğin şehri hemen haritadan yükleyebilirim!"
+        )
+        metrics = [
+            {"label": c1["name"], "value": f"{c1['ng']} m³ / {c1['kwh']} kWh"},
+            {"label": c2["name"], "value": f"{c2['ng']} m³ / {c2['kwh']} kWh"},
+        ]
+        actions.append({"type": "apply_patch", "label": f"{c1['name']} Profilini Yükle", "patch": {"city": c1["key"]}})
+        actions.append({"type": "apply_patch", "label": f"{c2['name']} Profilini Yükle", "patch": {"city": c2["key"]}})
+        suggestions = ["Profilimi analiz et", "EVÇED vs AB-27 farkı nedir?", "30 günlük azaltım planı oluştur"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-geo-analyst",
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
+
+    # 2E. DEEP LINE-ITEM CATEGORY DIAGNOSTIC ("Ulaşımım / Beslenmem / Isınmam / Elektriğim / Atığım neden yüksek?")
+    cat_detect = [
+        ("transport", ("ulasim", "araba", "arac", "ucus", "ucak", "metro", "otobus", "transport", "car")),
+        ("electricity", ("elektrik", "kwh", "klima", "priz", "electricity")),
+        ("heating", ("isinma", "dogalgaz", "komur", "lpg", "kalorifer", "kombi", "heating")),
+        ("diet", ("beslenme", "yemek", "et", "sut", "vegan", "diyet", "diet", "food")),
+        ("waste", ("atik", "cop", "geri donusum", "kompost", "waste")),
+    ]
+    asked_cat = None
+    if not any(w in norm for w in ("evced", "ab-27", "ab27", "ablasyon", "tl", "para", "fatura", "30 gun", "plan")):
+        for cid, kws in cat_detect:
+            if any(k in norm for k in kws):
+                asked_cat = cid
+                break
+    if asked_cat:
+        cat_obj = next((c for c in result.categories if c.category == asked_cat), None)
+        cat_items = [b for b in result.breakdown if b.category == asked_cat and b.annual_kg_co2e > 0]
+        cat_items.sort(key=lambda x: x.annual_kg_co2e, reverse=True)
+        cat_recs = [r for r in recs if r.category == asked_cat][:2]
+        cname = cat_labels[asked_cat]
+        if cat_obj:
+            lines = [
+                f"**{cname}** kategorinizin canlı kalem dökümü (**{cat_obj.annual_t_co2e:.2f} t/yıl · toplamın %{cat_obj.share_pct:.0f}'i**):"
+            ]
+            for it in cat_items[:3]:
+                lines.append(
+                    f"• **{it.label_tr if is_tr else it.label_en}:** `{it.annual_kg_co2e:.0f} kg/yıl` *(Faktör: {it.factor_value} {it.factor_unit}, {it.factor_source})*"
+                )
+            if cat_recs:
+                lines.append(
+                    f"• **En Etkili Hamle:** {cat_recs[0].title_tr} (**-{cat_recs[0].estimated_saving_t_co2e_year:.2f} t/yıl**)"
+                )
+            reply = "\n".join(lines)
+            metrics = [
+                {"label": cname, "value": f"{cat_obj.annual_t_co2e:.2f} t/yıl"},
+                {"label": "Toplam Payı", "value": f"%{cat_obj.share_pct:.0f}"},
+            ]
+            if cat_recs:
+                actions.append(
+                    {
+                        "type": "apply_whatif",
+                        "label": f"{cname} Aksiyonunu Simüle Et →",
+                        "action_ids": [r.id for r in cat_recs],
+                    }
+                )
+            actions.append({"type": "switch_view", "label": "Tam Formül Dökümünü Gör", "view": "audit"})
+            suggestions = ["30 günlük azaltım planı oluştur", "Yıllık TL tasarrufum ne olur?", "Profilimi analiz et"]
+            return {
+                "reply": reply,
+                "engine": "karbonai-category-inspector",
+                "metrics": metrics,
+                "actions": actions,
+                "suggestions": suggestions,
+            }
 
     # 3. 30-DAY PERSONALIZED ROADMAP
     if any(w in norm for w in ("30 gun", "plan", "yol haritasi", "roadmap", "hafta", "oner")):

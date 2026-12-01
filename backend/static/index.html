@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261201g" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261201h" />
 </head>
 <body>
   <div class="app-shell">
@@ -1412,27 +1412,49 @@
         </div>
       </div>
       <div style="display:flex;gap:5px;">
-        <button type="button" class="icon-btn" style="height:28px;padding:0 8px;font-size:11px;" onclick="resetAiChat()" title="Sohbeti Temizle">Temizle</button>
+        <button type="button" class="icon-btn hidden" id="ai-clear-btn" style="height:28px;padding:0 8px;font-size:11px;" onclick="resetAiChat()" title="Sohbeti Temizle">Temizle</button>
         <button type="button" class="icon-btn" style="height:28px;padding:0 8px;" onclick="toggleAiPanel(false)" aria-label="Kapat">✕</button>
       </div>
     </div>
 
-    <div class="ai-msgs" id="ai-msgs" aria-live="polite"></div>
-
-    <div class="ai-chips" id="ai-chips">
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('Profilimi analiz et')">Profilimi analiz et</button>
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('Elektrikli araca geçsem ve et yemeyi azaltsam ne kadar düşer?')">EV + Az Et simüle et</button>
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('Bana 30 günlük azaltım planı oluştur')">30 günlük plan</button>
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('Yıllık TL tasarrufum ne olur?')">TL tasarruf hesabı</button>
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('EVÇED vs AB-27 farkı nedir?')">EVÇED vs AB-27</button>
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('İstanbul, ayda 800 km benzinli araç, 300 kWh elektrik, 2 kişiyiz')">Doğal dille profil gir</button>
+    <!-- MEMBER-ONLY LOCK GATE (shown when anonymous) -->
+    <div class="ai-lock-gate" id="ai-lock-gate">
+      <div class="ai-lock-orb" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;letter-spacing:-0.02em;">KarbonAI Üyelere Özeldir</div>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.5;">
+          Kişisel iklim asistanıyla canlı konuşmak, bulut geçmişi trendini analiz ettirmek ve doğal dille paneli yönetmek için hesabınıza giriş yapın.
+        </p>
+      </div>
+      <div class="ai-lock-perks">
+        <span>• <strong>Canlı What-If &amp; Kategori Analizi:</strong> Hesaplama motorunu sohbetten çalıştırır</span>
+        <span>• <strong>Doğal Dille Profil Girişi:</strong> Yazarak veya mikrofonla tüm kaydırıcıları günceller</span>
+        <span>• <strong>Bulut Geçmişi Yorumu:</strong> Kayıtlı aylar arasındaki düşüş trendinizi takip eder</span>
+      </div>
+      <button type="button" class="btn-primary btn-emerald" style="width:100%;height:42px;font-size:13px;justify-content:center;" onclick="toggleAiPanel(false); openAuthView();">
+        Giriş Yap veya Ücretsiz Kayıt Ol →
+      </button>
+      <span style="font-size:11px;color:var(--ink-3);">Ücretsiz · 6 haneli gerçek e-posta doğrulaması · KVKK 6698</span>
     </div>
 
-    <div class="ai-input-bar">
+    <div class="ai-msgs hidden" id="ai-msgs" aria-live="polite"></div>
+
+    <div class="ai-chips hidden" id="ai-chips">
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Profilimi analiz et')">Profilimi analiz et</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Ulaşımım neden yüksek?')">Ulaşım dökümü</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Elektrikli araca geçsem ve et yemeyi azaltsam ne kadar düşer?')">EV + Az Et simüle et</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Geçmişim nasıl gidiyor?')">Geçmiş trendim</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Bana 30 günlük azaltım planı oluştur')">30 günlük plan</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('İstanbul ile Erzurum farkı nedir?')">Şehir kıyasla</button>
+    </div>
+
+    <div class="ai-input-bar hidden" id="ai-input-bar">
       <button type="button" class="icon-btn ai-mic-btn" id="ai-mic-btn" style="height:38px;width:38px;padding:0;justify-content:center;" onclick="toggleAiVoice()" title="Sesli Komut (TR/EN)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
       </button>
-      <input type="text" id="ai-input" class="ai-input" placeholder="Sor veya anlat (örn. 'Elektrikli araca geçsem?')" onkeydown="if(event.key==='Enter') sendAiInput()" />
+      <input type="text" id="ai-input" class="ai-input" placeholder="KarbonAI ile canlı konuş (örn. 'Ulaşımım neden yüksek?')" onkeydown="if(event.key==='Enter') sendAiInput()" />
       <button type="button" class="btn-primary btn-emerald" style="height:38px;padding:0 13px;" onclick="sendAiInput()" aria-label="Gönder">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
       </button>
@@ -1440,6 +1462,6 @@
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261201g"></script>
+  <script src="/static/app.js?v=20261201h"></script>
 </body>
 </html>

@@ -747,14 +747,35 @@ def export_sus_csv(db: Session = Depends(get_db)) -> Response:
 
 
 @router.post("/ai/chat", tags=["KarbonAI Copilot"])
-def ai_copilot_chat(req: AiChatRequest) -> dict[str, Any]:
-    """Context-aware AI climate copilot with live What-If simulation, NLP profile extraction, and factor Q&A."""
+def ai_copilot_chat(
+    req: AiChatRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Authenticated KarbonAI climate copilot with live simulation, cloud history trend, NLP extraction & site Q&A."""
     try:
+        recent_records = (
+            db.query(CalculationRecord)
+            .filter(CalculationRecord.user_id == user.id)
+            .order_by(CalculationRecord.created_at.desc())
+            .limit(10)
+            .all()
+        )
+        history_snapshots = [
+            {
+                "label": r.label,
+                "total_t": r.total_annual_t_co2e,
+                "created_at": r.created_at.isoformat() if r.created_at else "",
+            }
+            for r in recent_records
+        ]
         return run_ai_copilot(
             message=req.message,
             calc_input=req.calculation.to_engine_input(),
             history=[m.model_dump() for m in req.history],
             language=req.language,
+            user_name=user.display_name or user.email.split("@")[0],
+            saved_history=history_snapshots,
         )
     except (FileNotFoundError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
