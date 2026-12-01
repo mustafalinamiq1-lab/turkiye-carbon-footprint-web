@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261201h" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261201i" />
 </head>
 <body>
   <div class="app-shell">
@@ -294,41 +294,65 @@
 
           <!-- INTERACTIVE INTELLIGENCE ROW: TÜRKİYE REGIONAL MAP + 2050 TRAJECTORY STUDIO -->
           <section class="intel-grid no-print">
-            <!-- LEFT: INTERACTIVE TÜRKİYE REGIONAL CLIMATE & ENERGY MAP -->
+            <!-- LEFT: INTERACTIVE 16-CITY 3-MODE TÜRKİYE GEOGRAPHIC STUDIO -->
             <div class="card viz-card">
-              <div class="viz-head" style="margin-bottom:10px;">
+              <div class="viz-head" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
                 <div>
-                  <div class="viz-title" data-i18n="mapTitle">İnteraktif Türkiye Bölgesel İklim &amp; Tüketim Haritası</div>
-                  <div class="wb-sub" id="tr-city-note">Bir şehir seçin — bölgesel ısıtma derece-günü (HDD), klima ve ulaşım profili anında yüklenir.</div>
+                  <div class="viz-title" data-i18n="mapTitle">İnteraktif 16 Şehirli Türkiye İklim, Rota &amp; GES Haritası</div>
+                  <div class="wb-sub" id="tr-city-note">7 bölgeden 16 şehir — tıklayıp iklim profili yükleyin, A→B rota karbonu hesaplayın veya GES potansiyelini inceleyin.</div>
                 </div>
-                <span class="tag tag-emerald mono" id="tr-city-badge">Ankara · 3200 HDD</span>
+                <div class="seg" role="tablist" aria-label="Harita çalışma modu">
+                  <button type="button" id="seg-map-climate" class="active" onclick="setMapMode('climate')">İklim (HDD)</button>
+                  <button type="button" id="seg-map-route" onclick="setMapMode('route')">Rota (A→B)</button>
+                  <button type="button" id="seg-map-solar" onclick="setMapMode('solar')">Güneş (GES)</button>
+                </div>
               </div>
               <div class="tr-map-wrap">
-                <svg id="tr-map-svg" viewBox="0 0 640 265" width="100%" height="196" role="img" aria-label="Türkiye Regional Map">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:11px;">
+                  <span class="mono" style="color:var(--ink-3);" id="map-mode-hint">Mod: Şehir seçin (16 il · 7 bölge)</span>
+                  <span class="tag tag-emerald mono" id="tr-city-badge">Ankara · 3.200 HDD</span>
+                </div>
+                <svg id="tr-map-svg" viewBox="0 0 640 250" width="100%" height="208" role="img" aria-label="Türkiye 16-City Interactive Map">
                   <defs>
                     <linearGradient id="trLandGrad" x1="0" y1="0" x2="1" y2="1">
                       <stop offset="0%" stop-color="rgba(16,185,129,0.22)"/>
-                      <stop offset="55%" stop-color="rgba(6,182,212,0.14)"/>
-                      <stop offset="100%" stop-color="rgba(56,189,248,0.18)"/>
+                      <stop offset="52%" stop-color="rgba(6,182,212,0.14)"/>
+                      <stop offset="100%" stop-color="rgba(56,189,248,0.20)"/>
                     </linearGradient>
                     <filter id="cityGlow" x="-50%" y="-50%" width="200%" height="200%">
-                      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                      <feGaussianBlur stdDeviation="3.2" result="blur"/>
                       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
                     </filter>
                   </defs>
-                  <!-- Stylized Anatolian & Thrace Silhouette -->
-                  <path d="M36,68 L74,42 L116,52 L134,64 L172,56 L224,42 L288,36 L354,44 L424,52 L488,48 L544,44 L596,62 L612,102 L594,154 L564,192 L506,196 L444,194 L394,208 L352,216 L312,214 L256,228 L194,224 L132,214 L82,188 L56,154 L46,112 Z"
-                        fill="url(#trLandGrad)" stroke="var(--accent-border)" stroke-width="1.6" stroke-linejoin="round"/>
-                  <!-- Subtle Regional Energy Grid Lines -->
-                  <g stroke="var(--accent)" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="3 4" fill="none">
-                    <path d="M124,72 L248,112 L340,148 L434,186"/>
-                    <path d="M124,72 L126,108 L82,158 L196,204 L248,112"/>
-                    <path d="M248,112 L528,104 L434,186"/>
+                  <!-- Subtle Geo Coordinate Grid -->
+                  <g stroke="var(--border)" stroke-width="0.6" stroke-dasharray="2 4">
+                    <line x1="0" y1="70" x2="640" y2="70"/><line x1="0" y1="140" x2="640" y2="140"/><line x1="0" y1="210" x2="640" y2="210"/>
+                    <line x1="160" y1="0" x2="160" y2="250"/><line x1="320" y1="0" x2="320" y2="250"/><line x1="480" y1="0" x2="480" y2="250"/>
                   </g>
+                  <!-- Thrace + Marmara + Detailed Anatolian Coastline -->
+                  <path d="M52,62 L78,34 L126,42 L152,60 L132,74 L94,76 L72,82 Z"
+                        fill="url(#trLandGrad)" stroke="var(--accent-border)" stroke-width="1.4" stroke-linejoin="round"/>
+                  <path d="M108,86 L154,70 L196,64 L256,42 L318,34 L388,46 L448,54 L512,50 L574,40 L608,64 L616,112 L606,162 L582,196 L516,192 L454,196 L402,202 L374,220 L348,204 L294,218 L242,226 L194,210 L146,214 L98,196 L72,164 L66,122 L86,98 Z"
+                        fill="url(#trLandGrad)" stroke="var(--accent-border)" stroke-width="1.5" stroke-linejoin="round"/>
+                  <!-- Lake Van & Salt Lake -->
+                  <ellipse cx="566" cy="136" rx="14" ry="8" fill="rgba(56,189,248,0.28)" stroke="rgba(56,189,248,0.5)" stroke-width="0.8"/>
+                  <ellipse cx="294" cy="136" rx="7" ry="11" fill="rgba(56,189,248,0.22)" stroke="rgba(56,189,248,0.4)" stroke-width="0.7"/>
+                  <!-- Regional Intercity Grid Lines -->
+                  <g stroke="var(--accent)" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="3 4" fill="none">
+                    <path d="M148,64 L182,72 L278,104 L368,138 L552,98"/>
+                    <path d="M148,64 L146,96 L86,148 L208,198 L270,164 L278,104"/>
+                    <path d="M270,164 L362,194 L430,190 L552,98"/>
+                    <path d="M278,104 L396,54 L502,62"/>
+                  </g>
+                  <!-- Active Route Arc Layer -->
+                  <g id="tr-route-layer"></g>
+                  <!-- 16 City Nodes -->
                   <g id="tr-city-nodes"></g>
                 </svg>
                 <div class="chart-tooltip" id="map-tooltip"></div>
               </div>
+              <!-- Dynamic Map Action Output (Route 4-Mode Comparison or Solar GES Payback) -->
+              <div class="map-result-bar hidden" id="map-result-bar"></div>
             </div>
 
             <!-- RIGHT: INTERACTIVE 2026-2050 TRAJECTORY & 12-MONTH SEASONALITY STUDIO -->
@@ -787,8 +811,20 @@
           </div>
         </div>
 
-        <!-- VIEW 2: DEDICATED WHAT-IF SIMULATOR LAB -->
+        <!-- VIEW 2: MULTI-SCENARIO WHAT-IF SIMULATION STUDIO -->
         <div id="view-whatif" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- 4-SCENARIO COMPARATIVE STRATEGY DECK (S0..S3) -->
+          <section class="card viz-card">
+            <div class="viz-head" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="viz-title" style="font-size:15px;">Çoklu Senaryo Strateji Stüdyosu (S0–S3 Karşılaştırması)</div>
+                <div class="wb-sub">Dört paralel yeniden hesaplama senaryosunu yıllık ton, 25 yıllık kümülatif tasarruf ve TL kazancı bazında kıyaslayın — yüklemek için herhangi bir karta tıklayın.</div>
+              </div>
+              <span class="tag tag-emerald mono" id="scen-active-badge">Özel Senaryo</span>
+            </div>
+            <div class="scenario-deck" id="scenario-cards"></div>
+          </section>
+
           <!-- WATERFALL BRIDGE CHART -->
           <section class="card viz-card">
             <div class="viz-head">
@@ -796,8 +832,9 @@
                 <div class="viz-title" style="font-size:15px;" data-i18n="wfTitle">Azaltım Şelalesi (What-If Waterfall Analizi)</div>
                 <div class="viz-sub" data-i18n="wfSub">Seçtiğiniz her aksiyonun yıllık ayak izinizi Paris 2050 hedefine (2.0 t) nasıl yaklaştırdığını görün.</div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="delta-pill delta-good" id="wf-delta-pill">0.00 t tasarruf</span>
+                <button class="icon-btn" onclick="pinScenarioA()" id="pin-scen-btn">Senaryo A Sabitle</button>
                 <button class="icon-btn" onclick="clearWhatIf()" data-i18n="simReset">Sıfırla</button>
               </div>
             </div>
@@ -809,7 +846,7 @@
           <div class="whatif-layout">
             <div id="full-rec-list"></div>
             <div class="card viz-card" style="position:sticky;top:74px;">
-              <div class="viz-title" style="font-size:14px;margin-bottom:12px;" data-i18n="simSummaryH">Senaryo Karşılaştırması</div>
+              <div class="viz-title" style="font-size:14px;margin-bottom:12px;" data-i18n="simSummaryH">Senaryo Karşılaştırması &amp; A vs B Farkı</div>
               <div style="display:flex;flex-direction:column;gap:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);">
                   <span style="font-size:12px;color:var(--ink-2);" data-i18n="simBase">Mevcut Durum</span>
@@ -819,6 +856,7 @@
                   <span style="font-size:12px;font-weight:600;color:var(--accent);" data-i18n="simAfter">Simülasyon Sonrası</span>
                   <span class="mono" style="font-size:26px;font-weight:800;color:var(--accent);" id="lab-new">0.00 t</span>
                 </div>
+                <div id="lab-pin-diff" class="hidden" style="padding:11px 12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--accent-border);font-size:12px;"></div>
                 <div id="lab-note" style="font-size:12px;color:var(--ink-2);"></div>
               </div>
             </div>
@@ -1462,6 +1500,6 @@
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261201h"></script>
+  <script src="/static/app.js?v=20261201i"></script>
 </body>
 </html>

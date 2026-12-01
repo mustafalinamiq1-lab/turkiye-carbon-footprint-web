@@ -359,5 +359,57 @@ def test_karbonai_copilot_capabilities() -> None:
     assert r4.status_code == 200
     assert "0.474" in r4.json()["reply"]
 
+    # 5. Trained TF-IDF Route Advisor, Multi-Scenario Strategist, Solar GES & 40-Factor RAG
+    r_route = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "İstanbul'dan Ankara'ya uçakla mı trenle mi gitsem?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_route.status_code == 200
+    assert r_route.json()["engine"] == "karbonai-route-advisor"
+    assert any(a["type"] == "draw_route" for a in r_route.json()["actions"])
+
+    r_scen = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Tüm senaryoları kıyasla Paris 2050 hedefine nasıl ulaşırım?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_scen.status_code == 200
+    assert r_scen.json()["engine"] == "karbonai-scenario-strategist"
+
+    r_ges = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Konya'da çatıya güneş paneli GES kursam kaç yılda amorti eder?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_ges.status_code == 200
+    assert r_ges.json()["engine"] == "karbonai-solar-advisor"
+
+    r_rag = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Dana eti ve kömür emisyon faktörü kaç kg?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_rag.status_code == 200
+    assert r_rag.json()["engine"] == "karbonai-tfidf-rag"
+
     # Clean up test user
     _request("DELETE", "/api/v1/privacy/account", headers=headers)
+
+
+def test_multi_scenarios_and_16_cities_geo_endpoints() -> None:
+    r_sc = _request("POST", "/api/v1/calculate/scenarios", json=SAMPLE_PAYLOAD)
+    assert r_sc.status_code == 200
+    scens = {s["id"]: s for s in r_sc.json()["scenarios"]}
+    assert set(scens.keys()) == {"baseline", "quick_wins", "balanced_2030", "paris_netzero"}
+    assert scens["baseline"]["annual_t_co2e"] >= scens["quick_wins"]["annual_t_co2e"]
+    assert scens["quick_wins"]["annual_t_co2e"] >= scens["paris_netzero"]["annual_t_co2e"]
+    assert scens["paris_netzero"]["cumulative_25yr_saved_t"] > 0
+
+    r_geo = _request("GET", "/api/v1/geo/cities")
+    assert r_geo.status_code == 200
+    assert r_geo.json()["count"] == 16

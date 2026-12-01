@@ -22,6 +22,12 @@ from ..engine.calculator import calculate_footprint
 from ..engine.models import CalculationInput
 from ..engine.recommendations import apply_what_if
 from ..engine.registry import get_registry
+from .ai_nlp_model import (
+    INTENT_MODEL,
+    TURKIYE_CITIES,
+    haversine_road_km,
+    retrieve_matching_factors,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,16 +37,7 @@ TRY_PER_M3_GAS = 8.40
 TRY_PER_KM_PETROL = 3.25  # ~7.5L/100km * 43.5 TL/L
 TRY_PER_KM_EV = 0.45  # ~0.175 kWh/km * 2.59 TL/kWh
 
-CITY_HINTS: dict[str, dict[str, Any]] = {
-    "istanbul": {"key": "istanbul", "name": "İstanbul", "ng": 78, "kwh": 265},
-    "ankara": {"key": "ankara", "name": "Ankara", "ng": 95, "kwh": 260},
-    "izmir": {"key": "izmir", "name": "İzmir", "ng": 52, "kwh": 320},
-    "antalya": {"key": "antalya", "name": "Antalya", "ng": 24, "kwh": 370},
-    "bursa": {"key": "bursa", "name": "Bursa", "ng": 88, "kwh": 255},
-    "konya": {"key": "konya", "name": "Konya", "ng": 108, "kwh": 240},
-    "gaziantep": {"key": "gaziantep", "name": "Gaziantep", "ng": 82, "kwh": 295},
-    "erzurum": {"key": "erzurum", "name": "Erzurum", "ng": 165, "kwh": 245},
-}
+CITY_HINTS = TURKIYE_CITIES
 
 
 def _norm(text: str) -> str:
@@ -233,6 +230,8 @@ def run_ai_copilot(
     result = calculate_footprint(calc_input)
     reg = get_registry(result.registry_version)
     cloud_snaps = saved_history or []
+    pred_intent, intent_conf = INTENT_MODEL.predict(message)
+    conf_pct = min(99, max(55, int(round(intent_conf * 100))))
 
     total_t = result.total_annual_t_co2e
     total_kg = result.total_annual_kg_co2e
@@ -461,32 +460,176 @@ def run_ai_copilot(
             "suggestions": suggestions,
         }
 
-    # 2D. TWO-CITY COMPARISON ("İstanbul ile Erzurum farkı nedir?")
+    # 2D. TWO-CITY COMPARISON & INTERCITY ROUTE ADVISOR ("İstanbul'dan Ankara'ya uçakla mı trenle mi?")
     mentioned_cities = [info for key, info in CITY_HINTS.items() if re.search(rf"\b{key}", norm)]
     if len(mentioned_cities) >= 2:
         c1, c2 = mentioned_cities[0], mentioned_cities[1]
+        road_km = haversine_road_km(c1["lat"], c1["lon"], c2["lat"], c2["lon"])
+        is_route_q = (pred_intent == "route_compare" and intent_conf >= 0.45) or any(
+            w in norm for w in ("ucak", "tren", "yht", "otobus", "rota", "gitsem", "yolculuk", "flight", "train", "route")
+        )
+        if is_route_q:
+            ef_flight = reg.get("transport_flight_domestic").value
+            ef_car = reg.get("transport_car_petrol").value
+            ef_coach = reg.get("transport_intercity_coach").value
+            ef_yht = reg.get("transport_rail_yht").value
+            rt_km = road_km * 2.0
+            kg_flt = rt_km * ef_flight
+            kg_car = rt_km * ef_car
+            kg_bus = rt_km * ef_coach
+            kg_yht = rt_km * ef_yht
+            saved_vs_flt = kg_flt - kg_yht
+            reply = (
+                f"**{c1['name']} ↔ {c2['name']}** gidiş-dönüş (**{rt_km:.0f} km**) ulaşım modu karbon kıyaslaması:\n"
+                f"• ✈️ **Yurt İçi Uçak (RF dahil):** `{kg_flt:.1f} kg CO₂e`\n"
+                f"• 🚗 **Benzinli Otomobil (tek kişi):** `{kg_car:.1f} kg CO₂e`\n"
+                f"• 🚌 **Şehirlerarası Otobüs:** `{kg_bus:.1f} kg CO₂e`\n"
+                f"• 🚄 **YHT / Tren (En Temiz):** `{kg_yht:.1f} kg CO₂e` — uçağa kıyasla **-{saved_vs_flt:.1f} kg (-%{((saved_vs_flt / max(kg_flt, 1)) * 100):.0f}) tasarruf!**"
+            )
+            metrics = [
+                {"label": "Mesafe (G-D)", "value": f"{rt_km:.0f} km"},
+                {"label": "Uçak", "value": f"{kg_flt:.0f} kg"},
+                {"label": "YHT Tren", "value": f"{kg_yht:.0f} kg"},
+                {"label": "TF-IDF Güven", "value": f"%{conf_pct}"},
+            ]
+            actions.append(
+                {
+                    "type": "draw_route",
+                    "label": f"Haritada {c1['name']} → {c2['name']} Rotasını Çiz →",
+                    "origin": c1["key"],
+                    "dest": c2["key"],
+                }
+            )
+            suggestions = ["Tüm senaryoları kıyasla", "Profilimi analiz et", "Çatıya GES kursam kaç yılda amorti eder?"]
+            return {
+                "reply": reply,
+                "engine": "karbonai-route-advisor",
+                "confidence": intent_conf,
+                "metrics": metrics,
+                "actions": actions,
+                "suggestions": suggestions,
+            }
+
         gas_diff = c2["ng"] - c1["ng"]
         kwh_diff = c2["kwh"] - c1["kwh"]
         reply = (
-            f"**{c1['name']} vs {c2['name']}** bölgesel iklim ve enerji karşılaştırması:\n"
-            f"• **{c1['name']}:** Ortalama doğalgaz `{c1['ng']} m³/ay`, elektrik `{c1['kwh']} kWh/ay`\n"
-            f"• **{c2['name']}:** Ortalama doğalgaz `{c2['ng']} m³/ay` (`{gas_diff:+d} m³`), elektrik `{c2['kwh']} kWh/ay` (`{kwh_diff:+d} kWh`)\n"
-            f"• Karasal soğuk şehirlerde (Erzurum, Ankara, Konya) kış ısınması baskınken, kıyı şehirlerde (Antalya, İzmir) yaz klima elektriği öne çıkar. İstediğin şehri hemen haritadan yükleyebilirim!"
+            f"**{c1['name']} vs {c2['name']}** bölgesel iklim, HDD & GEPA güneş karşılaştırması (**~{road_km:.0f} km**):\n"
+            f"• **{c1['name']}:** `{c1['hdd']} HDD` · Doğalgaz `{c1['ng']} m³/ay` · Elektrik `{c1['kwh']} kWh/ay` · GEPA `{c1['solar_kwh_m2']} kWh/m²`\n"
+            f"• **{c2['name']}:** `{c2['hdd']} HDD` · Doğalgaz `{c2['ng']} m³/ay` (`{gas_diff:+d}`) · Elektrik `{c2['kwh']} kWh/ay` (`{kwh_diff:+d}`) · GEPA `{c2['solar_kwh_m2']} kWh/m²`\n"
+            f"• İki şehir arası ulaşım karbonunu haritada tek tıkla çizebilir veya istediğin şehrin iklim profilini yükleyebilirim!"
         )
         metrics = [
-            {"label": c1["name"], "value": f"{c1['ng']} m³ / {c1['kwh']} kWh"},
-            {"label": c2["name"], "value": f"{c2['ng']} m³ / {c2['kwh']} kWh"},
+            {"label": c1["name"], "value": f"{c1['hdd']} HDD"},
+            {"label": c2["name"], "value": f"{c2['hdd']} HDD"},
+            {"label": "Mesafe", "value": f"{road_km:.0f} km"},
         ]
-        actions.append({"type": "apply_patch", "label": f"{c1['name']} Profilini Yükle", "patch": {"city": c1["key"]}})
+        actions.append({"type": "draw_route", "label": f"Haritada {c1['name']} → {c2['name']} Çiz", "origin": c1["key"], "dest": c2["key"]})
         actions.append({"type": "apply_patch", "label": f"{c2['name']} Profilini Yükle", "patch": {"city": c2["key"]}})
-        suggestions = ["Profilimi analiz et", "EVÇED vs AB-27 farkı nedir?", "30 günlük azaltım planı oluştur"]
+        suggestions = [f"{c1['name']}'dan {c2['name']}'a uçakla mı trenle mi gitsem?", "Tüm senaryoları kıyasla", "Profilimi analiz et"]
         return {
             "reply": reply,
             "engine": "karbonai-geo-analyst",
+            "confidence": intent_conf,
             "metrics": metrics,
             "actions": actions,
             "suggestions": suggestions,
         }
+
+    # 2D-2. MULTI-SCENARIO STRATEGIST ("Tüm senaryoları kıyasla / Paris 2050'ye nasıl ulaşırım?")
+    if pred_intent == "multi_scenario" or any(w in norm for w in ("tum senaryo", "senaryo kiyas", "paris 2050", "2 ton", "net sifir")):
+        s1_ids = [aid for aid in ("heating_thermostat_insulation", "diet_reduce_red_meat", "carpool_commute", "waste_recycle_compost", "electricity_efficiency_15pct") if aid in avail_ids]
+        s2_ids = [aid for aid in ("shift_car_50pct_public_transit", "switch_green_electricity_80pct", "heating_thermostat_insulation", "replace_domestic_flights_yht", "diet_reduce_red_meat", "waste_recycle_compost") if aid in avail_ids]
+        s3_ids = [aid for aid in ("switch_car_to_ev", "switch_green_electricity_80pct", "heating_thermostat_insulation", "replace_coal_with_natural_gas", "replace_domestic_flights_yht", "reduce_international_flights", "diet_plant_based", "waste_recycle_compost") if aid in avail_ids]
+        w1 = apply_what_if(calc_input, s1_ids) if s1_ids else None
+        w2 = apply_what_if(calc_input, s2_ids) if s2_ids else None
+        w3 = apply_what_if(calc_input, s3_ids) if s3_ids else None
+        t1 = w1.new_annual_t_co2e if w1 else total_t
+        t2 = w2.new_annual_t_co2e if w2 else total_t
+        t3 = w3.new_annual_t_co2e if w3 else total_t
+        reply = (
+            f"{greet_prefix}Mevcut **{total_t:.2f} t** profiliniz için **4 Çoklu Senaryo Stratejisi** hesapladım:\n"
+            f"• **S1 · Hızlı Başlangıç (Düşük Maliyet):** `{t1:.2f} t/yıl` (**-{total_t - t1:.2f} t**)\n"
+            f"• **S2 · Dengeli 2030 Geçişi:** `{t2:.2f} t/yıl` (**-{total_t - t2:.2f} t**)\n"
+            f"• **S3 · Paris 1.5°C Maksimum:** `{t3:.2f} t/yıl` (**-{total_t - t3:.2f} t · -%{(w3.reduction_pct if w3 else 0):.0f}**)\n"
+            f"• Çoklu Senaryo Stüdyosunda 4 senaryoyu yan yana kıyaslayıp kendi özel **A vs B** senaryonu da oluşturabilirsin!"
+        )
+        metrics = [
+            {"label": "S1 Hızlı", "value": f"{t1:.2f} t"},
+            {"label": "S2 Dengeli", "value": f"{t2:.2f} t"},
+            {"label": "S3 Paris", "value": f"{t3:.2f} t"},
+            {"label": "TF-IDF Güven", "value": f"%{conf_pct}"},
+        ]
+        actions.append({"type": "switch_view", "label": "Çoklu Senaryo Stüdyosunu Aç →", "view": "whatif"})
+        if s3_ids:
+            actions.append({"type": "apply_whatif", "label": "S3 Paris Senaryosunu Yükle", "action_ids": s3_ids})
+        suggestions = ["Çatıya GES kursam kaç yılda amorti eder?", "Yıllık TL tasarrufum ne olur?", "30 günlük azaltım planı oluştur"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-scenario-strategist",
+            "confidence": intent_conf,
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
+
+    # 2D-3. SOLAR ROOFTOP (GES) GEPA ADVISOR
+    if pred_intent == "solar_ges" or any(w in norm for w in ("gunes panel", "cati ges", "ges kursam", "amorti", "gepa", "solar pv")):
+        city_obj = mentioned_cities[0] if mentioned_cities else TURKIYE_CITIES["ankara"]
+        # 3 kWp residential rooftop PV system (~18 m2, 0.78 performance ratio)
+        annual_gen_kwh = round(3.0 * city_obj["solar_kwh_m2"] * 0.78)
+        evced_lv = reg.get("electricity_tr_consumption_lv").value
+        saved_co2_t = round((annual_gen_kwh * evced_lv) / 1000.0, 2)
+        saved_tl_yr = round(annual_gen_kwh * TRY_PER_KWH)
+        est_capex_tl = 78000  # ~3 kWp residential turnkey in TR
+        payback_yrs = round(est_capex_tl / max(saved_tl_yr, 1), 1)
+        reply = (
+            f"**{city_obj['name']}** (GEPA `{city_obj['solar_kwh_m2']} kWh/m²/yıl`) için **3 kWp Konut Çatı GES** analizi:\n"
+            f"• **Yıllık Elektrik Üretimi:** `{annual_gen_kwh:,} kWh/yıl`\n"
+            f"• **Yıllık Karbon Kazancı (EVÇED 0.474):** **-{saved_co2_t:.2f} t CO₂e/yıl** (≈ {round(saved_co2_t * 1000 / 22)} ağaç)\n"
+            f"• **Yıllık Fatura Tasarrufu:** ~**{saved_tl_yr:,} TL/yıl** · Tahmini geri ödeme süresi: **~{payback_yrs} yıl**!\n"
+            f"• Türkiye Haritasında **Güneş (GES) Katmanı**nı açarak 16 şehrin tamamını renk kodlu inceleyebilirsin."
+        )
+        metrics = [
+            {"label": f"{city_obj['name']} Üretim", "value": f"{annual_gen_kwh:,} kWh/yıl"},
+            {"label": "CO₂e Kazancı", "value": f"-{saved_co2_t:.2f} t/yıl"},
+            {"label": "Amortisman", "value": f"~{payback_yrs} yıl"},
+        ]
+        actions.append({"type": "map_mode", "label": "Haritada Güneş (GES) Katmanını Aç →", "mode": "solar"})
+        suggestions = ["Tüm senaryoları kıyasla", "EVÇED vs AB-27 farkı nedir?", "Profilimi analiz et"]
+        return {
+            "reply": reply,
+            "engine": "karbonai-solar-advisor",
+            "confidence": intent_conf,
+            "metrics": metrics,
+            "actions": actions,
+            "suggestions": suggestions,
+        }
+
+    # 2D-4. SEMANTIC RAG RETRIEVAL OVER ALL 40 EMISSION FACTORS ("Kömür / dana eti / marmaray / lpg faktörü kaç?")
+    if pred_intent == "factor_rag" or any(w in norm for w in ("faktor", "kac kg", "kac gram", "emisyon degeri", "dana eti", "tavuk", "peynir", "marmaray", "dolmus", "linyit")):
+        rag_hits = retrieve_matching_factors(message, reg, top_k=3)
+        if rag_hits:
+            lines = [f"**40 Faktörlü Türkiye Kayıt Defteri ({result.registry_version}) · Semantic RAG Sonuçları:**"]
+            for h in rag_hits:
+                lines.append(
+                    f"• **{h['name_tr'] if is_tr else h['name_en']}:** `{h['value']} {h['unit']}` *(Belirsizlik: -{h['uncertainty_pct_low']}%/+{h['uncertainty_pct_high']}%, Kaynak: {h['source']}, {h['year']})*"
+                )
+            reply = "\n".join(lines)
+            metrics = [
+                {"label": "Eşleşen Faktör", "value": f"{len(rag_hits)} / 40"},
+                {"label": "En Yüksek Değer", "value": f"{rag_hits[0]['value']} {rag_hits[0]['unit']}"},
+                {"label": "RAG Güven", "value": f"%{conf_pct}"},
+            ]
+            actions.append({"type": "switch_view", "label": "40 Faktör Defterini Aç →", "view": "registry"})
+            suggestions = ["EVÇED vs AB-27 farkı nedir?", "Tüm senaryoları kıyasla", "Profilimi analiz et"]
+            return {
+                "reply": reply,
+                "engine": "karbonai-tfidf-rag",
+                "confidence": intent_conf,
+                "metrics": metrics,
+                "actions": actions,
+                "suggestions": suggestions,
+            }
 
     # 2E. DEEP LINE-ITEM CATEGORY DIAGNOSTIC ("Ulaşımım / Beslenmem / Isınmam / Elektriğim / Atığım neden yüksek?")
     cat_detect = [

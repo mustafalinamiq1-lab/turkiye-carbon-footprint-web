@@ -1623,6 +1623,78 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   color: var(--ink-2);
 }
 
+/* MULTI-SCENARIO STUDIO CARDS & MAP OPERATION PANEL */
+.scenario-deck {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.scen-card {
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  border-radius: 14px;
+  padding: 14px 15px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+.scen-card:hover { border-color: var(--accent-border); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.scen-card.active {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, var(--accent-soft) 0%, var(--bg-surface) 100%);
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow-sm);
+}
+.scen-num { font-family: "Space Grotesk", sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.scen-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 11px; }
+.scen-meta div { display: flex; flex-direction: column; gap: 1px; }
+.scen-meta span { color: var(--ink-3); font-size: 10px; }
+.scen-meta strong { font-family: "JetBrains Mono", monospace; color: var(--ink); }
+
+.map-result-bar {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.route-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.route-mode-pill {
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+.route-mode-pill.best { border-color: var(--accent); background: var(--accent-soft); }
+.route-arc {
+  stroke-dasharray: 8 6;
+  animation: routeFlow 1.4s linear infinite;
+}
+@keyframes routeFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+@media (max-width: 1180px) {
+  .scenario-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .route-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .scenario-deck { grid-template-columns: 1fr; }
+}
+
 .hidden { display: none !important; }
 
 /* RESPONSIVE */

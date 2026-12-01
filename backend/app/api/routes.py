@@ -40,6 +40,7 @@ from ..schemas.api_schemas import (
     WhatIfRequest,
 )
 from ..services.ai_copilot import run_ai_copilot
+from ..services.ai_nlp_model import TURKIYE_CITIES
 from ..services.exporter import generate_csv_report, generate_pdf_report
 from ..services.mailer import (
     generate_code,
@@ -164,6 +165,116 @@ def calculate_what_if(req: WhatIfRequest) -> dict[str, Any]:
         return res.to_dict()
     except (FileNotFoundError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/calculate/scenarios", tags=["Calculation"])
+def calculate_multi_scenarios(req: CalculationRequest) -> dict[str, Any]:
+    """Multi-scenario comparative simulation studio (S0 Baseline, S1 Quick Wins, S2 Balanced 2030, S3 Paris Net-Zero)."""
+    try:
+        base_in = req.to_engine_input()
+        base_res = calculate_footprint(base_in)
+        avail = {r.id for r in base_res.recommendations}
+
+        presets = [
+            (
+                "baseline",
+                "S0 · Mevcut Durum",
+                "S0 · Current Baseline",
+                "Değişiklik yapılmadan mevcut yıllık emisyon profiliniz.",
+                [],
+            ),
+            (
+                "quick_wins",
+                "S1 · Hızlı Başlangıç (0–Düşük Maliyet)",
+                "S1 · Quick Wins (Low Cost)",
+                "Termostat/yalıtım, kırmızı et azaltımı, araç paylaşımı ve geri dönüşüm.",
+                [
+                    "heating_thermostat_insulation",
+                    "diet_reduce_red_meat",
+                    "carpool_commute",
+                    "waste_recycle_compost",
+                    "electricity_efficiency_15pct",
+                ],
+            ),
+            (
+                "balanced_2030",
+                "S2 · Dengeli 2030 Geçişi",
+                "S2 · Balanced 2030 Transition",
+                "Toplu taşıma + yeşil elektrik (%80) + yalıtım + YHT tren + azaltılmış et.",
+                [
+                    "shift_car_50pct_public_transit",
+                    "switch_green_electricity_80pct",
+                    "heating_thermostat_insulation",
+                    "replace_domestic_flights_yht",
+                    "diet_reduce_red_meat",
+                    "waste_recycle_compost",
+                ],
+            ),
+            (
+                "paris_netzero",
+                "S3 · Paris 1.5°C Maksimum Dönüşüm",
+                "S3 · Paris 1.5°C Maximum",
+                "Elektrikli araç (BEV) + %80 yeşil tarife + bitkisel beslenme + YHT + tam ayrıştırma.",
+                [
+                    "switch_car_to_ev",
+                    "switch_green_electricity_80pct",
+                    "heating_thermostat_insulation",
+                    "replace_coal_with_natural_gas",
+                    "replace_domestic_flights_yht",
+                    "reduce_international_flights",
+                    "diet_plant_based",
+                    "waste_recycle_compost",
+                ],
+            ),
+        ]
+
+        out: list[dict[str, Any]] = []
+        base_t = base_res.total_annual_t_co2e
+        for sid, title_tr, title_en, desc_tr, cand_ids in presets:
+            use_ids = [aid for aid in cand_ids if aid in avail]
+            if sid == "baseline" or not use_ids:
+                sim_t = base_t
+                saved_t = 0.0
+                red_pct = 0.0
+                cats = {c.category: round(c.annual_t_co2e, 3) for c in base_res.categories}
+                applied: list[str] = []
+            else:
+                wif = apply_what_if(base_in, use_ids)
+                sim_t = wif.new_annual_t_co2e
+                saved_t = wif.saved_annual_t_co2e
+                red_pct = wif.reduction_pct
+                cats = {c.category: round(c.annual_t_co2e, 3) for c in wif.new_result.categories}
+                applied = wif.applied_action_ids
+
+            # Estimate realistic annual TL energy/fuel savings alongside CO2e savings
+            est_tl = round(saved_t * 4850.0) if saved_t > 0 else 0
+            out.append(
+                {
+                    "id": sid,
+                    "title_tr": title_tr,
+                    "title_en": title_en,
+                    "description_tr": desc_tr,
+                    "applied_action_ids": applied,
+                    "annual_t_co2e": round(sim_t, 3),
+                    "saved_t_co2e": round(saved_t, 3),
+                    "reduction_pct": round(red_pct, 1),
+                    "trees_saved_per_year": round(saved_t * 1000.0 / 22.0),
+                    "cumulative_25yr_saved_t": round(saved_t * 25.0, 1),
+                    "estimated_annual_savings_try": est_tl,
+                    "paris_compliant": sim_t <= 2.0,
+                    "paris_ratio": round(sim_t / 2.0, 2),
+                    "categories_t": cats,
+                }
+            )
+        return {"registry_version": base_res.registry_version, "baseline_t": round(base_t, 3), "scenarios": out}
+    except (FileNotFoundError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/geo/cities", tags=["Calculation"])
+def list_turkiye_cities() -> dict[str, Any]:
+    """Return 16 curated Türkiye cities with HDD, GEPA solar irradiance, and coordinates."""
+    return {"count": len(TURKIYE_CITIES), "cities": list(TURKIYE_CITIES.values())}
 
 
 @router.post("/calculate/ablation", tags=["Calculation"])

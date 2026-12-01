@@ -229,7 +229,7 @@ function switchView(v) {
   $("crumb-title").textContent = t(VIEW_KEYS[v]);
   if (v === "registry" && !allFactors.length) loadFactors();
   if (v === "privacy") { renderBenchmarkMatrix(); renderHistory(); }
-  if (v === "whatif" && lastResult) renderWaterfall(lastResult, lastWhatIf);
+  if (v === "whatif" && lastResult) { renderWaterfall(lastResult, lastWhatIf); loadMultiScenarios(); }
   if (v === "audit" && lastResult) renderAuditTable();
   if (v === "academic") renderAcademicView();
 }
@@ -535,7 +535,7 @@ function renderAll(r, wif) {
   renderBenchmarks(r, wif);
   renderQuickRecs(r);
   renderFullRecs(r, wif);
-  if (currentView === "whatif") renderWaterfall(r, wif);
+  if (currentView === "whatif") { renderWaterfall(r, wif); loadMultiScenarios(); renderPinDiff(); }
   if (currentView === "audit") renderAuditTable();
   if (currentView === "academic") renderAcademicView();
 }
@@ -1766,33 +1766,299 @@ window.addEventListener("keydown", (e) => {
   if (idx >= 0 && idx < views.length) switchView(views[idx]);
 });
 
-/* FLAGSHIP CLIMATE INTELLIGENCE: 3D GLOBE, AI COACH, TÜRKİYE MAP & 2050 TRAJECTORY */
+/* FLAGSHIP CLIMATE INTELLIGENCE: 16-CITY 3-MODE TÜRKİYE MAP, MULTI-SCENARIO STUDIO & 2050 TRAJECTORY */
 const TR_CITIES = [
-  { key: "istanbul", name: "İstanbul", x: 124, y: 72, hdd: 1850, ng: 78, kwh: 265, car: 520, metro: 260, bus: 140, note: "Marmara · Yoğun raylı sistem + ılıman kış (1.850 HDD)" },
-  { key: "bursa", name: "Bursa", x: 126, y: 108, hdd: 2150, ng: 88, kwh: 255, car: 640, metro: 140, bus: 110, note: "Güney Marmara · Sanayi + dengeli doğalgaz (2.150 HDD)" },
-  { key: "izmir", name: "İzmir", x: 82, y: 158, hdd: 1280, ng: 52, kwh: 320, car: 680, metro: 120, bus: 90, note: "Ege · Düşük kış ısıtması, yüksek yaz kliması (1.280 HDD)" },
-  { key: "antalya", name: "Antalya", x: 196, y: 204, hdd: 860, ng: 24, kwh: 370, car: 620, metro: 60, bus: 90, note: "Akdeniz · Minimum ısınma, yoğun klima elektriği (860 HDD)" },
-  { key: "ankara", name: "Ankara", x: 248, y: 112, hdd: 3200, ng: 95, kwh: 260, car: 600, metro: 150, bus: 120, note: "İç Anadolu · Karasal kış ısıtması + dengeli ulaşım (3.200 HDD)" },
-  { key: "konya", name: "Konya", x: 274, y: 168, hdd: 3100, ng: 108, kwh: 240, car: 720, metro: 70, bus: 80, note: "İç Anadolu · Yüksek güneş potansiyeli + soğuk kış (3.100 HDD)" },
-  { key: "gaziantep", name: "Gaziantep", x: 434, y: 186, hdd: 2180, ng: 82, kwh: 295, car: 700, metro: 40, bus: 110, note: "Güneydoğu · Sıcak yaz kliması + orta kış ısıtması (2.180 HDD)" },
-  { key: "erzurum", name: "Erzurum", x: 528, y: 104, hdd: 4850, ng: 165, kwh: 245, car: 540, metro: 0, bus: 130, note: "Doğu Anadolu · Ekstrem karasal kış ısıtması (4.850 HDD)" }
+  { key: "istanbul", name: "İstanbul", region: "Marmara", lat: 41.0082, lon: 28.9784, x: 148, y: 64, hdd: 1850, solar: 1390, ng: 78, kwh: 265, car: 520, metro: 260, bus: 140, note: "Marmara · Yoğun raylı sistem, ılıman kış (1.850 HDD · GEPA 1.390 kWh/m²)" },
+  { key: "edirne", name: "Edirne", region: "Marmara", lat: 41.6771, lon: 26.5557, x: 76, y: 46, hdd: 2380, solar: 1420, ng: 92, kwh: 240, car: 560, metro: 0, bus: 120, note: "Trakya · Serin karasal kış + orta ulaşım (2.380 HDD · GEPA 1.420 kWh/m²)" },
+  { key: "kocaeli", name: "Kocaeli", region: "Marmara", lat: 40.8533, lon: 29.8815, x: 182, y: 72, hdd: 1980, solar: 1380, ng: 84, kwh: 270, car: 660, metro: 80, bus: 130, note: "Doğu Marmara · Sanayi koridoru + araç ağırlıklı (1.980 HDD · GEPA 1.380)" },
+  { key: "bursa", name: "Bursa", region: "Marmara", lat: 40.1885, lon: 29.0610, x: 146, y: 96, hdd: 2150, solar: 1440, ng: 88, kwh: 255, car: 640, metro: 140, bus: 110, note: "Güney Marmara · Dengeli doğalgaz + hafif raylı (2.150 HDD · GEPA 1.440)" },
+  { key: "izmir", name: "İzmir", region: "Ege", lat: 38.4237, lon: 27.1428, x: 86, y: 148, hdd: 1280, solar: 1640, ng: 52, kwh: 320, car: 680, metro: 120, bus: 90, note: "Ege · Düşük kış ısıtması, yüksek güneş & klima (1.280 HDD · GEPA 1.640)" },
+  { key: "denizli", name: "Denizli", region: "Ege", lat: 37.7765, lon: 29.0864, x: 154, y: 168, hdd: 1820, solar: 1680, ng: 72, kwh: 285, car: 620, metro: 0, bus: 110, note: "İç Ege · Yüksek güneş/jeotermal potansiyel (1.820 HDD · GEPA 1.680)" },
+  { key: "antalya", name: "Antalya", region: "Akdeniz", lat: 36.8969, lon: 30.7133, x: 208, y: 198, hdd: 860, solar: 1760, ng: 24, kwh: 375, car: 620, metro: 60, bus: 90, note: "Akdeniz · Minimum ısınma, en yüksek GES & yaz kliması (860 HDD · GEPA 1.760)" },
+  { key: "adana", name: "Adana", region: "Akdeniz", lat: 37.0000, lon: 35.3213, x: 362, y: 194, hdd: 940, solar: 1710, ng: 32, kwh: 365, car: 650, metro: 50, bus: 110, note: "Çukurova · Sıcak yaz klima yükü + yüksek güneş (940 HDD · GEPA 1.710)" },
+  { key: "eskisehir", name: "Eskişehir", region: "İç Anadolu", lat: 39.7767, lon: 30.5206, x: 202, y: 108, hdd: 3050, solar: 1520, ng: 98, kwh: 240, car: 480, metro: 190, bus: 90, note: "İç Anadolu · YHT & tramvay avantajlı soğuk kış (3.050 HDD · GEPA 1.520)" },
+  { key: "ankara", name: "Ankara", region: "İç Anadolu", lat: 39.9334, lon: 32.8597, x: 278, y: 104, hdd: 3200, solar: 1560, ng: 95, kwh: 260, car: 600, metro: 150, bus: 120, note: "İç Anadolu · Karasal kış ısıtması + dengeli ulaşım (3.200 HDD · GEPA 1.560)" },
+  { key: "konya", name: "Konya", region: "İç Anadolu", lat: 37.8746, lon: 32.4932, x: 270, y: 164, hdd: 3100, solar: 1750, ng: 108, kwh: 240, car: 720, metro: 70, bus: 80, note: "İç Anadolu · Türkiye'nin GES başkenti + soğuk kış (3.100 HDD · GEPA 1.750)" },
+  { key: "kayseri", name: "Kayseri", region: "İç Anadolu", lat: 38.7312, lon: 35.4787, x: 368, y: 138, hdd: 3480, solar: 1670, ng: 116, kwh: 245, car: 630, metro: 110, bus: 90, note: "Orta Anadolu · Yüksek rakım kış ısıtması + güçlü güneş (3.480 HDD · GEPA 1.670)" },
+  { key: "samsun", name: "Samsun", region: "Karadeniz", lat: 41.2867, lon: 36.3300, x: 396, y: 54, hdd: 1950, solar: 1330, ng: 78, kwh: 245, car: 540, metro: 130, bus: 110, note: "Orta Karadeniz · Nemli ılıman kış, orta güneş (1.950 HDD · GEPA 1.330)" },
+  { key: "trabzon", name: "Trabzon", region: "Karadeniz", lat: 41.0015, lon: 39.7178, x: 502, y: 62, hdd: 1860, solar: 1260, ng: 76, kwh: 240, car: 520, metro: 0, bus: 150, note: "Doğu Karadeniz · Düşük güneşlenme, yağışlı ılıman iklim (1.860 HDD · GEPA 1.260)" },
+  { key: "erzurum", name: "Erzurum", region: "Doğu Anadolu", lat: 39.9043, lon: 41.2679, x: 552, y: 98, hdd: 4850, solar: 1610, ng: 165, kwh: 245, car: 540, metro: 0, bus: 130, note: "Doğu Anadolu · Ekstrem karasal kış ısıtması (4.850 HDD · GEPA 1.610)" },
+  { key: "gaziantep", name: "Gaziantep", region: "Güneydoğu", lat: 37.0662, lon: 37.3833, x: 430, y: 190, hdd: 2180, solar: 1730, ng: 82, kwh: 295, car: 700, metro: 40, bus: 110, note: "Güneydoğu · Çok yüksek güneşlenme + sıcak yaz (2.180 HDD · GEPA 1.730)" }
 ];
+
+let mapMode = "climate"; // climate | route | solar
+let routeOriginKey = "istanbul";
+let routeDestKey = "ankara";
+let routePickStep = 0;
+let lastMultiScenarios = [];
+let activeScenarioId = "custom";
+let pinnedScenarioA = null;
+
+function setMapMode(mode) {
+  mapMode = mode;
+  ["climate", "route", "solar"].forEach(m => $(`seg-map-${m}`)?.classList.toggle("active", m === mode));
+  const hintEl = $("map-mode-hint");
+  const bar = $("map-result-bar");
+  if (mode === "climate") {
+    if (hintEl) hintEl.textContent = "Mod: Şehir seçin (16 il · 7 bölge · HDD & İklim)";
+    if ($("tr-route-layer")) $("tr-route-layer").innerHTML = "";
+    bar?.classList.add("hidden");
+  } else if (mode === "route") {
+    routePickStep = 0;
+    if (hintEl) hintEl.textContent = "Mod: Haritada 2 şehir seçin (A → B Rota & 4 Ulaşım Modu)";
+    drawIntercityRoute(routeOriginKey, routeDestKey);
+  } else if (mode === "solar") {
+    if (hintEl) hintEl.textContent = "Mod: GEPA Güneş Atlası (3 kWp Çatı GES üretimi & amortisman)";
+    if ($("tr-route-layer")) $("tr-route-layer").innerHTML = "";
+    renderSolarPanel(activeTrCity);
+  }
+  renderTurkiyeMap();
+}
+
+function cityColorForMode(c) {
+  if (mapMode === "solar") {
+    if (c.solar >= 1700) return "#f59e0b";
+    if (c.solar >= 1550) return "#10b981";
+    return "#38bdf8";
+  }
+  if (mapMode === "route") {
+    if (c.key === routeOriginKey) return "#10b981";
+    if (c.key === routeDestKey) return "#f59e0b";
+    return "#38bdf8";
+  }
+  if (c.key === activeTrCity) return "var(--accent)";
+  if (c.hdd >= 3400) return "#fb7185";
+  if (c.hdd >= 2200) return "#f59e0b";
+  return "#38bdf8";
+}
 
 function renderTurkiyeMap() {
   const g = $("tr-city-nodes");
   if (!g) return;
   g.innerHTML = TR_CITIES.map(c => {
-    const isAct = c.key === activeTrCity;
-    const fill = isAct ? "var(--accent)" : "var(--blue)";
+    const isAct = mapMode === "route"
+      ? (c.key === routeOriginKey || c.key === routeDestKey)
+      : (c.key === activeTrCity);
+    const fill = cityColorForMode(c);
     return `
-      <g class="tr-city-node ${isAct ? "active" : ""}" onclick="selectTrCity('${c.key}')"
+      <g class="tr-city-node ${isAct ? "active" : ""}" onclick="handleMapCityClick('${c.key}')"
          onmouseenter="showMapTip(event,'${c.key}')" onmouseleave="hideMapTip()">
-        <circle class="pulse" cx="${c.x}" cy="${c.y}" r="${isAct ? 11 : 6}" fill="${fill}" fill-opacity="${isAct ? 0.35 : 0.14}"/>
-        <circle class="core" cx="${c.x}" cy="${c.y}" r="${isAct ? 6 : 4.5}" fill="${fill}" stroke="var(--bg-surface-solid)" stroke-width="1.8" filter="url(#cityGlow)"/>
-        <text x="${c.x}" y="${c.y - 11}" text-anchor="middle" font-size="${isAct ? 11 : 10}" font-weight="${isAct ? 800 : 600}" fill="${isAct ? "var(--ink)" : "var(--ink-2)"}" style="pointer-events:none;">${c.name}</text>
+        <circle class="pulse" cx="${c.x}" cy="${c.y}" r="${isAct ? 10 : 5}" fill="${fill}" fill-opacity="${isAct ? 0.35 : 0.14}"/>
+        <circle class="core" cx="${c.x}" cy="${c.y}" r="${isAct ? 5.6 : 4}" fill="${fill}" stroke="var(--bg-surface-solid)" stroke-width="1.6" filter="url(#cityGlow)"/>
+        <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" font-size="${isAct ? 10.5 : 9}" font-weight="${isAct ? 800 : 600}" fill="${isAct ? "var(--ink)" : "var(--ink-2)"}" style="pointer-events:none;">${c.name}</text>
       </g>
     `;
   }).join("");
+}
+
+function handleMapCityClick(key) {
+  if (mapMode === "climate") {
+    selectTrCity(key);
+    return;
+  }
+  if (mapMode === "solar") {
+    activeTrCity = key;
+    renderTurkiyeMap();
+    renderSolarPanel(key);
+    return;
+  }
+  // Route mode: alternate picking Origin (A) and Destination (B)
+  if (routePickStep === 0) {
+    routeOriginKey = key;
+    routePickStep = 1;
+    const c = TR_CITIES.find(x => x.key === key);
+    if ($("map-mode-hint")) $("map-mode-hint").textContent = `Başlangıç: ${c?.name} → Şimdi varış şehrini seçin`;
+    renderTurkiyeMap();
+  } else {
+    if (key === routeOriginKey) return;
+    routeDestKey = key;
+    routePickStep = 0;
+    drawIntercityRoute(routeOriginKey, routeDestKey);
+  }
+}
+
+async function drawIntercityRoute(originKey, destKey) {
+  const c1 = TR_CITIES.find(x => x.key === originKey);
+  const c2 = TR_CITIES.find(x => x.key === destKey);
+  if (!c1 || !c2) return;
+  routeOriginKey = originKey;
+  routeDestKey = destKey;
+  renderTurkiyeMap();
+
+  const mx = (c1.x + c2.x) / 2;
+  const my = Math.min(c1.y, c2.y) - 34;
+  const layer = $("tr-route-layer");
+  if (layer) {
+    layer.innerHTML = `
+      <path d="M${c1.x},${c1.y} Q${mx},${my} ${c2.x},${c2.y}" fill="none" stroke="rgba(16,185,129,0.28)" stroke-width="5" stroke-linecap="round"/>
+      <path class="route-arc" d="M${c1.x},${c1.y} Q${mx},${my} ${c2.x},${c2.y}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
+    `;
+  }
+
+  let oneWayKm = 450;
+  let provider = "Haversine";
+  try {
+    const res = await fetch("/api/v1/route-distance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ origin_lat: c1.lat, origin_lon: c1.lon, dest_lat: c2.lat, dest_lon: c2.lon })
+    });
+    if (res.ok) {
+      const d = await res.json();
+      oneWayKm = Number(d.distance_km || 450);
+      provider = d.provider || "OSRM";
+    }
+  } catch {
+    // fallback already set
+  }
+  const rtKm = Math.round(oneWayKm * 2);
+  const kgFlt = (rtKm * 0.246).toFixed(1);
+  const kgCar = (rtKm * 0.171).toFixed(1);
+  const kgBus = (rtKm * 0.027).toFixed(1);
+  const kgYht = (rtKm * 0.035).toFixed(1);
+
+  if ($("tr-city-badge")) $("tr-city-badge").textContent = `${c1.name} ↔ ${c2.name} · ${rtKm} km`;
+  if ($("map-mode-hint")) $("map-mode-hint").textContent = `${c1.name} ↔ ${c2.name} (${oneWayKm.toFixed(0)} km tek yön · ${provider})`;
+  const bar = $("map-result-bar");
+  if (bar) {
+    bar.classList.remove("hidden");
+    bar.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+        <strong>${escHtml(c1.name)} ↔ ${escHtml(c2.name)} Gidiş-Dönüş (${rtKm} km)</strong>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="q-btn" onclick="addFlight('dom', ${rtKm})">+ Uçuş Ekle (${rtKm} km)</button>
+          <button type="button" class="q-btn" onclick="setVal('rail_yht_km_per_month', Math.round(num('rail_yht_km_per_month') + ${Math.round(rtKm / 12)})); showToast('YHT rotası eklendi!');">+ YHT Ekle</button>
+        </div>
+      </div>
+      <div class="route-mode-grid">
+        <div class="route-mode-pill"><span style="color:var(--ink-3);">Uçak (RF dahil)</span><strong class="mono" style="color:var(--rose);">${kgFlt} kg</strong></div>
+        <div class="route-mode-pill"><span style="color:var(--ink-3);">Benzinli Araç</span><strong class="mono" style="color:var(--amber);">${kgCar} kg</strong></div>
+        <div class="route-mode-pill best"><span style="color:var(--accent);">Şehirlerarası Otobüs</span><strong class="mono" style="color:var(--accent);">${kgBus} kg</strong></div>
+        <div class="route-mode-pill best"><span style="color:var(--accent);">YHT / Tren</span><strong class="mono" style="color:var(--accent);">${kgYht} kg</strong></div>
+      </div>
+    `;
+  }
+}
+
+function renderSolarPanel(key) {
+  const c = TR_CITIES.find(x => x.key === key) || TR_CITIES[0];
+  const genKwh = Math.round(3.0 * c.solar * 0.78);
+  const co2SavedT = ((genKwh * 0.474) / 1000).toFixed(2);
+  const tlSaved = Math.round(genKwh * 2.59);
+  const payback = (78000 / Math.max(tlSaved, 1)).toFixed(1);
+  if ($("tr-city-badge")) $("tr-city-badge").textContent = `${c.name} · GEPA ${c.solar} kWh/m²`;
+  const bar = $("map-result-bar");
+  if (bar) {
+    bar.classList.remove("hidden");
+    bar.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+        <strong>${escHtml(c.name)} · 3 kWp Çatı GES Potansiyeli (GEPA ${c.solar} kWh/m²/yıl)</strong>
+        <button type="button" class="btn-primary btn-emerald" style="height:28px;font-size:11px;padding:0 10px;" onclick="setVal('renewable_share_pct', 80); showToast('${escHtml(c.name)} Çatı GES (%80) uygulandı!');">Çatı GES (%80) Uygula →</button>
+      </div>
+      <div class="route-mode-grid">
+        <div class="route-mode-pill"><span style="color:var(--ink-3);">Yıllık Üretim</span><strong class="mono">${genKwh.toLocaleString()} kWh</strong></div>
+        <div class="route-mode-pill best"><span style="color:var(--accent);">CO₂e Tasarrufu</span><strong class="mono" style="color:var(--accent);">-${co2SavedT} t/yıl</strong></div>
+        <div class="route-mode-pill"><span style="color:var(--ink-3);">Fatura Kazancı</span><strong class="mono">${tlSaved.toLocaleString()} TL/yıl</strong></div>
+        <div class="route-mode-pill"><span style="color:var(--ink-3);">Amortisman</span><strong class="mono">~${payback} yıl</strong></div>
+      </div>
+    `;
+  }
+}
+
+/* MULTI-SCENARIO COMPARATIVE STUDIO (S0..S3 + PINNED A vs B) */
+async function loadMultiScenarios() {
+  if (!lastPayload || !$("scenario-cards")) return;
+  try {
+    const res = await fetch("/api/v1/calculate/scenarios", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(lastPayload)
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    lastMultiScenarios = data.scenarios || [];
+    renderScenarioDeck();
+  } catch {
+    // ignore transient errors
+  }
+}
+
+function renderScenarioDeck() {
+  const wrap = $("scenario-cards");
+  if (!wrap || !lastMultiScenarios.length) return;
+  wrap.innerHTML = lastMultiScenarios.map(s => {
+    const isAct = s.id === activeScenarioId;
+    const parisTag = s.paris_compliant
+      ? `<span class="tag tag-emerald mono">✓ Paris 2050</span>`
+      : `<span class="tag mono">${s.paris_ratio}× Paris</span>`;
+    return `
+      <button type="button" class="scen-card ${isAct ? "active" : ""}" onclick="applyScenarioCard('${s.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
+          <span style="font-size:11.5px;font-weight:700;color:var(--ink);">${escHtml(lang === "tr" ? s.title_tr : s.title_en)}</span>
+          ${parisTag}
+        </div>
+        <div style="display:flex;align-items:baseline;gap:8px;">
+          <span class="scen-num" style="color:${s.id === "baseline" ? "var(--ink)" : "var(--accent)"};">${s.annual_t_co2e.toFixed(2)}</span>
+          <span style="font-size:11.5px;color:var(--ink-3);">t/yıl</span>
+          ${s.reduction_pct > 0 ? `<span class="delta-pill delta-good">-${s.reduction_pct.toFixed(0)}%</span>` : ""}
+        </div>
+        <div style="font-size:11px;color:var(--ink-3);line-height:1.4;">${escHtml(s.description_tr)}</div>
+        <div class="scen-meta">
+          <div><span>25 Yıl Tasarruf</span><strong>${s.cumulative_25yr_saved_t.toFixed(1)} t</strong></div>
+          <div><span>Tahmini Kazanç</span><strong>${s.estimated_annual_savings_try.toLocaleString()} TL/yıl</strong></div>
+        </div>
+      </button>
+    `;
+  }).join("");
+}
+
+function applyScenarioCard(sid) {
+  const s = lastMultiScenarios.find(x => x.id === sid);
+  if (!s) return;
+  activeScenarioId = sid;
+  selectedActions = [...(s.applied_action_ids || [])];
+  if ($("scen-active-badge")) $("scen-active-badge").textContent = s.title_tr;
+  renderScenarioDeck();
+  if (selectedActions.length) {
+    runWhatIf();
+  } else {
+    lastWhatIf = null;
+    if (lastResult) renderAll(lastResult, null);
+  }
+  showToast(`${s.title_tr} senaryosu şelale grafiğine yüklendi!`);
+}
+
+function pinScenarioA() {
+  if (!lastResult) return;
+  const curT = lastWhatIf ? lastWhatIf.new_annual_t_co2e : lastResult.total_annual_t_co2e;
+  const curSaved = lastWhatIf ? lastWhatIf.saved_annual_t_co2e : 0;
+  pinnedScenarioA = {
+    label: $("scen-active-badge")?.textContent || "Senaryo A",
+    annual_t: curT,
+    saved_t: curSaved,
+    count: selectedActions.length
+  };
+  renderPinDiff();
+  showToast(`Senaryo A (${curT.toFixed(2)} t) sabitlendi — şimdi başka aksiyon seçip B ile kıyaslayın!`);
+}
+
+function renderPinDiff() {
+  const box = $("lab-pin-diff");
+  if (!box) return;
+  if (!pinnedScenarioA || !lastResult) { box.classList.add("hidden"); return; }
+  const curT = lastWhatIf ? lastWhatIf.new_annual_t_co2e : lastResult.total_annual_t_co2e;
+  const diff = curT - pinnedScenarioA.annual_t;
+  const better = diff <= 0;
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <strong>Senaryo A vs Güncel (B)</strong>
+      <span class="mono" style="color:${better ? "var(--accent)" : "var(--rose)"};font-weight:700;">${diff >= 0 ? "+" : ""}${diff.toFixed(2)} t/yıl</span>
+    </div>
+    <div style="color:var(--ink-3);font-size:11px;">
+      A (${escHtml(pinnedScenarioA.label)}): <strong class="mono">${pinnedScenarioA.annual_t.toFixed(2)} t</strong> · B: <strong class="mono">${curT.toFixed(2)} t</strong>
+    </div>
+  `;
 }
 
 function showMapTip(ev, key) {
@@ -1801,8 +2067,8 @@ function showMapTip(ev, key) {
   const tip = $("map-tooltip");
   if (!c || !wrap || !tip) return;
   const rect = wrap.getBoundingClientRect();
-  tip.innerHTML = `<strong>${escHtml(c.name)}</strong> · <span class="mono" style="color:var(--accent);">${c.hdd.toLocaleString()} HDD</span><br/><span style="color:var(--ink-3);">Doğalgaz: ${c.ng} m³/ay · Elektrik: ${c.kwh} kWh/ay</span>`;
-  const x = Math.min(rect.width - 210, Math.max(8, ev.clientX - rect.left + 12));
+  tip.innerHTML = `<strong>${escHtml(c.name)}</strong> (${escHtml(c.region)}) · <span class="mono" style="color:var(--accent);">${c.hdd.toLocaleString()} HDD</span><br/><span style="color:var(--ink-3);">GEPA Güneş: ${c.solar} kWh/m² · Gaz: ${c.ng} m³ · Elektrik: ${c.kwh} kWh</span>`;
+  const x = Math.min(rect.width - 235, Math.max(8, ev.clientX - rect.left + 12));
   const y = Math.max(8, ev.clientY - rect.top - 52);
   tip.style.left = `${x}px`;
   tip.style.top = `${y}px`;
@@ -2363,6 +2629,16 @@ function executeAiAction(idx) {
     if (p.diet_profile) setDietProfile(p.diet_profile);
     switchView("overview");
     showToast("KarbonAI: Doğal dilden çıkarılan profil panele uygulandı!");
+  } else if (act.type === "draw_route" && act.origin && act.dest) {
+    switchView("overview");
+    setMapMode("route");
+    drawIntercityRoute(act.origin, act.dest);
+    document.querySelector(".tr-map-wrap")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    showToast("KarbonAI: Şehirlerarası rota haritada çizildi!");
+  } else if (act.type === "map_mode" && act.mode) {
+    switchView("overview");
+    setMapMode(act.mode);
+    document.querySelector(".tr-map-wrap")?.scrollIntoView({ behavior: "smooth", block: "center" });
   } else if (act.type === "switch_view" && act.view) {
     switchView(act.view);
   } else if (act.type === "export_pdf") {
