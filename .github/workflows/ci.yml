@@ -1,0 +1,63 @@
+name: CI/CD — Lint, Schema, Tests, Benchmark, Build & ZAP
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  backend-and-factors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Validate Türkiye emission-factor registry (JSON Schema)
+        run: python backend/scripts/validate_factors.py
+      - name: Lint backend with Ruff
+        run: ruff check backend benchmarks performance
+      - name: Run pytest (55+ reference cases, Hypothesis properties, API tests, >=80% engine coverage)
+        working-directory: backend
+        run: pytest --cov=app/engine --cov-fail-under=80 --cov-report=term-missing
+      - name: Run 5-persona benchmark & ablation suite
+        run: python benchmarks/run_benchmark.py
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install
+      - name: TypeScript typecheck & production Vite build
+        working-directory: frontend
+        run: npm run build
+
+  docker-and-security:
+    runs-on: ubuntu-latest
+    needs: [backend-and-factors, frontend-build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker Compose stack
+        run: docker compose build
+      - name: Start stack for smoke check & OWASP ZAP baseline scan
+        run: |
+          docker compose up -d
+          sleep 10
+          curl -f http://localhost:8000/api/v1/health
+      - name: OWASP ZAP Baseline Security Scan
+        uses: zaproxy/action-baseline@v0.12.0
+        continue-on-error: false
+        with:
+          target: "http://localhost:8080"
+          cmd_options: "-I"
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v

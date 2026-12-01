@@ -1,0 +1,169 @@
+"""FastAPI REST API integration tests covering anonymous mode, exports, auth, and KVKK.
+
+Uses pure in-memory `httpx.ASGITransport` (zero network sockets) so tests run fast
+and reliably in both CI and restricted sandbox environments.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import tempfile
+import unittest
+
+try:
+    import httpx
+    import pytest
+
+    HAS_API_DEPS = True
+except ImportError:
+    HAS_API_DEPS = False
+
+if not HAS_API_DEPS:
+    raise unittest.SkipTest("pytest and httpx/fastapi are required for API integration tests")
+
+# Isolated temporary SQLite database for integration tests
+_tmp_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+_tmp_db.close()
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_db.name}"
+
+from app.db.database import init_db  # noqa: E402
+from app.main import app  # noqa: E402
+
+init_db()
+
+SAMPLE_PAYLOAD = {
+    "transport": {
+        "car_fuel_type": "petrol",
+        "car_km_per_month": 600,
+        "car_occupancy": 1.5,
+        "flight_domestic_km_per_year": 1400,
+    },
+    "electricity": {"input_mode": "kwh", "monthly_kwh": 260, "household_size": 3},
+    "heating": {"natural_gas_input_mode": "m3", "natural_gas_m3_per_month": 95, "household_size": 3},
+    "diet": {"mode": "profile", "diet_profile": "medium_meat"},
+    "waste": {"weekly_waste_kg_household": 14, "household_size": 3, "recycling_rate_pct": 15},
+    "options": {"factor_version": "v2024.1", "uncertainty_setting": "central"},
+}
+
+
+def _request(method: str, path: str, **kwargs) -> httpx.Response:
+    async def _run() -> httpx.Response:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.request(method, path, **kwargs)
+
+    return asyncio.run(_run())
+
+
+def test_health_and_factors() -> None:
+    r = _request("GET", "/api/v1/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["anonymous_mode_supported"] is True
+    assert body["cache_backend"] in {"in_memory", "redis"}
+
+    rf = _request("GET", "/api/v1/factors?version=v2024.1")
+    assert rf.status_code == 200
+    assert len(rf.json()["factors"]) >= 30
+
+
+def test_anonymous_calculation_and_what_if() -> None:
+    res = _request("POST", "/api/v1/calculate", json=SAMPLE_PAYLOAD)
+    assert res.status_code == 200
+    data = res.json()
+    assert data["total_annual_t_co2e"] > 4.0
+    assert len(data["recommendations"]) > 0
+
+    top_action = data["recommendations"][0]["id"]
+    wif = _request(
+        "POST",
+        "/api/v1/calculate/what-if",
+        json={"calculation": SAMPLE_PAYLOAD, "action_ids": [top_action]},
+    )
+    assert wif.status_code == 200
+    assert wif.json()["saved_annual_kg_co2e"] > 0
+
+
+def test_csv_and_turkish_pdf_exports() -> None:
+    r_csv = _request(
+        "POST", "/api/v1/exports/csv", json={"calculation": SAMPLE_PAYLOAD, "language": "tr"}
+    )
+    assert r_csv.status_code == 200
+    assert "text/csv" in r_csv.headers["content-type"]
+    assert "Karbon" in r_csv.text
+
+    r_pdf = _request(
+        "POST", "/api/v1/exports/pdf", json={"calculation": SAMPLE_PAYLOAD, "language": "tr"}
+    )
+    assert r_pdf.status_code == 200
+    assert r_pdf.headers["content-type"] == "application/pdf"
+    assert r_pdf.content.startswith(b"%PDF")
+    assert len(r_pdf.content) > 1500
+
+
+def test_auth_history_and_kvkk_export_delete() -> None:
+    # Register requires explicit KVKK acceptance
+    r_fail = _request(
+        "POST",
+        "/api/v1/auth/register",
+        json={
+            "email": "testuser@aydin.edu.tr",
+            "password": "StrongPassword123",
+            "display_name": "Test Student",
+            "preferred_language": "tr",
+            "kvkk_accepted": False,
+        },
+    )
+    assert r_fail.status_code == 400
+
+    r_reg = _request(
+        "POST",
+        "/api/v1/auth/register",
+        json={
+            "email": "testuser@aydin.edu.tr",
+            "password": "StrongPassword123",
+            "display_name": "Test Student",
+            "preferred_language": "tr",
+            "kvkk_accepted": True,
+        },
+    )
+    assert r_reg.status_code == 201
+    reg_body = r_reg.json()
+    token = reg_body["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert reg_body["user"]["email_verified"] is False
+    code = reg_body["preview_verification_code"]
+    assert code and len(code) == 6
+
+    # Verify email with 6-digit code
+    r_ver = _request("POST", "/api/v1/auth/verify-email", json={"code": code}, headers=headers)
+    assert r_ver.status_code == 200
+    assert r_ver.json()["email_verified"] is True
+
+    # Save a calculation
+    r_save = _request(
+        "POST",
+        "/api/v1/calculations",
+        json={"label": "Spring 2026", "calculation": SAMPLE_PAYLOAD},
+        headers=headers,
+    )
+    assert r_save.status_code == 201
+
+    # List saved calculations
+    r_list = _request("GET", "/api/v1/calculations", headers=headers)
+    assert r_list.status_code == 200
+    assert len(r_list.json()) == 1
+
+    # KVKK Art. 11 Export
+    r_exp = _request("GET", "/api/v1/privacy/export", headers=headers)
+    assert r_exp.status_code == 200
+    assert len(r_exp.json()["calculations"]) == 1
+
+    # KVKK Art. 7 Permanent Account Deletion
+    r_del = _request("DELETE", "/api/v1/privacy/account", headers=headers)
+    assert r_del.status_code == 200
+
+    # Token invalid after account erasure
+    r_me = _request("GET", "/api/v1/auth/me", headers=headers)
+    assert r_me.status_code == 401

@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\core\cache.py
+# hypothesis_version: 6.170.27
+
+[1.0, 60.0, 300, 'in_memory', 'redis']

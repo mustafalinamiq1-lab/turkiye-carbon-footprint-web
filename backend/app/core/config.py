@@ -1,0 +1,52 @@
+"""Application configuration loaded from environment variables."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+
+def normalize_database_url(raw_url: str) -> str:
+    """Normalize Render/Neon/Supabase postgres:// URLs to SQLAlchemy 2.0 psycopg3 driver."""
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://") and "+psycopg" not in url.split("://", 1)[0]:
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
+@dataclass(frozen=True)
+class Settings:
+    app_name: str = "Türkiye Personal Carbon Footprint API"
+    app_version: str = "1.0.0"
+    environment: str = os.getenv("ENVIRONMENT", "development")
+    database_url: str = normalize_database_url(
+        os.getenv("DATABASE_URL", "sqlite:///./carbon_footprint.db")
+    )
+    redis_url: str = os.getenv("REDIS_URL", "")
+    jwt_secret_key: str = os.getenv(
+        "JWT_SECRET_KEY", "dev-only-change-in-production-min-32-bytes-secret"
+    )
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = int(os.getenv("JWT_EXPIRE_MINUTES", "1440"))
+    cors_origins: tuple[str, ...] = tuple(
+        o.strip()
+        for o in os.getenv(
+            "CORS_ORIGINS", "http://localhost:5173,http://localhost:3000,http://localhost:8080"
+        ).split(",")
+        if o.strip()
+    )
+    osrm_base_url: str = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org")
+    ors_api_key: str = os.getenv("ORS_API_KEY", "")
+    rate_limit_per_minute: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
+    # Optional real email delivery (Resend API or SMTP)
+    resend_api_key: str = os.getenv("RESEND_API_KEY", "")
+    smtp_host: str = os.getenv("SMTP_HOST", "")
+    smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user: str = os.getenv("SMTP_USER", "")
+    smtp_pass: str = os.getenv("SMTP_PASS", "")
+    mail_from: str = os.getenv("MAIL_FROM", "KarbonTR <noreply@karbontr.app>")
+
+
+settings = Settings()

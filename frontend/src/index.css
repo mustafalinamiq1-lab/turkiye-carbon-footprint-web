@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme="light"] {
+  --bg-app: #f7f7f8;
+  --bg-sidebar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4f4f5;
+  --bg-active: #18181b;
+  --fg-active: #ffffff;
+  --ink: #09090b;
+  --ink-2: #52525b;
+  --ink-3: #71717a;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --accent: #059669;
+  --accent-soft: rgba(5, 150, 105, 0.1);
+  --accent-border: rgba(5, 150, 105, 0.28);
+  --blue: #2563eb;
+  --amber: #d97706;
+  --rose: #e11d48;
+  --cyan: #0891b2;
+  --violet: #7c3aed;
+  --track-bg: #e4e4e7;
+  --glass: rgba(255, 255, 255, 0.85);
+}
+
+[data-theme="dark"] {
+  --bg-app: #09090b;
+  --bg-sidebar: #0c0c0f;
+  --bg-surface: #111114;
+  --bg-subtle: #18181c;
+  --bg-active: #fafafa;
+  --fg-active: #09090b;
+  --ink: #fafafa;
+  --ink-2: #a1a1aa;
+  --ink-3: #71717a;
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.13);
+  --accent-border: rgba(16, 185, 129, 0.34);
+  --blue: #3b82f6;
+  --amber: #f59e0b;
+  --rose: #f43f5e;
+  --cyan: #22d3ee;
+  --violet: #a78bfa;
+  --track-bg: #27272a;
+  --glass: rgba(12, 12, 15, 0.85);
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  html,
+  body {
+    background-color: var(--bg-app);
+    color: var(--ink);
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.pro-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+input[type="range"].pro-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--fill, 0%),
+    var(--track-bg) var(--fill, 0%)
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].pro-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].pro-range::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}

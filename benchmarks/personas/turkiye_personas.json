@@ -1,0 +1,241 @@
+{
+  "benchmark_version": "1.0",
+  "description": "Five standard Türkiye lifestyle personas benchmarked against three established carbon calculators (Carbon Footprint Ltd., WWF-UK Footprint Calculator, CoolClimate/US EPA) with documented methodological differences.",
+  "external_calculators": [
+    {
+      "id": "carbon_footprint_ltd",
+      "name": "Carbon Footprint Ltd. (Activity-Based)",
+      "region_default": "Turkey / Global",
+      "notes": "Activity-based calculator supporting Turkey grid factor (slightly older IEA value) and UK/DEFRA transport factors; excludes detailed food unless secondary spending is entered."
+    },
+    {
+      "id": "wwf_uk",
+      "name": "WWF-UK Footprint Calculator (MRIO + Activity)",
+      "region_default": "UK (MRIO 2018)",
+      "notes": "Consumption-based MRIO includes embodied 'stuff' & public services (~2–3 t extra) and uses lower UK grid factor (~0.21 kg/kWh vs TR 0.474 kg/kWh)."
+    },
+    {
+      "id": "coolclimate_epa",
+      "name": "CoolClimate / US EPA Household Calculator",
+      "region_default": "US Average",
+      "notes": "Uses US vehicle fleet (larger fuel intensity) and US grid average (~0.39 kg/kWh), plus optional goods/services baseline."
+    }
+  ],
+  "personas": [
+    {
+      "id": "P1_istanbul_student",
+      "name": "Istanbul Public-Transit University Student",
+      "description": "Shares 3-person natural-gas apartment in Istanbul, relies on metro/Marmaray, bus, dolmuş, ferry; 1 domestic round-trip flight/yr; low-meat diet.",
+      "input": {
+        "transport": {
+          "car_fuel_type": "none",
+          "car_km_per_month": 0,
+          "car_occupancy": 1,
+          "bus_km_per_month": 180,
+          "minibus_dolmus_km_per_month": 60,
+          "metro_tram_km_per_month": 320,
+          "intercity_coach_km_per_month": 100,
+          "ferry_km_per_month": 40,
+          "flight_domestic_km_per_year": 700
+        },
+        "electricity": {
+          "input_mode": "kwh",
+          "monthly_kwh": 210,
+          "household_size": 3,
+          "renewable_share_pct": 0,
+          "grid_accounting_mode": "consumption_lv"
+        },
+        "heating": {
+          "natural_gas_input_mode": "m3",
+          "natural_gas_m3_per_month": 85,
+          "household_size": 3
+        },
+        "diet": { "mode": "profile", "diet_profile": "low_meat" },
+        "waste": {
+          "weekly_waste_kg_household": 12,
+          "household_size": 3,
+          "recycling_rate_pct": 20,
+          "compost_rate_pct": 0
+        },
+        "options": { "factor_version": "v2024.1", "uncertainty_setting": "central" }
+      },
+      "external_reference_tco2e_year": {
+        "carbon_footprint_ltd": 3.25,
+        "wwf_uk": 5.40,
+        "coolclimate_epa": 4.85
+      },
+      "difference_explanation": "WWF-UK and CoolClimate include embodied consumption ('stuff'/services, +1.5 to +2.0 t), while Carbon Footprint Ltd. is closest because both use activity-based accounting (ours is slightly higher due to EVÇED LV consumption-point TR grid factor and dolmuş/metro TR calibration)."
+    },
+    {
+      "id": "P2_ankara_commuter",
+      "name": "Ankara Middle-Income Commuter Household",
+      "description": "3-person household with petrol car (600 km/mo, 1.5 occ), urban transit, 2 domestic flights/yr, natural gas kombi heating, medium-meat diet.",
+      "input": {
+        "transport": {
+          "car_fuel_type": "petrol",
+          "car_km_per_month": 600,
+          "car_occupancy": 1.5,
+          "bus_km_per_month": 120,
+          "minibus_dolmus_km_per_month": 40,
+          "metro_tram_km_per_month": 150,
+          "intercity_coach_km_per_month": 50,
+          "flight_domestic_km_per_year": 1400
+        },
+        "electricity": {
+          "input_mode": "kwh",
+          "monthly_kwh": 260,
+          "household_size": 3,
+          "renewable_share_pct": 0,
+          "grid_accounting_mode": "consumption_lv"
+        },
+        "heating": {
+          "natural_gas_input_mode": "m3",
+          "natural_gas_m3_per_month": 95,
+          "household_size": 3
+        },
+        "diet": { "mode": "profile", "diet_profile": "medium_meat" },
+        "waste": {
+          "weekly_waste_kg_household": 14,
+          "household_size": 3,
+          "recycling_rate_pct": 15,
+          "compost_rate_pct": 0
+        },
+        "options": { "factor_version": "v2024.1", "uncertainty_setting": "central" }
+      },
+      "external_reference_tco2e_year": {
+        "carbon_footprint_ltd": 4.75,
+        "wwf_uk": 6.80,
+        "coolclimate_epa": 6.35
+      },
+      "difference_explanation": "Close agreement with Carbon Footprint Ltd. (~0.27 t delta from EVÇED LV grid factor vs IEA production factor). WWF-UK and CoolClimate are +1.3 to +1.8 t higher due to embodied goods/services scope."
+    },
+    {
+      "id": "P3_izmir_frequent_flyer",
+      "name": "Izmir Frequent-Flyer Corporate Professional",
+      "description": "2-person apartment, solo diesel car (1200 km/mo), frequent domestic + European + 1 intercontinental flight/yr, high A/C electricity, heavy-meat diet.",
+      "input": {
+        "transport": {
+          "car_fuel_type": "diesel",
+          "car_km_per_month": 1200,
+          "car_occupancy": 1.0,
+          "metro_tram_km_per_month": 30,
+          "ferry_km_per_month": 20,
+          "flight_domestic_km_per_year": 4800,
+          "flight_short_haul_km_per_year": 9000,
+          "flight_long_haul_km_per_year": 16000
+        },
+        "electricity": {
+          "input_mode": "kwh",
+          "monthly_kwh": 380,
+          "household_size": 2,
+          "renewable_share_pct": 0,
+          "grid_accounting_mode": "consumption_lv"
+        },
+        "heating": {
+          "natural_gas_input_mode": "m3",
+          "natural_gas_m3_per_month": 75,
+          "household_size": 2
+        },
+        "diet": { "mode": "profile", "diet_profile": "heavy_meat" },
+        "waste": {
+          "weekly_waste_kg_household": 11,
+          "household_size": 2,
+          "recycling_rate_pct": 10,
+          "compost_rate_pct": 0
+        },
+        "options": { "factor_version": "v2024.1", "uncertainty_setting": "central" }
+      },
+      "external_reference_tco2e_year": {
+        "carbon_footprint_ltd": 11.60,
+        "wwf_uk": 13.40,
+        "coolclimate_epa": 12.90
+      },
+      "difference_explanation": "Aviation dominates (~5.0 t with DESNZ radiative forcing); calculators that omit or lower aviation radiative forcing (e.g. basic EPA flight defaults) diverge by 1–2 t; overall close convergence across all tools."
+    },
+    {
+      "id": "P4_eco_urban_resident",
+      "name": "Low-Carbon Eco-Conscious Urban Resident",
+      "description": "2-person home with 80% green electricity, no car (metro + YHT rail), zero flights, vegetarian diet, 50% recycling + 25% composting.",
+      "input": {
+        "transport": {
+          "car_fuel_type": "none",
+          "car_km_per_month": 0,
+          "car_occupancy": 1,
+          "metro_tram_km_per_month": 240,
+          "rail_yht_km_per_month": 150,
+          "bus_km_per_month": 60
+        },
+        "electricity": {
+          "input_mode": "kwh",
+          "monthly_kwh": 180,
+          "household_size": 2,
+          "renewable_share_pct": 80,
+          "grid_accounting_mode": "consumption_lv"
+        },
+        "heating": {
+          "natural_gas_input_mode": "m3",
+          "natural_gas_m3_per_month": 55,
+          "household_size": 2
+        },
+        "diet": { "mode": "profile", "diet_profile": "vegetarian" },
+        "waste": {
+          "weekly_waste_kg_household": 8,
+          "household_size": 2,
+          "recycling_rate_pct": 50,
+          "compost_rate_pct": 25
+        },
+        "options": { "factor_version": "v2024.1", "uncertainty_setting": "central" }
+      },
+      "external_reference_tco2e_year": {
+        "carbon_footprint_ltd": 2.35,
+        "wwf_uk": 4.10,
+        "coolclimate_epa": 3.80
+      },
+      "difference_explanation": "Lowest-footprint persona highlights consumption-based floor in WWF-UK/CoolClimate (~2 t embodied public/goods baseline) versus transparent direct lifestyle activity footprint (~2.4 t)."
+    },
+    {
+      "id": "P5_anatolian_family_coal",
+      "name": "Anatolian 4-Person Household (LPG Car + Coal/LPG Heating)",
+      "description": "4-person household without natural gas pipeline; uses LPG car (900 km/mo, 2 occ), 12 kg bottled LPG/mo for cooking, 250 kg/mo coal heating, 40 kg/mo firewood, zero flights.",
+      "input": {
+        "transport": {
+          "car_fuel_type": "lpg",
+          "car_km_per_month": 900,
+          "car_occupancy": 2.0,
+          "bus_km_per_month": 60,
+          "minibus_dolmus_km_per_month": 80,
+          "intercity_coach_km_per_month": 120
+        },
+        "electricity": {
+          "input_mode": "kwh",
+          "monthly_kwh": 290,
+          "household_size": 4,
+          "renewable_share_pct": 0,
+          "grid_accounting_mode": "consumption_lv"
+        },
+        "heating": {
+          "natural_gas_input_mode": "m3",
+          "natural_gas_m3_per_month": 0,
+          "lpg_kg_per_month": 12,
+          "coal_kg_per_month": 250,
+          "wood_kg_per_month": 40,
+          "household_size": 4
+        },
+        "diet": { "mode": "profile", "diet_profile": "medium_meat" },
+        "waste": {
+          "weekly_waste_kg_household": 18,
+          "household_size": 4,
+          "recycling_rate_pct": 5,
+          "compost_rate_pct": 10
+        },
+        "options": { "factor_version": "v2024.1", "uncertainty_setting": "central" }
+      },
+      "external_reference_tco2e_year": {
+        "carbon_footprint_ltd": 5.35,
+        "wwf_uk": 6.20,
+        "coolclimate_epa": 6.45
+      },
+      "difference_explanation": "Foreign calculators lack dedicated Türkiye residential lignite/coal + LPG autogas + bottled kitchen cylinder inputs; ours models these local heating and fuel patterns explicitly via IPCC + EVÇED factors."
+    }
+  ]
+}

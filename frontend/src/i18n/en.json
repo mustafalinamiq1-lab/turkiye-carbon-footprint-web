@@ -1,0 +1,108 @@
+{
+  "app": {
+    "title": "Carbon Footprint Calculator",
+    "subtitle": "Transparent Türkiye-Specific Personal Emissions System",
+    "anonymousBadge": "Anonymous Mode (KVKK — Zero Data Stored)",
+    "signedInAs": "Signed in as:"
+  },
+  "nav": {
+    "calculator": "Calculator",
+    "factors": "Factor Registry",
+    "privacy": "History & KVKK"
+  },
+  "steps": {
+    "transport": "1. Transport",
+    "electricity": "2. Electricity",
+    "heating": "3. Heating / Gas",
+    "diet": "4. Diet",
+    "waste": "5. Waste"
+  },
+  "categories": {
+    "transport": "Transport",
+    "electricity": "Electricity",
+    "heating": "Heating & Gas",
+    "diet": "Diet",
+    "waste": "Waste"
+  },
+  "wizard": {
+    "loadPersona": "Load Standard Türkiye Persona:",
+    "factorVersion": "Factor Version",
+    "gridMode": "Grid Accounting Mode",
+    "prev": "Previous",
+    "next": "Next",
+    "calculate": "Calculate My Carbon Footprint",
+    "calculating": "Calculating...",
+    "billMode": "TL Monthly Bill",
+    "unitMode": "Metered (kWh / m³)",
+    "profileMode": "Diet Profile",
+    "servingsMode": "Weekly Servings",
+    "householdHint": "Household utility usage is divided by household size to compute your per-person share."
+  },
+  "fields": {
+    "carFuel": "Car Fuel Type",
+    "carKm": "Monthly Car Distance (km)",
+    "carOccupancy": "Average Car Occupancy (people)",
+    "motorcycleKm": "Motorcycle / Scooter (km/mo)",
+    "busKm": "City Bus / Metrobüs (km/mo)",
+    "dolmusKm": "Minibus / Dolmuş (km/mo)",
+    "metroKm": "Metro / Tram / Marmaray (km/mo)",
+    "yhtKm": "High-Speed Rail / YHT (km/mo)",
+    "coachKm": "Intercity Coach (km/mo)",
+    "ferryKm": "Passenger Ferry / Vapur (km/mo)",
+    "flightDomestic": "Domestic Flights (km/yr — e.g. IST-ANK round-trip ~700 km)",
+    "flightShort": "Short-Haul International Flights (km/yr — TR-EU ~2500-4500 km)",
+    "flightLong": "Long-Haul International Flights (km/yr — Intercontinental ~16000 km)",
+    "monthlyKwh": "Household Monthly Electricity (kWh/mo — TR avg ~240 kWh)",
+    "monthlyElecBill": "Household Monthly Electricity Bill (TL/mo)",
+    "householdSize": "Household Size (people)",
+    "renewablePct": "Rooftop Solar / Certified Green Tariff Share (%)",
+    "ngM3": "Average Monthly Natural Gas (m³/mo — annual avg ~80-120 m³)",
+    "ngBill": "Average Monthly Natural Gas Bill (TL/mo)",
+    "lpgKg": "Monthly LPG / Cylinder Gas (kg/mo — 1 TR cylinder = 12 kg)",
+    "coalKg": "Monthly Coal / Lignite (kg/mo)",
+    "fuelOilL": "Monthly Heating Fuel Oil (L/mo)",
+    "woodKg": "Monthly Firewood / Pellets (kg/mo)",
+    "dietProfile": "Dietary Profile",
+    "beefServings": "Weekly Beef / Lamb (150 g servings)",
+    "poultryServings": "Weekly Poultry / Chicken (150 g servings)",
+    "fishServings": "Weekly Fish / Seafood (150 g servings)",
+    "dairyServings": "Weekly Milk / Yogurt / Cheese Servings",
+    "eggsServings": "Weekly Egg Servings (2 eggs)",
+    "weeklyWasteKg": "Weekly Household Waste (kg — 1 full bag ~4.5 kg)",
+    "recyclingPct": "Recycling Rate (%)",
+    "compostPct": "Organic / Kitchen Composting Rate (%)"
+  },
+  "results": {
+    "annualTotal": "Annual Total Footprint",
+    "monthlyTotal": "Monthly Average",
+    "uncertaintyRange": "Uncertainty Range (RSS)",
+    "vsTurkiye": "vs. Türkiye Per-Capita Avg (6.4 t)",
+    "categoryBreakdown": "Category Breakdown",
+    "benchmarks": "Reference Benchmarks (t CO₂e/yr)",
+    "transparencyTitle": "Per-Result Transparency Audit (Formula, Source & Uncertainty)",
+    "whatIfTitle": "Savings-Ranked Recommendations & Interactive What-If Simulator",
+    "whatIfSubtitle": "Toggle mitigation actions below to dynamically recalculate your personal footprint.",
+    "newFootprint": "Recalculated What-If Footprint",
+    "totalSaving": "Estimated Annual Saving",
+    "exportCsv": "Export CSV",
+    "exportPdf": "Download PDF Report",
+    "saveHistory": "Save to History",
+    "savedOk": "Saved to your calculation history."
+  },
+  "factors": {
+    "title": "Versioned Türkiye Emission-Factor Registry",
+    "subtitle": "All 40 emission factors documented with source, year, unit, and uncertainty class under CC BY 4.0.",
+    "search": "Search factor or source...",
+    "allCategories": "All Categories"
+  },
+  "privacy": {
+    "title": "KVKK (Law No. 6698) Privacy Center & Calculation History",
+    "anonymousInfo": "Calculations in Anonymous Mode are completely stateless — zero personal data is persisted. Sign in only if you wish to save history over time.",
+    "exportMyData": "Export All My Data (KVKK Art. 11 JSON)",
+    "deleteAccount": "Permanently Delete Account & Data",
+    "login": "Sign In",
+    "register": "Create Account",
+    "logout": "Sign Out",
+    "kvkkCheckbox": "I give explicit consent under KVKK Law No. 6698 to store my account and saved footprint history."
+  }
+}

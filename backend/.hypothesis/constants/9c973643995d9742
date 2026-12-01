@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\engine\recommendations.py
+# hypothesis_version: 6.170.27
+
+[0.2, 0.25, 0.3, 0.5, 0.6, 0.62, 0.65, 0.7, 0.75, 0.82, 0.85, 1.0, 1.8, 2.0, 12.0, 30.0, 50.0, 80.0, 100.0, 1000.0, 100, 150, 300, 1000, 'DESNZ (2024)', 'IPCC 2006; TÜİK NIR', 'carpool_commute', 'diesel', 'diet', 'diet_plant_based', 'diet_reduce_red_meat', 'easy', 'electricity', 'ev', 'heating', 'heavy_meat', 'high', 'hybrid', 'investment', 'low_meat', 'lpg', 'm3', 'medium', 'medium_meat', 'neutral', 'none', 'pescatarian', 'petrol', 'profile', 'saves_money', 'servings', 'switch_car_to_ev', 'transport', 'vegan', 'vegetarian', 'waste']

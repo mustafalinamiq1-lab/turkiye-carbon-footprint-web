@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\core\security.py
+# hypothesis_version: 6.170.27
+
+[310000, '$', 'email', 'exp', 'iat', 'pbkdf2_sha256', 'sha256', 'sub', 'utf-8']

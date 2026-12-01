@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\services\routing.py
+# hypothesis_version: 6.170.27
+
+[1.25, 4.0, 60.0, 1000.0, 6371.0, 200, 'distance', 'distance_km', 'duration', 'duration_min', 'fallback_used', 'haversine_fallback', 'osrm', 'provider', 'routes']

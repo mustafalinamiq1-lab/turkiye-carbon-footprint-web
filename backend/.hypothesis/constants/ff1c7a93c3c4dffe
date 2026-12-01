@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\schemas\api_schemas.py
+# hypothesis_version: 6.170.27
+
+[-180.0, -90.0, 1.0, 8.0, 10.0, 35.0, 42.0, 70.0, 90.0, 100.0, 180.0, 200.0, 500.0, 1000.0, 5000.0, 10000.0, 20000.0, 100000.0, 200000.0, 300000.0, 500000.0, 120, 128, 'WasteRequest', '^v[0-9]{4}\\.[0-9]+$', 'after', 'bearer', 'bill_try', 'central', 'consumption_lv', 'consumption_mv', 'diesel', 'driving', 'en', 'eu_reference', 'ev', 'heavy_meat', 'high', 'hybrid', 'kwh', 'low', 'low_meat', 'lpg', 'm3', 'medium_meat', 'none', 'pescatarian', 'petrol', 'production', 'profile', 'servings', 'tr', 'transit_approx', 'v2024.1', 'vegan', 'vegetarian']

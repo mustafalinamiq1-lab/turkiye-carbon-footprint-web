@@ -1,0 +1,438 @@
+"""FastAPI REST API routes (v1): anonymous calculation, factors, what-if, exports, auth, KVKK."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from ..core.cache import cache_backend_name, cache_get_json, cache_set_json
+from ..core.security import create_access_token, decode_access_token, hash_password, verify_password
+from ..db.database import get_db
+from ..db.models import CalculationRecord, User
+from ..engine.calculator import calculate_footprint
+from ..engine.recommendations import apply_what_if
+from ..engine.registry import DEFAULT_REGISTRY_VERSION, get_registry, list_available_versions
+from ..schemas.api_schemas import (
+    AuthTokenResponse,
+    CalculationRequest,
+    ExportRequest,
+    LoginRequest,
+    RegisterRequest,
+    RouteDistanceRequest,
+    SaveCalculationRequest,
+    SavedCalculationSummary,
+    UserProfileResponse,
+    VerifyEmailRequest,
+    WhatIfRequest,
+)
+from ..services.exporter import generate_csv_report, generate_pdf_report
+from ..services.mailer import generate_verification_code, send_verification_email
+from ..services.routing import estimate_route_distance_km
+
+router = APIRouter(prefix="/api/v1")
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required."
+        )
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id = int(payload["sub"])
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token."
+        ) from exc
+
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found.")
+    return user
+
+
+# --- Health ---
+
+
+@router.get("/health", tags=["System"])
+def health_check() -> dict[str, Any]:
+    versions = list_available_versions()
+    return {
+        "status": "ok",
+        "default_factor_version": DEFAULT_REGISTRY_VERSION,
+        "available_factor_versions": versions,
+        "anonymous_mode_supported": True,
+        "cache_backend": cache_backend_name(),
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+# --- Emission-Factor Registry ---
+
+
+@router.get("/factors/versions", tags=["Emission Factors"])
+def list_factor_versions() -> dict[str, Any]:
+    cached = cache_get_json("factors:versions")
+    if cached is not None:
+        return cached
+    versions = []
+    for v in list_available_versions():
+        reg = get_registry(v)
+        versions.append(reg.to_metadata_dict())
+    payload = {"default_version": DEFAULT_REGISTRY_VERSION, "versions": versions}
+    cache_set_json("factors:versions", payload, ttl_seconds=600)
+    return payload
+
+
+@router.get("/factors", tags=["Emission Factors"])
+def get_factors(
+    version: str = Query(default=DEFAULT_REGISTRY_VERSION, pattern=r"^v[0-9]{4}\.[0-9]+$"),
+    category: str | None = Query(default=None),
+) -> dict[str, Any]:
+    cache_key = f"factors:{version}:{category or 'all'}"
+    cached = cache_get_json(cache_key)
+    if cached is not None:
+        return cached
+    try:
+        reg = get_registry(version)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    factors = [f.to_dict() for f in reg.list_all(category=category)]
+    payload = {
+        "metadata": reg.to_metadata_dict(),
+        "factors": factors,
+    }
+    cache_set_json(cache_key, payload, ttl_seconds=600)
+    return payload
+
+
+@router.get("/factors/{factor_id}", tags=["Emission Factors"])
+def get_single_factor(
+    factor_id: str,
+    version: str = Query(default=DEFAULT_REGISTRY_VERSION, pattern=r"^v[0-9]{4}\.[0-9]+$"),
+) -> dict[str, Any]:
+    try:
+        reg = get_registry(version)
+        return reg.get(factor_id).to_dict()
+    except (FileNotFoundError, KeyError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# --- Stateless / Anonymous Carbon Calculation (KVKK Privacy-by-Design) ---
+
+
+@router.post("/calculate", tags=["Calculation"])
+def calculate_anonymous(req: CalculationRequest) -> dict[str, Any]:
+    """Stateless personal carbon calculation. Stores zero user data (KVKK anonymous mode)."""
+    try:
+        result = calculate_footprint(req.to_engine_input())
+        return result.to_dict()
+    except (FileNotFoundError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/calculate/what-if", tags=["Calculation"])
+def calculate_what_if(req: WhatIfRequest) -> dict[str, Any]:
+    """Apply selected mitigation actions and return full recalculated footprint and savings."""
+    try:
+        res = apply_what_if(req.calculation.to_engine_input(), req.action_ids)
+        return res.to_dict()
+    except (FileNotFoundError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/route-distance", tags=["Calculation"])
+async def route_distance(req: RouteDistanceRequest) -> dict[str, Any]:
+    """Optional OSRM route-distance helper with automatic fallback."""
+    return await estimate_route_distance_km(
+        req.origin_lat, req.origin_lon, req.dest_lat, req.dest_lon
+    )
+
+
+# --- Exports (CSV / PDF — works in Anonymous Mode) ---
+
+
+@router.post("/exports/csv", tags=["Exports"])
+def export_csv(req: ExportRequest) -> Response:
+    result = calculate_footprint(req.calculation.to_engine_input())
+    csv_bytes = generate_csv_report(result, language=req.language)
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="karbon-ayak-izi-raporu.csv"'},
+    )
+
+
+@router.post("/exports/pdf", tags=["Exports"])
+def export_pdf(req: ExportRequest) -> Response:
+    result = calculate_footprint(req.calculation.to_engine_input())
+    pdf_bytes = generate_pdf_report(result, language=req.language)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="karbon-ayak-izi-raporu.pdf"'},
+    )
+
+
+# --- Authentication (Optional Account Mode) ---
+
+
+@router.post("/auth/register", response_model=AuthTokenResponse, status_code=201, tags=["Auth"])
+def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenResponse:
+    if not req.kvkk_accepted:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit KVKK consent is required to store account data. Use anonymous mode instead.",
+        )
+    email_norm = req.email.strip().lower()
+    existing = db.query(User).filter(User.email == email_norm).first()
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Email is already registered.")
+
+    code = generate_verification_code()
+    user = User(
+        email=email_norm,
+        password_hash=hash_password(req.password),
+        display_name=req.display_name.strip(),
+        preferred_language=req.preferred_language,
+        email_verified=False,
+        verification_code=code,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    delivery = send_verification_email(user.email, user.display_name, code, user.preferred_language)
+    token = create_access_token(user.id, user.email)
+    return AuthTokenResponse(
+        access_token=token,
+        user=UserProfileResponse(
+            id=user.id,
+            email=user.email,
+            display_name=user.display_name,
+            preferred_language=user.preferred_language,
+            email_verified=user.email_verified,
+            kvkk_consent_at=user.kvkk_consent_at,
+            created_at=user.created_at,
+        ),
+        verification_delivery=delivery,
+        preview_verification_code=code if delivery == "in_app_preview" else None,
+    )
+
+
+@router.post("/auth/verify-email", response_model=UserProfileResponse, tags=["Auth"])
+def verify_email(
+    req: VerifyEmailRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserProfileResponse:
+    if user.email_verified:
+        return UserProfileResponse(
+            id=user.id,
+            email=user.email,
+            display_name=user.display_name,
+            preferred_language=user.preferred_language,
+            email_verified=True,
+            kvkk_consent_at=user.kvkk_consent_at,
+            created_at=user.created_at,
+        )
+    if not user.verification_code or req.code.strip() != user.verification_code:
+        raise HTTPException(status_code=400, detail="Invalid verification code.")
+    user.email_verified = True
+    user.verification_code = None
+    db.commit()
+    db.refresh(user)
+    return UserProfileResponse(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        preferred_language=user.preferred_language,
+        email_verified=user.email_verified,
+        kvkk_consent_at=user.kvkk_consent_at,
+        created_at=user.created_at,
+    )
+
+
+@router.post("/auth/login", response_model=AuthTokenResponse, tags=["Auth"])
+def login(req: LoginRequest, db: Session = Depends(get_db)) -> AuthTokenResponse:
+    email_norm = req.email.strip().lower()
+    user = db.query(User).filter(User.email == email_norm).first()
+    if user is None or not verify_password(req.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    token = create_access_token(user.id, user.email)
+    return AuthTokenResponse(
+        access_token=token,
+        user=UserProfileResponse(
+            id=user.id,
+            email=user.email,
+            display_name=user.display_name,
+            preferred_language=user.preferred_language,
+            email_verified=user.email_verified,
+            kvkk_consent_at=user.kvkk_consent_at,
+            created_at=user.created_at,
+        ),
+    )
+
+
+@router.get("/auth/me", response_model=UserProfileResponse, tags=["Auth"])
+def get_me(user: User = Depends(get_current_user)) -> UserProfileResponse:
+    return UserProfileResponse(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        preferred_language=user.preferred_language,
+        email_verified=user.email_verified,
+        kvkk_consent_at=user.kvkk_consent_at,
+        created_at=user.created_at,
+    )
+
+
+# --- Saved Calculation History (Authenticated Users) ---
+
+
+@router.post("/calculations", response_model=SavedCalculationSummary, status_code=201, tags=["History"])
+def save_calculation(
+    req: SaveCalculationRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SavedCalculationSummary:
+    engine_input = req.calculation.to_engine_input()
+    result = calculate_footprint(engine_input)
+    result_dict = result.to_dict()
+
+    rec = CalculationRecord(
+        user_id=user.id,
+        label=req.label.strip() or f"Calculation {datetime.now(timezone.utc).strftime('%Y-%m-%d')}",
+        registry_version=result.registry_version,
+        total_annual_t_co2e=result.total_annual_t_co2e,
+        rss_low_annual_t_co2e=result.rss_low_annual_t_co2e,
+        rss_high_annual_t_co2e=result.rss_high_annual_t_co2e,
+        input_payload=req.calculation.model_dump(),
+        result_payload=result_dict,
+    )
+    db.add(rec)
+    db.commit()
+    db.refresh(rec)
+
+    return SavedCalculationSummary(
+        id=rec.id,
+        label=rec.label,
+        registry_version=rec.registry_version,
+        total_annual_t_co2e=rec.total_annual_t_co2e,
+        rss_low_annual_t_co2e=rec.rss_low_annual_t_co2e,
+        rss_high_annual_t_co2e=rec.rss_high_annual_t_co2e,
+        created_at=rec.created_at,
+        input_payload=rec.input_payload,
+        result_payload=rec.result_payload,
+    )
+
+
+@router.get("/calculations", response_model=list[SavedCalculationSummary], tags=["History"])
+def list_calculations(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[SavedCalculationSummary]:
+    rows = (
+        db.query(CalculationRecord)
+        .filter(CalculationRecord.user_id == user.id)
+        .order_by(CalculationRecord.created_at.desc())
+        .all()
+    )
+    return [
+        SavedCalculationSummary(
+            id=r.id,
+            label=r.label,
+            registry_version=r.registry_version,
+            total_annual_t_co2e=r.total_annual_t_co2e,
+            rss_low_annual_t_co2e=r.rss_low_annual_t_co2e,
+            rss_high_annual_t_co2e=r.rss_high_annual_t_co2e,
+            created_at=r.created_at,
+            input_payload=r.input_payload,
+            result_payload=r.result_payload,
+        )
+        for r in rows
+    ]
+
+
+@router.delete("/calculations/{record_id}", status_code=204, tags=["History"])
+def delete_calculation(
+    record_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    rec = (
+        db.query(CalculationRecord)
+        .filter(CalculationRecord.id == record_id, CalculationRecord.user_id == user.id)
+        .first()
+    )
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Calculation record not found.")
+    db.delete(rec)
+    db.commit()
+    return Response(status_code=204)
+
+
+# --- KVKK (Law No. 6698) Data Portability & Right to Erasure ---
+
+
+@router.get("/privacy/export", tags=["KVKK Privacy"])
+def kvkk_export_user_data(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """KVKK Art. 11: export all personal data stored for the authenticated user."""
+    records = (
+        db.query(CalculationRecord)
+        .filter(CalculationRecord.user_id == user.id)
+        .order_by(CalculationRecord.created_at.asc())
+        .all()
+    )
+    return {
+        "exported_at_utc": datetime.now(timezone.utc).isoformat(),
+        "legal_basis": "KVKK Law No. 6698 Art. 11",
+        "profile": {
+            "id": user.id,
+            "email": user.email,
+            "display_name": user.display_name,
+            "preferred_language": user.preferred_language,
+            "kvkk_consent_at": user.kvkk_consent_at.isoformat(),
+            "created_at": user.created_at.isoformat(),
+        },
+        "calculations": [
+            {
+                "id": r.id,
+                "label": r.label,
+                "registry_version": r.registry_version,
+                "total_annual_t_co2e": r.total_annual_t_co2e,
+                "created_at": r.created_at.isoformat(),
+                "input_payload": r.input_payload,
+                "result_payload": r.result_payload,
+            }
+            for r in records
+        ],
+    }
+
+
+@router.delete("/privacy/account", tags=["KVKK Privacy"])
+def kvkk_delete_account(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """KVKK Art. 7 & Art. 11: permanently erase user account and all linked calculations."""
+    db.delete(user)
+    db.commit()
+    return {
+        "status": "deleted",
+        "message": "Your account and all saved calculation records have been permanently deleted.",
+    }

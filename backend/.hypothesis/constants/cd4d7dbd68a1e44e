@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\engine\__init__.py
+# hypothesis_version: 6.170.27
+
+['CalculationInput', 'CalculationOptions', 'CalculationResult', 'CategorySummary', 'DietInput', 'ElectricityInput', 'EmissionFactor', 'FactorRegistry', 'HeatingInput', 'LineItemBreakdown', 'RecommendationItem', 'TransportInput', 'WasteInput', 'WhatIfResult', 'apply_what_if', 'calculate_footprint', 'get_registry']

@@ -1,0 +1,6 @@
+persona_id,persona_name,ours_central_t,ours_rss_low_t,ours_rss_high_t,carbon_footprint_ltd_t,delta_cfl_t,wwf_uk_t,delta_wwf_t,coolclimate_epa_t,delta_epa_t,top_recommendation,top_rec_saving_t
+P1_istanbul_student,Istanbul Public-Transit University Student,3.535,3.024,4.218,3.25,0.285,5.4,-1.865,4.85,-1.315,diet_plant_based,0.78
+P2_ankara_commuter,Ankara Middle-Income Commuter Household,4.89,4.253,5.842,4.75,0.14,6.8,-1.91,6.35,-1.46,diet_plant_based,1.15
+P3_izmir_frequent_flyer,Izmir Frequent-Flyer Corporate Professional,12.216,11.06,13.982,11.6,0.616,13.4,-1.184,12.9,-0.684,diet_plant_based,1.725
+P4_eco_urban_resident,Low-Carbon Eco-Conscious Urban Resident,2.444,2.103,2.921,2.35,0.094,4.1,-1.656,3.8,-1.356,diet_plant_based,0.45
+P5_anatolian_family_coal,Anatolian 4-Person Household (LPG Car + Coal/LPG Heating),5.792,5.099,6.809,5.35,0.442,6.2,-0.408,6.45,-0.658,diet_plant_based,1.15

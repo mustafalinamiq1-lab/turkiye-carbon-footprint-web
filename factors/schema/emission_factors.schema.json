@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://karbon-ayak-izi.example.org/schemas/emission-factors.schema.json",
+  "title": "Türkiye Personal Carbon Footprint Emission Factor Registry",
+  "description": "Versioned, source-documented emission-factor dataset schema with uncertainty classes.",
+  "type": "object",
+  "required": [
+    "registry_version",
+    "release_date",
+    "license",
+    "region",
+    "description",
+    "reference_benchmarks",
+    "tariff_defaults_try",
+    "factors"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "registry_version": {
+      "type": "string",
+      "pattern": "^v[0-9]{4}\\.[0-9]+$"
+    },
+    "release_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "license": {
+      "type": "string",
+      "const": "CC BY 4.0"
+    },
+    "region": {
+      "type": "string",
+      "minLength": 2
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10
+    },
+    "reference_benchmarks": {
+      "type": "object",
+      "required": [
+        "turkiye_per_capita_tco2e_year",
+        "global_per_capita_tco2e_year",
+        "paris_2050_target_tco2e_year",
+        "source"
+      ],
+      "properties": {
+        "turkiye_per_capita_tco2e_year": { "type": "number", "minimum": 0 },
+        "global_per_capita_tco2e_year": { "type": "number", "minimum": 0 },
+        "paris_2050_target_tco2e_year": { "type": "number", "minimum": 0 },
+        "source": { "type": "string", "minLength": 5 }
+      }
+    },
+    "tariff_defaults_try": {
+      "type": "object",
+      "required": [
+        "electricity_try_per_kwh",
+        "natural_gas_try_per_m3",
+        "tariff_year",
+        "note"
+      ],
+      "properties": {
+        "electricity_try_per_kwh": { "type": "number", "exclusiveMinimum": 0 },
+        "natural_gas_try_per_m3": { "type": "number", "exclusiveMinimum": 0 },
+        "tariff_year": { "type": "integer", "minimum": 2020 },
+        "note": { "type": "string", "minLength": 5 }
+      }
+    },
+    "factors": {
+      "type": "array",
+      "minItems": 30,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "subcategory",
+          "name_en",
+          "name_tr",
+          "value",
+          "unit",
+          "activity_unit",
+          "source",
+          "source_citation",
+          "year",
+          "region",
+          "uncertainty_class",
+          "uncertainty_pct_low",
+          "uncertainty_pct_high",
+          "notes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["transport", "electricity", "heating", "diet", "waste"]
+          },
+          "subcategory": {
+            "type": "string",
+            "minLength": 2
+          },
+          "name_en": { "type": "string", "minLength": 3 },
+          "name_tr": { "type": "string", "minLength": 3 },
+          "value": { "type": "number" },
+          "unit": { "type": "string", "minLength": 3 },
+          "activity_unit": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 3 },
+          "source_citation": { "type": "string", "minLength": 10 },
+          "year": { "type": "integer", "minimum": 2015, "maximum": 2030 },
+          "region": { "type": "string", "minLength": 2 },
+          "uncertainty_class": {
+            "type": "string",
+            "enum": ["low", "medium", "high"]
+          },
+          "uncertainty_pct_low": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "uncertainty_pct_high": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "notes": { "type": "string", "minLength": 3 }
+        }
+      }
+    }
+  }
+}

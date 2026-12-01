@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\engine\registry.py
+# hypothesis_version: 6.170.27
+
+[100, 200, 2015, 2030, 'CC BY 4.0', 'FactorRegistry', '^v[0-9]{4}\\.[0-9]+$', 'activity_unit', 'category', 'description', 'diet', 'electricity', 'factor_count', 'factors', 'factors.json', 'heating', 'high', 'id', 'license', 'low', 'medium', 'name_en', 'name_tr', 'notes', 'reference_benchmarks', 'region', 'registry_version', 'release_date', 'schema', 'source', 'source_citation', 'subcategory', 'tariff_defaults_try', 'transport', 'uncertainty_class', 'uncertainty_pct_high', 'uncertainty_pct_low', 'unit', 'utf-8', 'v2024.1', 'value', 'waste', 'year']

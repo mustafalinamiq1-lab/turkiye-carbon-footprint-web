@@ -1,0 +1,4 @@
+# file: C:\Users\Namık\Desktop\Bitirme Projesi\backend\app\core\config.py
+# hypothesis_version: 6.170.27
+
+['+psycopg', ',', '1.0.0', '120', '1440', '587', '://', 'CORS_ORIGINS', 'DATABASE_URL', 'ENVIRONMENT', 'HS256', 'JWT_EXPIRE_MINUTES', 'JWT_SECRET_KEY', 'MAIL_FROM', 'ORS_API_KEY', 'OSRM_BASE_URL', 'REDIS_URL', 'RESEND_API_KEY', 'SMTP_HOST', 'SMTP_PASS', 'SMTP_PORT', 'SMTP_USER', 'development', 'postgres://', 'postgresql://']

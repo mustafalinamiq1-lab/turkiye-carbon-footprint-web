@@ -1,0 +1,56 @@
+case_id,description,version,grid_mode,car_fuel,car_km_mo,car_occ,moto_km_mo,bus_km_mo,dolmus_km_mo,metro_km_mo,yht_km_mo,coach_km_mo,ferry_km_mo,flt_dom_yr,flt_short_yr,flt_long_yr,elec_mode,elec_kwh,elec_bill,elec_hh,solar_pct,ng_mode,ng_m3,ng_bill,lpg_kg,coal_kg,fuel_oil_l,wood_kg,heat_hh,diet_mode,diet_profile,beef_wk,poultry_wk,fish_wk,dairy_wk,eggs_wk,waste_kg_wk,waste_hh,rec_pct,comp_pct,expected_annual_kg_co2e
+RC01,Petrol car 1000 km/mo solo + vegan baseline,v2024.1,consumption_lv,petrol,1000,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2952.00
+RC02,Petrol car 1000 km/mo 2 occupants + vegan,v2024.1,consumption_lv,petrol,1000,2,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1926.00
+RC03,Diesel car 800 km/mo solo + vegan,v2024.1,consumption_lv,diesel,800,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2512.80
+RC04,LPG car 500 km/mo solo + vegan,v2024.1,consumption_lv,lpg,500,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2082.00
+RC05,Hybrid car 1000 km/mo solo + vegan,v2024.1,consumption_lv,hybrid,1000,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2340.00
+RC06,BEV car 1000 km/mo TR LV grid 0.474 + vegan,v2024.1,consumption_lv,ev,1000,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1923.84
+RC07,BEV car 1000 km/mo TR production grid 0.438 + vegan,v2024.1,production,ev,1000,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1846.08
+RC08,BEV car 1000 km/mo EU ref grid 0.251 + vegan,v2024.1,eu_reference,ev,1000,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1442.16
+RC09,BEV car 1000 km/mo v2023.1 LV grid 0.481 + vegan,v2023.1,consumption_lv,ev,1000,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1938.96
+RC10,Motorcycle 400 km/mo + vegan,v2024.1,consumption_lv,none,0,1,400,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1447.20
+RC11,City bus 200 km/mo + vegan,v2024.1,consumption_lv,none,0,1,0,200,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1144.80
+RC12,Minibus dolmus 150 km/mo + vegan,v2024.1,consumption_lv,none,0,1,0,0,150,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1112.40
+RC13,Metro tram 300 km/mo + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,300,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1047.60
+RC14,YHT high-speed rail 500 km/mo + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,500,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1116.00
+RC15,Intercity coach 400 km/mo + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,400,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1029.60
+RC16,Passenger ferry 100 km/mo + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,100,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,922.80
+RC17,Domestic flight 1000 km/yr + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,1000,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1155.00
+RC18,Short-haul flight 4000 km/yr + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,4000,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1524.00
+RC19,Long-haul flight 16000 km/yr + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,16000,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,3300.00
+RC20,Combined urban transit + domestic flight,v2024.1,consumption_lv,none,0,1,0,100,50,200,0,0,20,700,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1374.66
+RC21,Electricity 250 kWh/mo solo LV grid,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,250,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2322.00
+RC22,Electricity 300 kWh/mo 3-person household LV grid,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,300,0,3,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1468.80
+RC23,Electricity 250 kWh/mo solo MV grid 0.453,v2024.1,consumption_mv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,250,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2259.00
+RC24,Electricity 250 kWh/mo solo Production grid 0.438,v2024.1,production,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,250,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2214.00
+RC25,Electricity 250 kWh/mo solo EU ref grid 0.251,v2024.1,eu_reference,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,250,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1653.00
+RC26,Electricity 250 kWh/mo solo v2023.1 LV grid 0.481,v2023.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,250,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2343.00
+RC27,Electricity 250 kWh/mo 50% solar PV offset,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,250,0,1,50,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1678.50
+RC28,Electricity 250 kWh/mo 100% solar PV offset,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,250,0,1,100,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1035.00
+RC29,Electricity TL bill 518 TL/mo (200 kWh at 2.59) solo,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,bill_try,0,518,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,2037.60
+RC30,Electricity TL bill 1036 TL/mo 4-person household,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,bill_try,0,1036,4,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1468.80
+RC31,Natural gas 100 m3/mo solo,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,100,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,3324.00
+RC32,Natural gas 120 m3/mo 4-person household,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,120,0,0,0,0,0,4,profile,vegan,0,0,0,0,0,0,1,0,0,1627.20
+RC33,Natural gas TL bill 820 TL/mo (100 m3 at 8.20) 2-person,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,bill_try,0,820,0,0,0,0,2,profile,vegan,0,0,0,0,0,0,1,0,0,2112.00
+RC34,LPG 12 kg/mo (1 TR kitchen cylinder) solo,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,12,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,1329.12
+RC35,LPG 24 kg/mo 4-person household,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,24,0,0,0,4,profile,vegan,0,0,0,0,0,0,1,0,0,1114.56
+RC36,Coal 200 kg/mo 4-person household,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,200,0,0,4,profile,vegan,0,0,0,0,0,0,1,0,0,2352.00
+RC37,Fuel oil 100 L/mo 2-person household,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,100,0,2,profile,vegan,0,0,0,0,0,0,1,0,0,2550.00
+RC38,Firewood 100 kg/mo 2-person household,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,100,2,profile,vegan,0,0,0,0,0,0,1,0,0,972.00
+RC39,Diet heavy_meat profile only,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,heavy_meat,0,0,0,0,0,0,1,0,0,2625.00
+RC40,Diet medium_meat profile only,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,medium_meat,0,0,0,0,0,0,1,0,0,2050.00
+RC41,Diet low_meat profile only,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,low_meat,0,0,0,0,0,0,1,0,0,1680.00
+RC42,Diet pescatarian profile only,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,pescatarian,0,0,0,0,0,0,1,0,0,1430.00
+RC43,Diet vegetarian profile only,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegetarian,0,0,0,0,0,0,1,0,0,1350.00
+RC44,Diet vegan profile only,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,0,1,0,0,900.00
+RC45,Diet servings plant baseline only (0 animal servings),v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,servings,vegan,0,0,0,0,0,0,1,0,0,650.00
+RC46,Diet servings 2 beef + 3 poultry + 10 dairy + 4 eggs/wk,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,servings,medium_meat,2,3,0,10,4,0,1,0,0,2245.36
+RC47,Diet servings 4 beef + 2 fish + 14 dairy/wk,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,servings,heavy_meat,4,0,2,14,0,0,1,0,0,3077.36
+RC48,Waste 10 kg/wk solo 0% recycle + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,10,1,0,0,1170.40
+RC49,Waste 20 kg/wk 4-person 0% recycle + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,20,4,0,0,1035.20
+RC50,Waste 10 kg/wk solo 50% recycle + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,10,1,50,0,1040.66
+RC51,Waste 10 kg/wk solo 50% recycle 30% compost + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,10,1,50,30,961.10
+RC52,Waste 10 kg/wk solo 100% compost + vegan,v2024.1,consumption_lv,none,0,1,0,0,0,0,0,0,0,0,0,0,kwh,0,0,1,0,m3,0,0,0,0,0,0,1,profile,vegan,0,0,0,0,0,10,1,0,100,905.20
+RC53,Full persona: Istanbul Student (all 5 categories),v2024.1,consumption_lv,none,0,1,0,180,60,320,0,100,40,700,0,0,kwh,210,0,3,0,m3,85,0,0,0,0,0,3,profile,low_meat,0,0,0,0,0,12,3,20,0,3559.10
+RC54,Full persona: Ankara Middle-Income Commuter (all 5 categories),v2024.1,consumption_lv,petrol,600,1.5,0,120,40,150,0,50,0,1400,0,0,kwh,260,0,3,0,m3,95,0,0,0,0,0,3,profile,medium_meat,0,0,0,0,0,14,3,15,0,4889.90
+RC55,Full persona: Izmir Frequent-Flyer Pro (all 5 categories),v2024.1,consumption_lv,diesel,1200,1,0,0,0,30,0,0,20,4800,9000,16000,kwh,380,0,2,0,m3,75,0,0,0,0,0,2,profile,heavy_meat,0,0,0,0,0,11,2,10,0,12224.21

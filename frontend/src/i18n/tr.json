@@ -1,0 +1,108 @@
+{
+  "app": {
+    "title": "Karbon Ayak İzi Hesaplayıcı",
+    "subtitle": "Türkiye'ye Özgü Şeffaf Kişisel Emisyon Sistemi",
+    "anonymousBadge": "Anonim Mod (KVKK — Veri Saklanmaz)",
+    "signedInAs": "Oturum açık:"
+  },
+  "nav": {
+    "calculator": "Hesaplayıcı",
+    "factors": "Faktör Kayıt Defteri",
+    "privacy": "Geçmiş & KVKK"
+  },
+  "steps": {
+    "transport": "1. Ulaşım",
+    "electricity": "2. Elektrik",
+    "heating": "3. Isınma / Gaz",
+    "diet": "4. Beslenme",
+    "waste": "5. Atık"
+  },
+  "categories": {
+    "transport": "Ulaşım",
+    "electricity": "Elektrik",
+    "heating": "Isınma & Gaz",
+    "diet": "Beslenme",
+    "waste": "Atık"
+  },
+  "wizard": {
+    "loadPersona": "Örnek Türkiye Personası Yükle:",
+    "factorVersion": "Faktör Versiyonu",
+    "gridMode": "Şebeke Hesaplama Modu",
+    "prev": "Önceki",
+    "next": "Sonraki",
+    "calculate": "Karbon Ayak İzimi Hesapla",
+    "calculating": "Hesaplanıyor...",
+    "billMode": "TL Fatura Tutarı",
+    "unitMode": "Sayaç (kWh / m³)",
+    "profileMode": "Beslenme Profili",
+    "servingsMode": "Haftalık Porsiyon",
+    "householdHint": "Ev tüketimi hane kişi sayısına bölünerek kişi başı payınız hesaplanır."
+  },
+  "fields": {
+    "carFuel": "Otomobil Yakıt Türü",
+    "carKm": "Aylık Otomobil Mesafesi (km)",
+    "carOccupancy": "Ortalama Araç Doluluğu (kişi)",
+    "motorcycleKm": "Motosiklet / Scooter (km/ay)",
+    "busKm": "Şehir İçi Otobüs / Metrobüs (km/ay)",
+    "dolmusKm": "Minibüs / Dolmuş (km/ay)",
+    "metroKm": "Metro / Tramvay / Marmaray (km/ay)",
+    "yhtKm": "YHT / Elektrikli Tren (km/ay)",
+    "coachKm": "Şehirlerarası Otobüs (km/ay)",
+    "ferryKm": "Vapur / Feribot (km/ay)",
+    "flightDomestic": "Yurt İçi Uçuş (km/yıl — örn. İST-ANK gidiş-dönüş ~700 km)",
+    "flightShort": "Kısa Mesafe Yurt Dışı Uçuş (km/yıl — Avrupa ~2500-4500 km)",
+    "flightLong": "Uzun Mesafe Uçuş (km/yıl — Kıtalararası ~16000 km)",
+    "monthlyKwh": "Aylık Hane Elektriği (kWh/ay — TR ort. ~240 kWh)",
+    "monthlyElecBill": "Aylık Elektrik Faturası (TL/ay)",
+    "householdSize": "Hane Kişi Sayısı",
+    "renewablePct": "Güneş Enerjisi / YEK-G Yeşil Tarife Payı (%)",
+    "ngM3": "Aylık Ortalama Doğalgaz (m³/ay — yıllık ort. ~80-120 m³)",
+    "ngBill": "Aylık Ortalama Doğalgaz Faturası (TL/ay)",
+    "lpgKg": "Aylık LPG / Tüpgaz (kg/ay — 1 mutfak tüpü = 12 kg)",
+    "coalKg": "Aylık Kömür / Linyit (kg/ay)",
+    "fuelOilL": "Aylık Kalorifer Yakıtı / Fuel-Oil (L/ay)",
+    "woodKg": "Aylık Yakacak Odun / Pelet (kg/ay)",
+    "dietProfile": "Beslenme Tarzınız",
+    "beefServings": "Haftalık Kırmızı Et (Dana/Kuzu, 150g porsiyon)",
+    "poultryServings": "Haftalık Tavuk / Hindi (150g porsiyon)",
+    "fishServings": "Haftalık Balık / Deniz Ürünü (150g porsiyon)",
+    "dairyServings": "Haftalık Süt / Yoğurt / Peynir Porsiyonu",
+    "eggsServings": "Haftalık Yumurta Porsiyonu (2 adet)",
+    "weeklyWasteKg": "Haftalık Hane Çöp Miktarı (kg — 1 büyük poşet ~4.5 kg)",
+    "recyclingPct": "Geri Dönüşüm Oranı (%)",
+    "compostPct": "Mutfak / Organik Kompost Oranı (%)"
+  },
+  "results": {
+    "annualTotal": "Yıllık Toplam Ayak İzi",
+    "monthlyTotal": "Aylık Ortalama",
+    "uncertaintyRange": "Belirsizlik Aralığı (RSS)",
+    "vsTurkiye": "Türkiye Ortalamasına Göre (6.4 t)",
+    "categoryBreakdown": "Kategori Dağılımı",
+    "benchmarks": "Referans Kıyaslaması (t CO₂e/yıl)",
+    "transparencyTitle": "Şeffaf Hesaplama Dökümü (Formül, Kaynak ve Belirsizlik)",
+    "whatIfTitle": "Tasarrufa Göre Sıralı Öneriler & 'Ya Şöyle Yapsam?' Simülatörü",
+    "whatIfSubtitle": "Uygulamak istediğiniz adımları işaretleyin; sistem ayak izinizi anlık olarak yeniden hesaplar.",
+    "newFootprint": "Simülasyon Sonrası Yeni Ayak İzi",
+    "totalSaving": "Tahmini Yıllık Tasarruf",
+    "exportCsv": "CSV İndir",
+    "exportPdf": "PDF Raporu İndir",
+    "saveHistory": "Geçmişime Kaydet",
+    "savedOk": "Hesaplama geçmişinize kaydedildi."
+  },
+  "factors": {
+    "title": "Versiyonlu Türkiye Emisyon Faktörü Kayıt Defteri",
+    "subtitle": "Tüm faktörler kaynak, yıl, birim ve belirsizlik sınıfı ile CC BY 4.0 lisanslı olarak belgelenmiştir.",
+    "search": "Faktör veya kaynak ara...",
+    "allCategories": "Tüm Kategoriler"
+  },
+  "privacy": {
+    "title": "KVKK (6698 Sayılı Kanun) Gizlilik Merkezi ve Hesap Geçmişi",
+    "anonymousInfo": "Anonim modda yaptığınız hiçbir hesaplama sunucuda saklanmaz. Yalnızca geçmiş karşılaştırması yapmak isterseniz isteğe bağlı hesap açabilirsiniz.",
+    "exportMyData": "Tüm Verilerimi İndir (KVKK Madde 11 JSON)",
+    "deleteAccount": "Hesabımı ve Verilerimi Kalıcı Olarak Sil",
+    "login": "Giriş Yap",
+    "register": "Hesap Oluştur",
+    "logout": "Çıkış Yap",
+    "kvkkCheckbox": "6698 sayılı KVKK Aydınlatma Metni kapsamında verilerimin yalnızca hesaplama geçmişimi saklamak amacıyla işlenmesine açık rıza veriyorum."
+  }
+}

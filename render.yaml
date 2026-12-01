@@ -1,0 +1,26 @@
+# One-click Render Blueprint (Free/Starter Web Service + Managed PostgreSQL + Auto HTTPS)
+services:
+  - type: web
+    name: karbontr-web
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: karbontr-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
+
+databases:
+  - name: karbontr-db
+    databaseName: carbon_db
+    user: carbon_user
+    plan: free

@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KarbonTR — Kişisel Emisyon Analiz Stüdyosu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- PERSISTENT LEFT SIDEBAR -->
+    <aside class="sidebar no-print" id="sidebar">
+      <div class="brand-box">
+        <div class="brand-left">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">KarbonTR</div>
+            <div class="brand-tag" data-i18n="brandTag">Emisyon Stüdyosu</div>
+          </div>
+        </div>
+        <span class="mono" style="font-size:10px;color:var(--ink-3);border:1px solid var(--border);padding:2px 5px;border-radius:5px;" id="side-ver">v2024.1</span>
+      </div>
+
+      <div>
+        <div class="side-group-lbl" data-i18n="sideWorkspace">Çalışma Alanı</div>
+        <nav class="side-nav" aria-label="Workspace navigation">
+          <button class="side-item active" data-view="overview" onclick="switchView('overview')">
+            <span class="side-item-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+              <span data-i18n="navOverview">Genel Bakış</span>
+            </span>
+            <span class="kbd">1</span>
+          </button>
+
+          <button class="side-item" data-view="whatif" onclick="switchView('whatif')">
+            <span class="side-item-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              <span data-i18n="navWhatIf">What-If Simülatör</span>
+            </span>
+            <span class="kbd">2</span>
+          </button>
+
+          <button class="side-item" data-view="audit" onclick="switchView('audit')">
+            <span class="side-item-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+              <span data-i18n="navAudit">Hesaplama Dökümü</span>
+            </span>
+            <span class="kbd">3</span>
+          </button>
+
+          <button class="side-item" data-view="registry" onclick="switchView('registry')">
+            <span class="side-item-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+              <span data-i18n="navRegistry">Faktör Defteri</span>
+            </span>
+            <span class="kbd">4</span>
+          </button>
+
+          <button class="side-item" data-view="privacy" onclick="switchView('privacy')">
+            <span class="side-item-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span data-i18n="navPrivacy">Kıyaslama &amp; KVKK</span>
+            </span>
+            <span class="kbd">5</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="side-spacer"></div>
+
+      <!-- LIVE FOOTPRINT MONITOR -->
+      <div class="mini-monitor">
+        <div class="mini-top">
+          <span class="live-dot" data-i18n="liveLabel">CANLI MODEL</span>
+          <span class="mono" id="mini-rss-pct">±16%</span>
+        </div>
+        <div class="mini-val tnum"><span id="mini-total">0.00</span> <span style="font-size:12px;font-weight:500;color:var(--ink-3);">t CO₂e/yıl</span></div>
+        <div class="mini-bar" id="mini-bar"></div>
+        <div class="mini-meta">
+          <span id="mini-monthly" class="mono">0 kg/ay</span>
+          <span id="mini-vs-tr" class="mono">—</span>
+        </div>
+      </div>
+
+      <div class="side-footer">
+        <button class="icon-btn" style="flex:1;justify-content:center;" onclick="toggleTheme()" id="theme-btn" aria-label="Toggle theme">
+          <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span id="theme-lbl" data-i18n="themeDark">Koyu Mod</span>
+        </button>
+        <button class="icon-btn" onclick="toggleLang()" id="lang-btn" style="min-width:48px;justify-content:center;">EN</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT COLUMN -->
+    <div class="main-col">
+      <!-- TOP COMMAND BAR -->
+      <header class="topbar no-print">
+        <div class="top-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+          </button>
+          <div class="crumb">
+            <span class="crumb-root">KarbonTR</span>
+            <span class="crumb-sep">/</span>
+            <span class="crumb-cur" id="crumb-title" data-i18n="navOverview">Genel Bakış</span>
+          </div>
+        </div>
+
+        <div class="top-right">
+          <select id="opt_version" class="pill-select mono" onchange="scheduleCalc()" aria-label="Factor version">
+            <option value="v2024.1">v2024.1 · EVÇED 2022</option>
+            <option value="v2023.1">v2023.1 · EVÇED 2021</option>
+          </select>
+          <button class="icon-btn" onclick="exportCsv()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>CSV</span>
+          </button>
+          <button class="icon-btn" onclick="exportPdf()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+            <span>PDF</span>
+          </button>
+          <a class="icon-btn" href="/docs" target="_blank" rel="noopener" style="text-decoration:none;" title="OpenAPI / Swagger">
+            <span class="mono" style="font-size:11px;">API</span>
+          </a>
+          <button class="icon-btn" id="top-auth-btn" onclick="openAuthView()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span id="top-auth-lbl">Giriş / Kayıt</span>
+          </button>
+          <button class="btn-primary" onclick="saveSnapshot()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+            <span data-i18n="btnSaveShort">Kaydet</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- VIEW 1: OVERVIEW & LIVE STUDIO -->
+        <div id="view-overview" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- PERSONA SWITCHER BAR -->
+          <div class="persona-bar no-print">
+            <div class="persona-pills">
+              <button class="p-chip" data-persona="student" onclick="loadPersona('student')"><span class="p-avatar">İS</span><span data-i18n="pStudent">İstanbul Öğrenci</span></button>
+              <button class="p-chip active" data-persona="ankara" onclick="loadPersona('ankara')"><span class="p-avatar">AN</span><span data-i18n="pAnkara">Ankara Aile</span></button>
+              <button class="p-chip" data-persona="izmir" onclick="loadPersona('izmir')"><span class="p-avatar">İZ</span><span data-i18n="pIzmir">İzmir Sık Uçan</span></button>
+              <button class="p-chip" data-persona="eco" onclick="loadPersona('eco')"><span class="p-avatar">EK</span><span data-i18n="pEco">Düşük Karbon</span></button>
+              <button class="p-chip" data-persona="anatolia" onclick="loadPersona('anatolia')"><span class="p-avatar">AD</span><span data-i18n="pAnatolia">Anadolu (LPG+Kömür)</span></button>
+            </div>
+            <span class="kvkk-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span data-i18n="anonBadge">Anonim Mod · KVKK 6698</span>
+            </span>
+          </div>
+
+          <!-- 4-CARD TELEMETRY KPI ROW -->
+          <section class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span data-i18n="kpiAnnual">Yıllık Toplam Ayak İzi</span>
+                <span class="delta-pill delta-good" id="kpi-vs-tr">-23.6% TR</span>
+              </div>
+              <div class="kpi-main">
+                <div><span class="kpi-num tnum" id="kpi-total">0.00</span><span class="kpi-unit">t CO₂e</span></div>
+              </div>
+              <div class="kpi-foot">
+                <span id="kpi-paris">Paris 2050: 2.4×</span>
+                <span class="mono" id="kpi-kg-yr">0 kg/yıl</span>
+              </div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span data-i18n="kpiMonthly">Aylık Ortalama &amp; Mevsimsellik</span>
+                <span class="mono" style="font-size:11px;color:var(--ink-3);" id="kpi-daily">0 kg/gün</span>
+              </div>
+              <div class="kpi-main">
+                <div><span class="kpi-num tnum" id="kpi-mo">0.0</span><span class="kpi-unit">kg/ay</span></div>
+                <svg id="sparkline-svg" width="94" height="30" viewBox="0 0 94 30" aria-hidden="true"></svg>
+              </div>
+              <div class="kpi-foot">
+                <span data-i18n="kpiSeasonNote">Oca–Ara tahmini ısınma eğrisi</span>
+              </div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span data-i18n="kpiUnc">Belirsizlik Bandı (RSS)</span>
+                <span class="delta-pill delta-neutral" id="kpi-unc-pct">±16.3%</span>
+              </div>
+              <div class="kpi-main">
+                <div class="mono" style="font-size:21px;font-weight:700;letter-spacing:-0.02em;" id="kpi-rss">0.00 – 0.00 t</div>
+              </div>
+              <div class="kpi-foot">
+                <span data-i18n="kpiUncNote">Kareler toplamı (quadrature) yayılımı</span>
+              </div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span data-i18n="kpiPot">Azaltım Potansiyeli (İlk 3)</span>
+                <span class="delta-pill delta-good" id="kpi-pot-pct">-0%</span>
+              </div>
+              <div class="kpi-main">
+                <div><span class="kpi-num tnum" style="color:var(--accent);" id="kpi-pot-t">-0.00</span><span class="kpi-unit">t/yıl</span></div>
+                <button class="icon-btn" style="height:26px;font-size:11px;padding:0 8px;" onclick="switchView('whatif')" data-i18n="kpiSimBtn">Simülatör →</button>
+              </div>
+              <div class="kpi-foot">
+                <span id="kpi-top-action" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- MAIN STUDIO: INPUT WORKBENCH + DATA VISUALIZATION STACK -->
+          <div class="studio-grid">
+            <!-- LEFT: PRECISION INPUT WORKBENCH -->
+            <section class="card no-print">
+              <div class="workbench-tabs" role="tablist">
+                <button class="wb-tab active" onclick="setStep(0)" id="wt-0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                  <span data-i18n="catTransport">Ulaşım</span>
+                  <span class="tab-val" id="tv-transport">0.00t</span>
+                </button>
+                <button class="wb-tab" onclick="setStep(1)" id="wt-1">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  <span data-i18n="catElec">Elektrik</span>
+                  <span class="tab-val" id="tv-electricity">0.00t</span>
+                </button>
+                <button class="wb-tab" onclick="setStep(2)" id="wt-2">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                  <span data-i18n="catHeat">Isınma</span>
+                  <span class="tab-val" id="tv-heating">0.00t</span>
+                </button>
+                <button class="wb-tab" onclick="setStep(3)" id="wt-3">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                  <span data-i18n="catDiet">Beslenme</span>
+                  <span class="tab-val" id="tv-diet">0.00t</span>
+                </button>
+                <button class="wb-tab" onclick="setStep(4)" id="wt-4">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.78 1.78 0 0 0 0-1.78l-1.22-2.11"/><path d="m14 16-3 3 3 3"/></svg>
+                  <span data-i18n="catWaste">Atık</span>
+                  <span class="tab-val" id="tv-waste">0.00t</span>
+                </button>
+              </div>
+
+              <!-- STEP 0: TRANSPORT -->
+              <div id="step-0" class="wb-body">
+                <div class="wb-section-head">
+                  <div>
+                    <h2 class="wb-title" data-i18n="hTransport">Bireysel ve Toplu Ulaşım Parametreleri</h2>
+                    <p class="wb-sub" data-i18n="nTransport">Kaydırma çubukları ve rota kısayolları ile anlık modelleme.</p>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="slider-lbl" style="margin-bottom:8px;" data-i18n="carFuelLbl">Otomobil Yakıt Tipi</div>
+                  <div class="opt-grid-3" id="fuel-choices">
+                    <button type="button" class="opt-card active" data-val="petrol" onclick="setFuel('petrol')"><span class="opt-card-title" data-i18n="fuelPetrol">Benzin</span><span class="opt-card-sub mono">0.171 kg/km</span></button>
+                    <button type="button" class="opt-card" data-val="diesel" onclick="setFuel('diesel')"><span class="opt-card-title" data-i18n="fuelDiesel">Dizel</span><span class="opt-card-sub mono">0.168 kg/km</span></button>
+                    <button type="button" class="opt-card" data-val="lpg" onclick="setFuel('lpg')"><span class="opt-card-title">LPG / Otogaz</span><span class="opt-card-sub mono">0.197 kg/km</span></button>
+                    <button type="button" class="opt-card" data-val="hybrid" onclick="setFuel('hybrid')"><span class="opt-card-title" data-i18n="fuelHybrid">Hibrit</span><span class="opt-card-sub mono">0.120 kg/km</span></button>
+                    <button type="button" class="opt-card" data-val="ev" onclick="setFuel('ev')"><span class="opt-card-title" data-i18n="fuelEv">Elektrikli (BEV)</span><span class="opt-card-sub mono">TR Şebeke</span></button>
+                    <button type="button" class="opt-card" data-val="none" onclick="setFuel('none')"><span class="opt-card-title" data-i18n="fuelNone">Araç Yok</span><span class="opt-card-sub mono">0.000 kg/km</span></button>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="carKmLbl">Otomobil Mesafesi</span>
+                      <div class="val-input"><input type="number" id="car_km_per_month" min="0" max="6000" value="600" oninput="syncSlider('car_km_per_month')" /><span>km/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_car_km_per_month" min="0" max="2500" step="25" value="600" oninput="syncInput('car_km_per_month')" />
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="carOccLbl">Araç Doluluğu</span>
+                      <div class="val-input"><input type="number" id="car_occupancy" min="1" max="6" step="0.5" value="1.5" oninput="syncSlider('car_occupancy')" /><span data-i18n="unitPpl">kişi</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_car_occupancy" min="1" max="5" step="0.5" value="1.5" oninput="syncInput('car_occupancy')" />
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="metroLbl">Metro / Marmaray</span>
+                      <div class="val-input"><input type="number" id="metro_tram_km_per_month" min="0" max="3000" value="150" oninput="syncSlider('metro_tram_km_per_month')" /><span>km/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_metro_tram_km_per_month" min="0" max="1000" step="10" value="150" oninput="syncInput('metro_tram_km_per_month')" />
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="busLbl">Otobüs / Metrobüs</span>
+                      <div class="val-input"><input type="number" id="bus_km_per_month" min="0" max="3000" value="120" oninput="syncSlider('bus_km_per_month')" /><span>km/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_bus_km_per_month" min="0" max="1000" step="10" value="120" oninput="syncInput('bus_km_per_month')" />
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="dolmusLbl">Minibüs / Dolmuş</span>
+                      <div class="val-input"><input type="number" id="minibus_dolmus_km_per_month" min="0" max="2000" value="40" oninput="syncSlider('minibus_dolmus_km_per_month')" /><span>km/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_minibus_dolmus_km_per_month" min="0" max="600" step="10" value="40" oninput="syncInput('minibus_dolmus_km_per_month')" />
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="yhtLbl">Şehirlerarası Otobüs / YHT</span>
+                      <div class="val-input"><input type="number" id="intercity_coach_km_per_month" min="0" max="4000" value="50" oninput="syncSlider('intercity_coach_km_per_month')" /><span>km/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_intercity_coach_km_per_month" min="0" max="1200" step="20" value="50" oninput="syncInput('intercity_coach_km_per_month')" />
+                  </div>
+                </div>
+
+                <!-- OSRM ROUTE DISTANCE ESTIMATOR -->
+                <div class="slider-box">
+                  <div class="slider-top" style="margin-bottom:6px;">
+                    <div>
+                      <div class="slider-lbl" data-i18n="routeLbl">OSRM Rota Mesafesi Hesaplayıcı (Gidiş-Dönüş × 22 Gün)</div>
+                      <div class="slider-hint" id="route-status" data-i18n="routeHint">Türkiye içi bir işe/okula gidiş rotası seçin — OSRM API ile gerçek karayolu mesafesini hesaplayıp otomobil mesafesine ekler.</div>
+                    </div>
+                  </div>
+                  <div class="quick-row" style="margin-top:4px;">
+                    <button type="button" class="q-btn" onclick="estimateRoute(41.0082,29.0282,41.1086,29.0205,'Kadıköy ↔ Maslak')">Kadıköy ↔ Maslak</button>
+                    <button type="button" class="q-btn" onclick="estimateRoute(41.0422,29.0083,40.9886,28.7977,'Beşiktaş ↔ İAÜ Florya')">Beşiktaş ↔ İAÜ Florya</button>
+                    <button type="button" class="q-btn" onclick="estimateRoute(39.9208,32.8541,39.8914,32.7848,'Kızılay ↔ ODTÜ')">Kızılay ↔ ODTÜ</button>
+                    <button type="button" class="q-btn" onclick="estimateRoute(38.4192,27.1287,38.4622,27.2165,'Konak ↔ Bornova')">Konak ↔ Bornova</button>
+                  </div>
+                </div>
+
+                <!-- AVIATION WITH ROUTE QUICK-ADD -->
+                <div class="slider-box">
+                  <div class="slider-top">
+                    <div>
+                      <div class="slider-lbl" data-i18n="fltDomLbl">Yurt İçi &amp; Uluslararası Uçuşlar (Yıllık)</div>
+                      <div class="slider-hint" data-i18n="fltHint">DESNZ 2024 yüksek irtifa ışınım zorlaması (RF) dahil</div>
+                    </div>
+                  </div>
+                  <div class="grid-2" style="gap:10px;">
+                    <div>
+                      <div class="slider-top" style="margin-bottom:5px;">
+                        <span class="slider-hint" data-i18n="fltDomShort">Yurt İçi</span>
+                        <div class="val-input"><input type="number" id="flight_domestic_km_per_year" min="0" max="50000" value="1400" oninput="syncSlider('flight_domestic_km_per_year')" /><span>km</span></div>
+                      </div>
+                      <input type="range" class="pro-range" id="r_flight_domestic_km_per_year" min="0" max="10000" step="350" value="1400" oninput="syncInput('flight_domestic_km_per_year')" />
+                    </div>
+                    <div>
+                      <div class="slider-top" style="margin-bottom:5px;">
+                        <span class="slider-hint" data-i18n="fltShortShort">Avrupa / Kısa</span>
+                        <div class="val-input"><input type="number" id="flight_short_haul_km_per_year" min="0" max="80000" value="0" oninput="syncSlider('flight_short_haul_km_per_year')" /><span>km</span></div>
+                      </div>
+                      <input type="range" class="pro-range" id="r_flight_short_haul_km_per_year" min="0" max="20000" step="500" value="0" oninput="syncInput('flight_short_haul_km_per_year')" />
+                    </div>
+                  </div>
+                  <div style="margin-top:10px;">
+                    <div class="slider-top" style="margin-bottom:5px;">
+                      <span class="slider-hint" data-i18n="fltLongShort">Kıtalararası Uzun Mesafe</span>
+                      <div class="val-input"><input type="number" id="flight_long_haul_km_per_year" min="0" max="150000" value="0" oninput="syncSlider('flight_long_haul_km_per_year')" /><span>km</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_flight_long_haul_km_per_year" min="0" max="32000" step="1000" value="0" oninput="syncInput('flight_long_haul_km_per_year')" />
+                  </div>
+                  <div class="quick-row">
+                    <button type="button" class="q-btn" onclick="addFlight('dom', 700)">+ İST ↔ ANK (700 km)</button>
+                    <button type="button" class="q-btn" onclick="addFlight('short', 5000)">+ İST ↔ Londra (5.000 km)</button>
+                    <button type="button" class="q-btn" onclick="addFlight('long', 16000)">+ İST ↔ New York (16.000 km)</button>
+                    <button type="button" class="q-btn" onclick="resetFlights()" data-i18n="btnZeroFlt">Uçuşları Sıfırla</button>
+                  </div>
+                </div>
+                <input type="hidden" id="motorcycle_km_per_month" value="0" />
+                <input type="hidden" id="rail_yht_km_per_month" value="0" />
+                <input type="hidden" id="ferry_km_per_month" value="0" />
+              </div>
+
+              <!-- STEP 1: ELECTRICITY -->
+              <div id="step-1" class="wb-body hidden">
+                <div class="wb-section-head">
+                  <div>
+                    <h2 class="wb-title" data-i18n="hElec">Konut Elektriği (EVÇED Şebeke Modeli)</h2>
+                    <p class="wb-sub" data-i18n="nElec">Hane tüketimi kişi sayısına bölünür. TL fatura modunda +%10 tarife belirsizliği eklenir.</p>
+                  </div>
+                  <div class="seg">
+                    <button type="button" id="seg-elec-kwh" class="active" onclick="setElecMode('kwh')" data-i18n="segKwh">Sayaç (kWh)</button>
+                    <button type="button" id="seg-elec-bill" onclick="setElecMode('bill_try')" data-i18n="segBill">TL Fatura</button>
+                  </div>
+                </div>
+
+                <div class="slider-box" id="box-elec-kwh">
+                  <div class="slider-top">
+                    <div>
+                      <div class="slider-lbl" data-i18n="elecKwhLbl">Aylık Hane Elektrik Tüketimi</div>
+                      <div class="slider-hint" data-i18n="elecKwhHint">Türkiye mesken ortalaması ≈ 240 kWh/ay</div>
+                    </div>
+                    <div class="val-input"><input type="number" id="monthly_kwh" min="0" max="3000" value="260" oninput="syncSlider('monthly_kwh')" /><span>kWh/ay</span></div>
+                  </div>
+                  <input type="range" class="pro-range" id="r_monthly_kwh" min="0" max="1000" step="10" value="260" oninput="syncInput('monthly_kwh')" />
+                </div>
+
+                <div class="slider-box hidden" id="box-elec-bill">
+                  <div class="slider-top">
+                    <div>
+                      <div class="slider-lbl" data-i18n="elecBillLbl">Aylık Elektrik Faturası</div>
+                      <div class="slider-hint">EPDK ortalama tarife ≈ 2.59 TL/kWh</div>
+                    </div>
+                    <div class="val-input"><input type="number" id="monthly_bill_try" min="0" max="20000" value="675" oninput="syncSlider('monthly_bill_try')" /><span>TL/ay</span></div>
+                  </div>
+                  <input type="range" class="pro-range" id="r_monthly_bill_try" min="0" max="3000" step="25" value="675" oninput="syncInput('monthly_bill_try')" />
+                </div>
+
+                <div class="grid-2">
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="hhLbl">Hane Kişi Sayısı</span>
+                      <div class="val-input"><input type="number" id="elec_household_size" min="1" max="12" value="3" oninput="syncHouseholds(this.value)" /><span data-i18n="unitPpl">kişi</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_elec_household_size" min="1" max="8" step="1" value="3" oninput="syncHouseholds(this.value)" />
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="solarLbl">Çatı GES / YEK-G Payı</span>
+                      <div class="val-input"><input type="number" id="renewable_share_pct" min="0" max="100" value="0" oninput="syncSlider('renewable_share_pct')" /><span>%</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_renewable_share_pct" min="0" max="100" step="5" value="0" oninput="syncInput('renewable_share_pct')" />
+                  </div>
+                </div>
+
+                <div>
+                  <div class="slider-lbl" style="margin-bottom:8px;" data-i18n="gridModeLbl">Şebeke Emisyon Faktörü Hesaplama Sınırı (Ablasyon)</div>
+                  <div class="opt-grid-3" style="grid-template-columns:repeat(2,minmax(0,1fr));" id="grid-choices">
+                    <button type="button" class="opt-card active" data-grid="consumption_lv" onclick="setGridMode('consumption_lv')"><span class="opt-card-title">TR Alçak Gerilim (Varsayılan)</span><span class="opt-card-sub mono">0.474 kgCO₂e/kWh · EVÇED</span></button>
+                    <button type="button" class="opt-card" data-grid="consumption_mv" onclick="setGridMode('consumption_mv')"><span class="opt-card-title">TR Orta Gerilim</span><span class="opt-card-sub mono">0.453 kgCO₂e/kWh · EVÇED</span></button>
+                    <button type="button" class="opt-card" data-grid="production" onclick="setGridMode('production')"><span class="opt-card-title">TR Üretim Bazlı</span><span class="opt-card-sub mono">0.438 kgCO₂e/kWh · EVÇED</span></button>
+                    <button type="button" class="opt-card" data-grid="eu_reference" onclick="setGridMode('eu_reference')"><span class="opt-card-title">AB-27 Referans Senaryosu</span><span class="opt-card-sub mono">0.251 kgCO₂e/kWh · EEA</span></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- STEP 2: HEATING -->
+              <div id="step-2" class="wb-body hidden">
+                <div class="wb-section-head">
+                  <div>
+                    <h2 class="wb-title" data-i18n="hHeat">Konut Isınma ve Mutfak Yakıtları</h2>
+                    <p class="wb-sub" data-i18n="nHeat">12 aylık ortalama doğalgaz, LPG tüp, kömür ve odun tüketimi.</p>
+                  </div>
+                  <div class="seg">
+                    <button type="button" id="seg-ng-m3" class="active" onclick="setNgMode('m3')">Sayaç (m³)</button>
+                    <button type="button" id="seg-ng-bill" onclick="setNgMode('bill_try')" data-i18n="segBill">TL Fatura</button>
+                  </div>
+                </div>
+
+                <div class="slider-box" id="box-ng-m3">
+                  <div class="slider-top">
+                    <div>
+                      <div class="slider-lbl" data-i18n="ngM3Lbl">Doğalgaz (12 Aylık Ortalama)</div>
+                      <div class="slider-hint">BOTAŞ ısıl değer: 2.02 kgCO₂e/m³</div>
+                    </div>
+                    <div class="val-input"><input type="number" id="natural_gas_m3_per_month" min="0" max="1500" value="95" oninput="syncSlider('natural_gas_m3_per_month')" /><span>m³/ay</span></div>
+                  </div>
+                  <input type="range" class="pro-range" id="r_natural_gas_m3_per_month" min="0" max="400" step="5" value="95" oninput="syncInput('natural_gas_m3_per_month')" />
+                </div>
+
+                <div class="slider-box hidden" id="box-ng-bill">
+                  <div class="slider-top">
+                    <div>
+                      <div class="slider-lbl" data-i18n="ngBillLbl">Doğalgaz Faturası (Aylık Ort.)</div>
+                      <div class="slider-hint">≈ 8.20 TL/m³ üzerinden çevrilir</div>
+                    </div>
+                    <div class="val-input"><input type="number" id="natural_gas_bill_try_per_month" min="0" max="20000" value="780" oninput="syncSlider('natural_gas_bill_try_per_month')" /><span>TL/ay</span></div>
+                  </div>
+                  <input type="range" class="pro-range" id="r_natural_gas_bill_try_per_month" min="0" max="4000" step="25" value="780" oninput="syncInput('natural_gas_bill_try_per_month')" />
+                </div>
+
+                <div class="grid-2">
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <div>
+                        <div class="slider-lbl">LPG / Tüpgaz</div>
+                        <div class="slider-hint">1 mutfak tüpü = 12 kg</div>
+                      </div>
+                      <div class="val-input"><input type="number" id="lpg_kg_per_month" min="0" max="300" value="0" oninput="syncSlider('lpg_kg_per_month')" /><span>kg/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_lpg_kg_per_month" min="0" max="60" step="3" value="0" oninput="syncInput('lpg_kg_per_month')" />
+                    <div class="quick-row">
+                      <button type="button" class="q-btn" onclick="setVal('lpg_kg_per_month', 0)">0</button>
+                      <button type="button" class="q-btn" onclick="setVal('lpg_kg_per_month', 12)">1 tüp (12 kg)</button>
+                      <button type="button" class="q-btn" onclick="setVal('lpg_kg_per_month', 24)">2 tüp (24 kg)</button>
+                    </div>
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <div>
+                        <div class="slider-lbl" data-i18n="coalLbl">Konut Kömürü / Linyit</div>
+                        <div class="slider-hint">2.42 kgCO₂e/kg (IPCC)</div>
+                      </div>
+                      <div class="val-input"><input type="number" id="coal_kg_per_month" min="0" max="1500" value="0" oninput="syncSlider('coal_kg_per_month')" /><span>kg/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_coal_kg_per_month" min="0" max="500" step="10" value="0" oninput="syncInput('coal_kg_per_month')" />
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="woodLbl">Yakacak Odun / Pelet</span>
+                      <div class="val-input"><input type="number" id="wood_kg_per_month" min="0" max="1000" value="0" oninput="syncSlider('wood_kg_per_month')" /><span>kg/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_wood_kg_per_month" min="0" max="300" step="10" value="0" oninput="syncInput('wood_kg_per_month')" />
+                  </div>
+
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl">Fuel-Oil / Motorin</span>
+                      <div class="val-input"><input type="number" id="fuel_oil_liters_per_month" min="0" max="1000" value="0" oninput="syncSlider('fuel_oil_liters_per_month')" /><span>L/ay</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_fuel_oil_liters_per_month" min="0" max="200" step="5" value="0" oninput="syncInput('fuel_oil_liters_per_month')" />
+                  </div>
+                </div>
+                <input type="hidden" id="heat_household_size" value="3" />
+              </div>
+
+              <!-- STEP 3: DIET -->
+              <div id="step-3" class="wb-body hidden">
+                <div class="wb-section-head">
+                  <div>
+                    <h2 class="wb-title" data-i18n="hDiet">Beslenme Alışkanlıkları</h2>
+                    <p class="wb-sub" data-i18n="nDiet">Poore &amp; Nemecek (Science, 2018) LCA meta-analizi.</p>
+                  </div>
+                  <div class="seg">
+                    <button type="button" id="seg-diet-prof" class="active" onclick="setDietMode('profile')" data-i18n="segProf">Profil</button>
+                    <button type="button" id="seg-diet-srv" onclick="setDietMode('servings')" data-i18n="segSrv">Haftalık Porsiyon</button>
+                  </div>
+                </div>
+
+                <div id="box-diet-profile" class="opt-grid-3">
+                  <button type="button" class="opt-card" data-diet="heavy_meat" onclick="setDiet('heavy_meat')"><span class="opt-card-title" data-i18n="dHeavy">Yoğun Et</span><span class="opt-card-sub mono">2.63 t/yıl</span></button>
+                  <button type="button" class="opt-card active" data-diet="medium_meat" onclick="setDiet('medium_meat')"><span class="opt-card-title" data-i18n="dMed">Ortalama Karma</span><span class="opt-card-sub mono">2.05 t/yıl</span></button>
+                  <button type="button" class="opt-card" data-diet="low_meat" onclick="setDiet('low_meat')"><span class="opt-card-title" data-i18n="dLow">Az Etli Akdeniz</span><span class="opt-card-sub mono">1.68 t/yıl</span></button>
+                  <button type="button" class="opt-card" data-diet="pescatarian" onclick="setDiet('pescatarian')"><span class="opt-card-title" data-i18n="dPesc">Pesketaryen</span><span class="opt-card-sub mono">1.43 t/yıl</span></button>
+                  <button type="button" class="opt-card" data-diet="vegetarian" onclick="setDiet('vegetarian')"><span class="opt-card-title" data-i18n="dVeg">Vejetaryen</span><span class="opt-card-sub mono">1.35 t/yıl</span></button>
+                  <button type="button" class="opt-card" data-diet="vegan" onclick="setDiet('vegan')"><span class="opt-card-title" data-i18n="dVegan">Vegan / Bitkisel</span><span class="opt-card-sub mono">0.90 t/yıl</span></button>
+                </div>
+
+                <div id="box-diet-servings" class="grid-2 hidden">
+                  <div class="slider-box">
+                    <div class="slider-top"><span class="slider-lbl" data-i18n="srvBeef">Kırmızı Et (150g)</span><div class="val-input"><input type="number" id="beef_lamb_servings_per_week" min="0" max="21" value="3" oninput="syncSlider('beef_lamb_servings_per_week')" /><span>/hf</span></div></div>
+                    <input type="range" class="pro-range" id="r_beef_lamb_servings_per_week" min="0" max="14" step="1" value="3" oninput="syncInput('beef_lamb_servings_per_week')" />
+                  </div>
+                  <div class="slider-box">
+                    <div class="slider-top"><span class="slider-lbl" data-i18n="srvPoultry">Tavuk / Hindi</span><div class="val-input"><input type="number" id="poultry_servings_per_week" min="0" max="21" value="3" oninput="syncSlider('poultry_servings_per_week')" /><span>/hf</span></div></div>
+                    <input type="range" class="pro-range" id="r_poultry_servings_per_week" min="0" max="14" step="1" value="3" oninput="syncInput('poultry_servings_per_week')" />
+                  </div>
+                  <div class="slider-box">
+                    <div class="slider-top"><span class="slider-lbl" data-i18n="srvFish">Balık / Deniz Ürünü</span><div class="val-input"><input type="number" id="fish_servings_per_week" min="0" max="21" value="1" oninput="syncSlider('fish_servings_per_week')" /><span>/hf</span></div></div>
+                    <input type="range" class="pro-range" id="r_fish_servings_per_week" min="0" max="10" step="1" value="1" oninput="syncInput('fish_servings_per_week')" />
+                  </div>
+                  <div class="slider-box">
+                    <div class="slider-top"><span class="slider-lbl" data-i18n="srvDairy">Süt / Yoğurt / Peynir</span><div class="val-input"><input type="number" id="dairy_servings_per_week" min="0" max="35" value="10" oninput="syncSlider('dairy_servings_per_week')" /><span>/hf</span></div></div>
+                    <input type="range" class="pro-range" id="r_dairy_servings_per_week" min="0" max="28" step="1" value="10" oninput="syncInput('dairy_servings_per_week')" />
+                  </div>
+                  <div class="slider-box">
+                    <div class="slider-top"><span class="slider-lbl" data-i18n="srvEggs">Yumurta (2 adet)</span><div class="val-input"><input type="number" id="eggs_servings_per_week" min="0" max="21" value="4" oninput="syncSlider('eggs_servings_per_week')" /><span>/hf</span></div></div>
+                    <input type="range" class="pro-range" id="r_eggs_servings_per_week" min="0" max="14" step="1" value="4" oninput="syncInput('eggs_servings_per_week')" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- STEP 4: WASTE -->
+              <div id="step-4" class="wb-body hidden">
+                <div class="wb-section-head">
+                  <div>
+                    <h2 class="wb-title" data-i18n="hWaste">Evsel Atık ve Döngüsel Ayrıştırma</h2>
+                    <p class="wb-sub" data-i18n="nWaste">Düzenli depolama metan faktörü (0.52 kgCO₂e/kg) vs geri dönüşüm &amp; kompost.</p>
+                  </div>
+                </div>
+
+                <div class="slider-box">
+                  <div class="slider-top">
+                    <div>
+                      <div class="slider-lbl" data-i18n="wasteKgLbl">Haftalık Hane Atığı</div>
+                      <div class="slider-hint">1 büyük poşet ≈ 4.5 kg</div>
+                    </div>
+                    <div class="val-input"><input type="number" id="weekly_waste_kg_household" min="0" max="120" value="14" oninput="syncSlider('weekly_waste_kg_household')" /><span>kg/hf</span></div>
+                  </div>
+                  <input type="range" class="pro-range" id="r_weekly_waste_kg_household" min="0" max="50" step="1" value="14" oninput="syncInput('weekly_waste_kg_household')" />
+                </div>
+
+                <div class="grid-2">
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="recPctLbl">Geri Dönüşüm</span>
+                      <div class="val-input"><input type="number" id="recycling_rate_pct" min="0" max="100" value="15" oninput="clampWaste('rec')" /><span>%</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_recycling_rate_pct" min="0" max="100" step="5" value="15" oninput="clampWaste('rec', true)" />
+                  </div>
+                  <div class="slider-box">
+                    <div class="slider-top">
+                      <span class="slider-lbl" data-i18n="compPctLbl">Organik Kompost</span>
+                      <div class="val-input"><input type="number" id="compost_rate_pct" min="0" max="100" value="0" oninput="clampWaste('comp')" /><span>%</span></div>
+                    </div>
+                    <input type="range" class="pro-range" id="r_compost_rate_pct" min="0" max="100" step="5" value="0" oninput="clampWaste('comp', true)" />
+                  </div>
+                </div>
+                <input type="hidden" id="waste_household_size" value="3" />
+              </div>
+            </section>
+
+            <!-- RIGHT: INTERACTIVE VISUALIZATION STACK -->
+            <div class="viz-stack">
+              <!-- INTERACTIVE HOVER DONUT -->
+              <section class="card viz-card">
+                <div class="viz-head">
+                  <div>
+                    <div class="viz-title" data-i18n="vizBreakdown">Kategori Dağılımı</div>
+                    <div class="viz-sub" data-i18n="vizHoverHint">Detay için dilimlerin üzerine gelin</div>
+                  </div>
+                </div>
+                <div class="donut-wrap">
+                  <svg class="donut-svg" id="donut-svg" viewBox="0 0 180 180"></svg>
+                  <div class="cat-legend" id="cat-legend"></div>
+                </div>
+              </section>
+
+              <!-- BENCHMARKS + UNCERTAINTY WHISKER -->
+              <section class="card viz-card">
+                <div class="viz-head">
+                  <div>
+                    <div class="viz-title" data-i18n="vizBench">Referans Kıyaslaması &amp; RSS Aralığı</div>
+                    <div class="viz-sub" id="bench-src">TÜİK &amp; IPCC AR6</div>
+                  </div>
+                  <span class="mono" style="font-size:11px;color:var(--ink-3);">t CO₂e / yıl</span>
+                </div>
+                <div class="bench-list" id="bench-list"></div>
+              </section>
+
+              <!-- QUICK TOP-3 WHAT-IF PREVIEW -->
+              <section class="card viz-card no-print">
+                <div class="viz-head" style="margin-bottom:10px;">
+                  <div>
+                    <div class="viz-title" data-i18n="vizQuickRec">En Yüksek Etkili 3 Aksiyon</div>
+                    <div class="viz-sub" data-i18n="vizQuickSub">Anlık What-If önizlemesi</div>
+                  </div>
+                  <button class="icon-btn" style="height:26px;font-size:11px;" onclick="switchView('whatif')" data-i18n="btnAllRec">Tümü →</button>
+                </div>
+                <div id="quick-rec-list"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: DEDICATED WHAT-IF SIMULATOR LAB -->
+        <div id="view-whatif" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- WATERFALL BRIDGE CHART -->
+          <section class="card viz-card">
+            <div class="viz-head">
+              <div>
+                <div class="viz-title" style="font-size:15px;" data-i18n="wfTitle">Azaltım Şelalesi (What-If Waterfall Analizi)</div>
+                <div class="viz-sub" data-i18n="wfSub">Seçtiğiniz her aksiyonun yıllık ayak izinizi Paris 2050 hedefine (2.0 t) nasıl yaklaştırdığını görün.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="delta-pill delta-good" id="wf-delta-pill">0.00 t tasarruf</span>
+                <button class="icon-btn" onclick="clearWhatIf()" data-i18n="simReset">Sıfırla</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto;">
+              <svg id="waterfall-svg" width="100%" height="230" viewBox="0 0 820 230" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </section>
+
+          <div class="whatif-layout">
+            <div id="full-rec-list"></div>
+            <div class="card viz-card" style="position:sticky;top:74px;">
+              <div class="viz-title" style="font-size:14px;margin-bottom:12px;" data-i18n="simSummaryH">Senaryo Karşılaştırması</div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);">
+                  <span style="font-size:12px;color:var(--ink-2);" data-i18n="simBase">Mevcut Durum</span>
+                  <span class="mono" style="font-size:20px;font-weight:700;" id="lab-base">0.00 t</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;padding:14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-border);">
+                  <span style="font-size:12px;font-weight:600;color:var(--accent);" data-i18n="simAfter">Simülasyon Sonrası</span>
+                  <span class="mono" style="font-size:26px;font-weight:800;color:var(--accent);" id="lab-new">0.00 t</span>
+                </div>
+                <div id="lab-note" style="font-size:12px;color:var(--ink-2);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: AUDIT LEDGER -->
+        <section id="view-audit" class="card hidden">
+          <div class="table-toolbar">
+            <div>
+              <div class="wb-title" data-i18n="auditH">Şeffaf Hesaplama Dökümü</div>
+              <div class="wb-sub" data-i18n="auditHint">Tam formül, atıf ve belirsizlik profilini incelemek için herhangi bir satıra tıklayın.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="audit-cat-filter" class="pill-select" onchange="renderAuditTable()">
+                <option value="" data-i18n="allCat">Tüm Kategoriler</option>
+                <option value="transport" data-i18n="catTransport">Ulaşım</option>
+                <option value="electricity" data-i18n="catElec">Elektrik</option>
+                <option value="heating" data-i18n="catHeat">Isınma</option>
+                <option value="diet" data-i18n="catDiet">Beslenme</option>
+                <option value="waste" data-i18n="catWaste">Atık</option>
+              </select>
+              <span class="mono" style="font-size:11.5px;color:var(--ink-3);" id="audit-count">0 kalem</span>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="pro-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thItem">Kalem</th>
+                  <th data-i18n="thFormula">Formül</th>
+                  <th data-i18n="thAnnual">Yıllık (kg)</th>
+                  <th data-i18n="thRange">Düşük–Yüksek</th>
+                  <th data-i18n="thUnc">Belirsizlik</th>
+                  <th data-i18n="thSrc">Kaynak</th>
+                </tr>
+              </thead>
+              <tbody id="audit-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 4: FACTOR REGISTRY EXPLORER -->
+        <section id="view-registry" class="card hidden">
+          <div class="table-toolbar">
+            <div>
+              <div class="wb-title" data-i18n="regH">Türkiye Emisyon Faktörü Kayıt Defteri (40 Faktör · CC BY 4.0)</div>
+              <div class="wb-sub" data-i18n="regSub">JSON Schema doğrulamalı; detay çekmecesi için satıra tıklayın.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="fx-ver" class="pill-select mono" onchange="loadFactors()">
+                <option value="v2024.1">v2024.1 (EVÇED 2022)</option>
+                <option value="v2023.1">v2023.1 (EVÇED 2021)</option>
+              </select>
+              <select id="fx-cat" class="pill-select" onchange="renderFactors()">
+                <option value="" data-i18n="allCat">Tüm Kategoriler</option>
+                <option value="transport" data-i18n="catTransport">Ulaşım</option>
+                <option value="electricity" data-i18n="catElec">Elektrik</option>
+                <option value="heating" data-i18n="catHeat">Isınma</option>
+                <option value="diet" data-i18n="catDiet">Beslenme</option>
+                <option value="waste" data-i18n="catWaste">Atık</option>
+              </select>
+              <input type="search" id="fx-q" class="search-box" placeholder="Faktör veya kaynak ara..." oninput="renderFactors()" />
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="pro-table">
+              <thead>
+                <tr>
+                  <th data-i18n="thItem">Faktör / ID</th>
+                  <th data-i18n="thVal">Değer</th>
+                  <th data-i18n="thUnc">Belirsizlik</th>
+                  <th data-i18n="thYr">Yıl</th>
+                  <th data-i18n="thSrc">Kaynak</th>
+                </tr>
+              </thead>
+              <tbody id="fx-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 5: BENCHMARK MATRIX & KVKK -->
+        <div id="view-privacy" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <section class="card">
+            <div class="table-toolbar">
+              <div>
+                <div class="wb-title" data-i18n="bmTitle">5 Türkiye Personası × 3 Hesaplayıcı Tutarlılık Matrisi (Katkı C5)</div>
+                <div class="wb-sub" data-i18n="bmSub">Carbon Footprint Ltd. (MAD: 0.315 t), CoolClimate/EPA (MAD: 1.095 t) ve WWF-UK MRIO (MAD: 1.405 t). Yüklemek için satıra tıklayın.</div>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="pro-table">
+                <thead>
+                  <tr>
+                    <th>Persona</th>
+                    <th>Bizim Model (t)</th>
+                    <th>RSS Aralığı</th>
+                    <th>CarbonFootprint Ltd</th>
+                    <th>WWF-UK (MRIO)</th>
+                    <th>CoolClimate / EPA</th>
+                  </tr>
+                </thead>
+                <tbody id="bench-matrix-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card viz-card">
+            <div class="wb-section-head" style="margin-bottom:14px;">
+              <div>
+                <div class="wb-title" data-i18n="kvkkH">6698 Sayılı KVKK Gizlilik Merkezi &amp; Veritabanı Hesap Geçmişi</div>
+                <div class="wb-sub" data-i18n="kvkkSub">Varsayılan Anonim Modda sunucuya sıfır veri yazılır. İsteğe bağlı hesap açarak geçmişinizi PostgreSQL/SQLite veritabanında takip edebilir, Madde 11 kapsamında JSON indirebilir veya kalıcı olarak silebilirsiniz.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;" id="kvkk-action-btns">
+                <button class="btn-primary btn-emerald" onclick="exportKvkkData()" data-i18n="kvkkExport">KVKK JSON İndir</button>
+                <button class="icon-btn" style="color:var(--rose);" onclick="deleteKvkkData()" data-i18n="kvkkDelete">Verileri / Hesabı Kalıcı Sil</button>
+              </div>
+            </div>
+
+            <!-- REAL FASTAPI AUTH PANEL (shown when anonymous) -->
+            <div id="auth-panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px;padding:16px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);">
+              <div>
+                <div style="display:flex;gap:6px;margin-bottom:10px;">
+                  <button type="button" class="icon-btn" id="auth-tab-login" onclick="setAuthMode('login')" style="background:var(--bg-active);color:var(--fg-active);">Giriş Yap</button>
+                  <button type="button" class="icon-btn" id="auth-tab-reg" onclick="setAuthMode('register')">Hesap Oluştur</button>
+                  <button type="button" class="icon-btn" style="border-color:var(--accent-border);color:var(--accent);" onclick="demoLogin()">Jüri Demo Girişi →</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <input type="text" id="auth-name" class="search-box hidden" placeholder="Ad Soyad" />
+                  <input type="email" id="auth-email" class="search-box" placeholder="E-posta (örn. demo@aydin.edu.tr)" />
+                  <input type="password" id="auth-pass" class="search-box" placeholder="Parola (en az 8 karakter)" />
+                  <label id="auth-kvkk-wrap" class="hidden" style="display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:var(--ink-2);">
+                    <input type="checkbox" id="auth-kvkk" style="margin-top:2px;" />
+                    <span>6698 sayılı KVKK kapsamında verilerimin yalnızca hesaplama geçmişimi saklamak için işlenmesine açık rıza veriyorum.</span>
+                  </label>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <button type="button" class="btn-primary btn-emerald" onclick="submitAuth()" id="auth-submit-btn">Giriş Yap</button>
+                    <span id="auth-err" style="font-size:11.5px;color:var(--rose);"></span>
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:12px;color:var(--ink-2);display:flex;flex-direction:column;justify-content:center;gap:6px;">
+                <strong>Gerçek Veritabanı &amp; JWT Modu</strong>
+                <span>• Anonim modda hiçbir kişisel veriniz sunucuya kaydedilmez.</span>
+                <span>• <strong>Jüri Demo Girişi</strong> (<code>demo@aydin.edu.tr</code>) ile 4 aylık örnek azaltım trendini ve gerçek SQLite/PostgreSQL kayıtlarını anında inceleyebilirsiniz.</span>
+                <span>• Kayıtlı hesaplarda <strong>KVKK JSON İndir</strong> ve <strong>Kalıcı Hesap Silme (CASCADE)</strong> doğrudan veritabanı üzerinde çalışır.</span>
+              </div>
+            </div>
+
+            <!-- SIGNED-IN USER BAR -->
+            <div id="user-bar" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-border);margin-bottom:14px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:13px;font-weight:700;" id="user-bar-name">—</span>
+                  <span class="tag tag-emerald" id="user-verified-badge">Doğrulanmış</span>
+                </div>
+                <div class="mono" style="font-size:11px;color:var(--ink-2);margin-top:2px;" id="user-bar-email">—</div>
+              </div>
+              <button type="button" class="icon-btn" onclick="logoutUser()">Çıkış Yap (Anonim Moda Dön)</button>
+            </div>
+
+            <!-- EMAIL VERIFICATION BAR (shown if newly registered & unverified) -->
+            <div id="verify-bar" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);margin-bottom:14px;">
+              <div style="font-size:12px;">
+                <strong>E-posta Doğrulama:</strong>
+                <span id="verify-hint" style="color:var(--ink-2);">E-postanıza gelen 6 haneli kodu girin.</span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" id="verify-code-input" class="search-box mono" style="min-width:120px;width:120px;" placeholder="6 haneli kod" maxlength="6" />
+                <button type="button" class="btn-primary btn-emerald" onclick="submitEmailVerify()">Doğrula</button>
+              </div>
+            </div>
+
+            <!-- HISTORY TREND CHART (SVG) -->
+            <div id="history-trend-wrap" class="hidden" style="margin-bottom:14px;padding:14px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);">
+              <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--ink-2);">Zaman İçinde Karbon Ayak İzi Trendi (Veritabanı Kayıtları · t CO₂e/yıl)</div>
+              <svg id="history-trend-svg" width="100%" height="130" viewBox="0 0 720 130" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+
+            <div id="history-list"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER PROVENANCE INSPECTOR DRAWER -->
+  <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-3);" data-i18n="drawerTag">Faktör &amp; Kaynak İnceleyici</div>
+        <div style="font-size:15px;font-weight:700;margin-top:2px;" id="drawer-title">—</div>
+      </div>
+      <button class="icon-btn" onclick="closeDrawer()" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

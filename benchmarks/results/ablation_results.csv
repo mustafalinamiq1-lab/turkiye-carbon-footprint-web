@@ -1,0 +1,6 @@
+persona_id,v2024_lv_central_t,v2023_lv_central_t,version_delta_kg,v2024_production_grid_t,v2024_eu_ref_grid_t,uncertainty_low_rss_t,uncertainty_high_rss_t,uncertainty_half_width_pct
+P1_istanbul_student,3.535,3.548,12.62,3.505,3.348,3.024,4.218,16.9
+P2_ankara_commuter,4.89,4.914,24.48,4.853,4.658,4.253,5.842,16.3
+P3_izmir_frequent_flyer,12.216,12.256,40.32,12.134,11.707,11.06,13.982,12.0
+P4_eco_urban_resident,2.444,2.451,6.91,2.436,2.396,2.103,2.921,16.7
+P5_anatolian_family_coal,5.792,5.812,19.53,5.761,5.598,5.099,6.809,14.8
