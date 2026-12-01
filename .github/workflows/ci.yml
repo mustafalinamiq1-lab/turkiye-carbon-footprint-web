@@ -53,12 +53,18 @@ jobs:
           sleep 15
           curl -f http://localhost:8000/api/v1/health
       - name: OWASP ZAP Baseline Security Scan
-        uses: zaproxy/action-baseline@v0.12.0
-        continue-on-error: false
+        run: |
+          docker run --rm --network host \
+            -v "${{ github.workspace }}:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8080 -I -r zap_report.html
+      - name: Upload OWASP ZAP Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          target: "http://localhost:8080"
-          cmd_options: "-I"
-          allow_issue_writing: false
+          name: owasp-zap-baseline-report
+          path: zap_report.html
+          if-no-files-found: ignore
       - name: Tear down stack
         if: always()
         run: docker compose down -v
