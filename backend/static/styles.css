@@ -1758,6 +1758,96 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   line-height: 1.4;
 }
 
+/* 81-PROVINCE MAP CONTROLS & TÜRKİYE NATIONAL DAILY/MONTHLY/ANNUAL STUDIO */
+.map-controls-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.map-search-inp,
+.map-select {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.map-search-inp:focus,
+.map-select:focus {
+  border-color: var(--accent);
+  background: var(--bg-surface-solid);
+}
+.map-region-pills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+.reg-pill {
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink-3);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+.reg-pill:hover { border-color: var(--accent-border); color: var(--ink); }
+.reg-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.nat-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.nat-kpi {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.nat-kpi-lbl {
+  font-size: 11px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.nat-kpi strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.nat-kpi small {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+.nat-chart-wrap {
+  position: relative;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  padding: 10px 10px 4px;
+}
+@media (max-width: 900px) {
+  .map-controls-bar { grid-template-columns: 1fr; }
+  .nat-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .hidden { display: none !important; }
 
 /* RESPONSIVE */

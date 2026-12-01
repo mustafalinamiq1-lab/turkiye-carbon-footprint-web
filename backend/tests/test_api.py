@@ -436,22 +436,63 @@ def test_karbonai_copilot_capabilities() -> None:
     assert r_guard.status_code == 200
     assert r_guard.json()["engine"] == "karbonai-scope-guard"
 
+    # 7. Single-province bare query across ANY of 81 provinces ("Mardin", "Urfa") + Türkiye National Data
+    r_mardin = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Mardin", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_mardin.status_code == 200
+    assert r_mardin.json()["engine"] == "karbonai-81il-dossier"
+    assert "Mardin" in r_mardin.json()["reply"]
+    assert "47" in r_mardin.json()["reply"]
+
+    r_urfa = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Urfa", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_urfa.status_code == 200
+    assert r_urfa.json()["engine"] == "karbonai-81il-dossier"
+    assert "Şanlıurfa" in r_urfa.json()["reply"]
+
+    r_nat_ai = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Türkiye'nin günlük, aylık ve yıllık emisyon verileri nedir?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_nat_ai.status_code == 200
+    assert r_nat_ai.json()["engine"] == "karbonai-national-analyst"
+    assert any(a["type"] == "open_national" for a in r_nat_ai.json()["actions"])
+
     # Clean up test user
     _request("DELETE", "/api/v1/privacy/account", headers=headers)
 
 
-def test_live_climate_telemetry_endpoint() -> None:
-    r_live = _request("GET", "/api/v1/live/climate?city=istanbul")
+def test_live_climate_and_turkiye_national_endpoints() -> None:
+    r_live = _request("GET", "/api/v1/live/climate?city=mardin")
     assert r_live.status_code == 200
     body = r_live.json()
-    assert body["city_key"] == "istanbul"
-    assert body["city_name"] == "İstanbul"
+    assert body["city_key"] == "mardin"
+    assert body["city_name"] == "Mardin"
     assert "weather" in body and "air_quality" in body and "global_co2" in body
     assert body["global_co2"]["ppm"] > 380.0
     assert len(body["live_advice_tr"]) > 10
 
+    r_nat = _request("GET", "/api/v1/live/turkiye-national")
+    assert r_nat.status_code == 200
+    nb = r_nat.json()
+    assert nb["provinces_count"] == 81
+    assert len(nb["daily"]) >= 7
+    assert len(nb["monthly"]) == 12
+    assert len(nb["annual"]) >= 5
+    assert nb["summary"]["annual_ghg_mt"] > 400.0
 
-def test_multi_scenarios_and_16_cities_geo_endpoints() -> None:
+
+def test_multi_scenarios_and_81_provinces_geo_endpoints() -> None:
     r_sc = _request("POST", "/api/v1/calculate/scenarios", json=SAMPLE_PAYLOAD)
     assert r_sc.status_code == 200
     scens = {s["id"]: s for s in r_sc.json()["scenarios"]}
@@ -462,4 +503,4 @@ def test_multi_scenarios_and_16_cities_geo_endpoints() -> None:
 
     r_geo = _request("GET", "/api/v1/geo/cities")
     assert r_geo.status_code == 200
-    assert r_geo.json()["count"] == 16
+    assert r_geo.json()["count"] == 81

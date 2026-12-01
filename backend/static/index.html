@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261201j" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261201l" />
 </head>
 <body>
   <div class="app-shell">
@@ -320,14 +320,14 @@
             </div>
           </section>
 
-          <!-- INTERACTIVE INTELLIGENCE ROW: TÜRKİYE REGIONAL MAP + 2050 TRAJECTORY STUDIO -->
+          <!-- INTERACTIVE INTELLIGENCE ROW: ALL 81 PROVINCES TÜRKİYE MAP + 2050 TRAJECTORY STUDIO -->
           <section class="intel-grid no-print">
-            <!-- LEFT: INTERACTIVE 16-CITY 3-MODE TÜRKİYE GEOGRAPHIC STUDIO -->
+            <!-- LEFT: INTERACTIVE 81-PROVINCE 3-MODE TÜRKİYE GEOGRAPHIC STUDIO -->
             <div class="card viz-card">
               <div class="viz-head" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
                 <div>
-                  <div class="viz-title" data-i18n="mapTitle">İnteraktif 16 Şehirli Türkiye İklim, Rota &amp; GES Haritası</div>
-                  <div class="wb-sub" id="tr-city-note">7 bölgeden 16 şehir — tıklayıp iklim profili yükleyin, A→B rota karbonu hesaplayın veya GES potansiyelini inceleyin.</div>
+                  <div class="viz-title" data-i18n="mapTitle">İnteraktif 81 İl Türkiye İklim, Rota &amp; GES Haritası</div>
+                  <div class="wb-sub" id="tr-city-note">81 ilin tamamı (01 Adana – 81 Düzce) · Tıklayın veya arayın: canlı hava/AQI, iklim profili, A→B rota veya GES hesabı.</div>
                 </div>
                 <div class="seg" role="tablist" aria-label="Harita çalışma modu">
                   <button type="button" id="seg-map-climate" class="active" onclick="setMapMode('climate')">İklim (HDD)</button>
@@ -335,12 +335,29 @@
                   <button type="button" id="seg-map-solar" onclick="setMapMode('solar')">Güneş (GES)</button>
                 </div>
               </div>
+              <!-- 81-PROVINCE SEARCH, SELECTOR & 7-REGION FILTER BAR -->
+              <div class="map-controls-bar">
+                <input type="text" id="tr-city-search" class="map-search-inp" placeholder="81 ilde ara (örn. Mardin, Rize, 34, Urfa)..." oninput="filterProvinceSearch(this.value)" />
+                <select id="tr-city-select" class="map-select" onchange="handleProvinceDropdown(this.value)" aria-label="81 İl Seçici">
+                  <option value="ankara">06 · Ankara (İç Anadolu)</option>
+                </select>
+              </div>
+              <div class="map-region-pills" id="map-region-pills">
+                <button type="button" class="reg-pill active" data-region="all" onclick="setMapRegion('all')">Tümü (81)</button>
+                <button type="button" class="reg-pill" data-region="Marmara" onclick="setMapRegion('Marmara')">Marmara</button>
+                <button type="button" class="reg-pill" data-region="Ege" onclick="setMapRegion('Ege')">Ege</button>
+                <button type="button" class="reg-pill" data-region="Akdeniz" onclick="setMapRegion('Akdeniz')">Akdeniz</button>
+                <button type="button" class="reg-pill" data-region="İç Anadolu" onclick="setMapRegion('İç Anadolu')">İç Anadolu</button>
+                <button type="button" class="reg-pill" data-region="Karadeniz" onclick="setMapRegion('Karadeniz')">Karadeniz</button>
+                <button type="button" class="reg-pill" data-region="Doğu Anadolu" onclick="setMapRegion('Doğu Anadolu')">Doğu</button>
+                <button type="button" class="reg-pill" data-region="Güneydoğu Anadolu" onclick="setMapRegion('Güneydoğu Anadolu')">Güneydoğu</button>
+              </div>
               <div class="tr-map-wrap">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:11px;">
-                  <span class="mono" style="color:var(--ink-3);" id="map-mode-hint">Mod: Şehir seçin (16 il · 7 bölge)</span>
-                  <span class="tag tag-emerald mono" id="tr-city-badge">Ankara · 3.200 HDD</span>
+                  <span class="mono" style="color:var(--ink-3);" id="map-mode-hint">Mod: 81 ilin tamamı aktif (HDD &amp; Canlı Telemetri)</span>
+                  <span class="tag tag-emerald mono" id="tr-city-badge">06 · Ankara · 3.200 HDD</span>
                 </div>
-                <svg id="tr-map-svg" viewBox="0 0 640 250" width="100%" height="208" role="img" aria-label="Türkiye 16-City Interactive Map">
+                <svg id="tr-map-svg" viewBox="0 0 640 250" width="100%" height="218" role="img" aria-label="Türkiye 81-Province Interactive Map">
                   <defs>
                     <linearGradient id="trLandGrad" x1="0" y1="0" x2="1" y2="1">
                       <stop offset="0%" stop-color="rgba(16,185,129,0.22)"/>
@@ -399,6 +416,33 @@
                 <svg id="traj-svg" viewBox="0 0 560 196" width="100%" height="196"></svg>
                 <div class="chart-tooltip" id="traj-tooltip"></div>
               </div>
+            </div>
+          </section>
+
+          <!-- TÜRKİYE NATIONAL LIVE DATA CENTER (GÜNLÜK · AYLIK · YILLIK) -->
+          <section class="card viz-card no-print" id="national-data-card">
+            <div class="viz-head" style="margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div class="viz-title" style="font-size:15px;">Türkiye Ulusal İklim &amp; Sera Gazı Veri Merkezi</div>
+                  <span class="tag tag-emerald mono" id="nat-source-pill">CANLI · WORLD BANK + OPEN-METEO</span>
+                </div>
+                <div class="wb-sub" id="nat-sub">Türkiye'nin günlük canlı emisyon/AQI nabzı, son 12 aylık gerçek mevsimsel yükü ve World Bank 10 yıllık ulusal sera gazı envanteri (0 TL · açık veri).</div>
+              </div>
+              <div class="seg" role="tablist" aria-label="Türkiye ulusal veri zaman aralığı">
+                <button type="button" id="seg-nat-daily" class="active" onclick="setNationalPeriod('daily')">Günlük (7 Gün)</button>
+                <button type="button" id="seg-nat-monthly" onclick="setNationalPeriod('monthly')">Aylık (12 Ay)</button>
+                <button type="button" id="seg-nat-annual" onclick="setNationalPeriod('annual')">Yıllık (10 Yıl)</button>
+              </div>
+            </div>
+
+            <div class="nat-kpi-row" id="nat-kpi-row">
+              <div class="nat-kpi"><span class="nat-kpi-lbl">Canlı Ulusal Veri</span><strong class="mono">Yükleniyor...</strong></div>
+            </div>
+
+            <div class="nat-chart-wrap" id="nat-chart-wrap">
+              <svg id="national-svg" width="100%" height="198" viewBox="0 0 860 198" preserveAspectRatio="xMidYMid meet"></svg>
+              <div class="chart-tooltip" id="national-tooltip"></div>
             </div>
           </section>
 
@@ -1508,12 +1552,12 @@
     <div class="ai-msgs hidden" id="ai-msgs" aria-live="polite"></div>
 
     <div class="ai-chips hidden" id="ai-chips">
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('Bugün Ankara\'da hava kalitesi nasıl?')">Canlı hava kalitesi</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Mardin')">Mardin canlı dosya</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Türkiye\'nin günlük, aylık ve yıllık emisyon verileri nedir?')">Türkiye Günlük/Aylık/Yıllık</button>
       <button type="button" class="ai-chip" onclick="sendAiPrompt('Atmosferdeki CO₂ şu an kaç ppm?')">NOAA canlı CO₂ ppm</button>
+      <button type="button" class="ai-chip" onclick="sendAiPrompt('Rize ile Antalya farkı nedir?')">81 İl kıyasla</button>
       <button type="button" class="ai-chip" onclick="sendAiPrompt('SKDM / Karbon vergisi nedir?')">SKDM / İklim bilgisi</button>
       <button type="button" class="ai-chip" onclick="sendAiPrompt('Profilimi analiz et')">Profilimi analiz et</button>
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('Elektrikli araca geçsem ve et yemeyi azaltsam ne kadar düşer?')">EV + Az Et simüle et</button>
-      <button type="button" class="ai-chip" onclick="sendAiPrompt('İstanbul ile Erzurum farkı nedir?')">Şehir kıyasla</button>
     </div>
 
     <div class="ai-input-bar hidden" id="ai-input-bar">
@@ -1528,6 +1572,6 @@
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261201k"></script>
+  <script src="/static/app.js?v=20261201l"></script>
 </body>
 </html>

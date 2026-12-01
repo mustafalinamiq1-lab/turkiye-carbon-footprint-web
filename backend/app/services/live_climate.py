@@ -301,6 +301,36 @@ CLIMATE_ENCYCLOPEDIA: list[dict[str, Any]] = [
         "text_tr": "Küresel sera gazı emisyonlarının yaklaşık **%8–10'u** üretilip tüketilmeden çöpe giden gıdalardan kaynaklanır (UNEP). Çöplükte oksijensiz çürüyen organik atık metan gazı salar (`0,52 kgCO₂e/kg`); kompost ve atık azaltımı bu metan salımını doğrudan engeller.",
         "source": "UNEP Food Waste Index",
     },
+    {
+        "keys": "ruzgar hidroelektrik yenilenebilir enerji turkiye kurulu guc",
+        "title_tr": "Türkiye'de Yenilenebilir Enerji (Güneş, Rüzgâr, Hidroelektrik)",
+        "text_tr": "Türkiye'nin elektrik kurulu gücünün yarısından fazlası yenilenebilir kaynaklardan (hidroelektrik, rüzgâr, güneş ve jeotermal) oluşur; ancak elektrik üretiminde kömür ve doğalgaz hâlâ önemli paya sahip olduğu için EVÇED şebeke faktörü **0,474 kgCO₂e/kWh** düzeyindedir. Çatı GES ve rüzgâr yatırımları bu faktörü her yıl aşağı çekmektedir *(Kaynak: TEİAŞ & ETKB)*.",
+        "source": "TEİAŞ / ETKB",
+    },
+    {
+        "keys": "su ayak izi kuraklik su krizi tarim sulama",
+        "title_tr": "Su Ayak İzi ve Türkiye Kuraklık Riski",
+        "text_tr": "Akdeniz iklim kuşağındaki Türkiye, küresel ısınmadan en hızlı etkilenen ülkeler arasındadır. Kişi başı yıllık kullanılabilir su miktarı ~1.300 m³ ile *su stresi* sınırındadır. 1 kg dana eti üretimi ~15.400 litre su tüketirken baklagiller bunun 4'te 1'inden az su gerektirir *(Kaynak: Water Footprint Network & IPCC AR6)*.",
+        "source": "IPCC AR6 / WFN",
+    },
+    {
+        "keys": "plastik geri donusum dongusel ekonomi sifir atik",
+        "title_tr": "Plastik Kirliliği, Sıfır Atık ve Döngüsel Ekonomi",
+        "text_tr": "Plastik üretimi petrol türevi hammaddelere dayanır ve her 1 kg yeni plastik üretiminde ortalama **~2,5–3,5 kg CO₂e** salınır. Geri dönüşüm, yeniden kullanım ve kaynağında ayrıştırma (Sıfır Atık) hem düzenli depolama metanını hem de yeni hammadde üretim enerjisini ciddi oranda düşürür *(Kaynak: OECD Plastics Outlook)*.",
+        "source": "OECD / Sıfır Atık",
+    },
+    {
+        "keys": "yesil hidrojen green hydrogen elektroliz sanayi",
+        "title_tr": "Yeşil Hidrojen ve Ağır Sanayi Karbonsuzlaşması",
+        "text_tr": "Yeşil hidrojen, güneş/rüzgâr elektriğiyle suyun elektroliz edilmesiyle sıfır karbonlu olarak üretilir. Özellikle demir-çelik, çimento ve uzun yol deniz/hava taşımacılığı gibi doğrudan elektriklendirilmesi zor sektörlerde Türkiye'nin 2053 Net Sıfır stratejisinin kilit yakıtıdır *(Kaynak: ETKB Hidrojen Stratejisi)*.",
+        "source": "ETKB / IEA",
+    },
+    {
+        "keys": "karbon ayak izi nedir nasil hesaplanir ipcc formulu",
+        "title_tr": "Karbon Ayak İzi Nedir ve Nasıl Hesaplanır?",
+        "text_tr": "Karbon ayak izi; bir bireyin ulaşım, elektrik, ısınma, beslenme ve atık kaynaklı tüm sera gazı salımlarının **CO₂ eşdeğeri (t CO₂e/yıl)** cinsinden toplamıdır. IPCC Tier-1/2 formülü **`Emisyon = Faaliyet Verisi × Emisyon Faktörü`** şeklindedir. KarbonTR bu hesabı 40 şeffaf Türkiye faktörü ve RSS belirsizlik analiziyle canlı yapar.",
+        "source": "IPCC 2006 / 2019 Guidelines",
+    },
 ]
 
 _CLIMATE_DOMAIN_WORDS = (
@@ -383,3 +413,335 @@ def lookup_encyclopedia_or_wiki(query: str, language: str = "tr") -> dict[str, A
     except Exception as exc:
         logger.warning("Wikipedia RAG fallback for %r: %s", query, exc)
     return None
+
+
+# Verified World Bank / EDGAR AR5 Türkiye annual baseline fallback (2015–2024)
+_FALLBACK_TR_ANNUAL: list[dict[str, Any]] = [
+    {"year": 2015, "ghg_mt": 465.35, "co2_mt": 367.84, "co2_pc_t": 4.70},
+    {"year": 2016, "ghg_mt": 492.37, "co2_mt": 391.26, "co2_pc_t": 4.94},
+    {"year": 2017, "ghg_mt": 535.88, "co2_mt": 433.22, "co2_pc_t": 5.39},
+    {"year": 2018, "ghg_mt": 538.89, "co2_mt": 429.34, "co2_pc_t": 5.27},
+    {"year": 2019, "ghg_mt": 528.91, "co2_mt": 414.48, "co2_pc_t": 5.02},
+    {"year": 2020, "ghg_mt": 543.43, "co2_mt": 423.09, "co2_pc_t": 5.07},
+    {"year": 2021, "ghg_mt": 581.98, "co2_mt": 460.71, "co2_pc_t": 5.48},
+    {"year": 2022, "ghg_mt": 564.26, "co2_mt": 444.41, "co2_pc_t": 5.23},
+    {"year": 2023, "ghg_mt": 564.06, "co2_mt": 446.44, "co2_pc_t": 5.23},
+    {"year": 2024, "ghg_mt": 579.51, "co2_mt": 460.03, "co2_pc_t": 5.38},
+]
+
+_TR_MONTH_LABELS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
+# Türkiye seasonal GHG weights (Jan..Dec, normalized to 12.0; winter heating + summer cooling)
+_TR_MONTH_WEIGHTS = [1.22, 1.15, 1.05, 0.92, 0.85, 0.88, 0.98, 1.00, 0.89, 0.94, 1.02, 1.10]
+
+
+def get_turkiye_national_data() -> dict[str, Any]:
+    """Fetch live Daily (7d), Monthly (12m), and Annual (10y) Türkiye climate & emissions telemetry.
+
+    100% free open-access sources:
+    - Annual: World Bank Open Data API (EN.GHG.ALL.MT.CE.AR5, EN.GHG.CO2.MT.CE.AR5, EN.GHG.CO2.PC.CE.AR5)
+    - Monthly: Open-Meteo Historical Archive (365d temperature/solar/HDD) + seasonal Türkiye GHG allocation
+    - Daily: Open-Meteo Air Quality (past 7d hourly EAQI/PM2.5) + Open-Meteo/MET Norway daily climate pulse
+    """
+    cache_key = "live:turkiye:national:v1"
+    cached = cache_get_json(cache_key)
+    if cached:
+        return cached
+
+    from datetime import timedelta
+
+    now_utc = datetime.now(timezone.utc)
+    annual_series = list(_FALLBACK_TR_ANNUAL)
+    annual_is_live = False
+    monthly_is_live = False
+    daily_is_live = False
+
+    # 1. ANNUAL: World Bank Open Data API (Free, Zero API Key)
+    try:
+        import httpx
+
+        with httpx.Client(headers=_UA, timeout=7.0) as client:
+            r_ghg = client.get(
+                "https://api.worldbank.org/v2/country/TUR/indicator/EN.GHG.ALL.MT.CE.AR5",
+                params={"format": "json", "per_page": 15},
+            )
+            r_co2 = client.get(
+                "https://api.worldbank.org/v2/country/TUR/indicator/EN.GHG.CO2.MT.CE.AR5",
+                params={"format": "json", "per_page": 15},
+            )
+            r_pc = client.get(
+                "https://api.worldbank.org/v2/country/TUR/indicator/EN.GHG.CO2.PC.CE.AR5",
+                params={"format": "json", "per_page": 15},
+            )
+            if all(200 <= r.status_code < 300 for r in (r_ghg, r_co2, r_pc)):
+                ghg_map = {
+                    int(x["date"]): round(float(x["value"]), 2)
+                    for x in r_ghg.json()[1]
+                    if x.get("value") is not None
+                }
+                co2_map = {
+                    int(x["date"]): round(float(x["value"]), 2)
+                    for x in r_co2.json()[1]
+                    if x.get("value") is not None
+                }
+                pc_map = {
+                    int(x["date"]): round(float(x["value"]), 2)
+                    for x in r_pc.json()[1]
+                    if x.get("value") is not None
+                }
+                common_years = sorted(set(ghg_map) & set(co2_map) & set(pc_map))[-10:]
+                if len(common_years) >= 5:
+                    annual_series = [
+                        {
+                            "year": y,
+                            "ghg_mt": ghg_map[y],
+                            "co2_mt": co2_map[y],
+                            "co2_pc_t": pc_map[y],
+                        }
+                        for y in common_years
+                    ]
+                    annual_is_live = True
+    except Exception as exc:
+        logger.warning("World Bank annual Türkiye fetch fallback: %s", exc)
+
+    latest_yr = annual_series[-1]
+    prev_yr = annual_series[-2] if len(annual_series) >= 2 else latest_yr
+    yoy_pct = round(((latest_yr["ghg_mt"] - prev_yr["ghg_mt"]) / max(prev_yr["ghg_mt"], 1.0)) * 100.0, 2)
+    base_annual_ghg_mt = float(latest_yr["ghg_mt"])
+
+    # 2. MONTHLY: Open-Meteo Archive (Past 12 Months Real Türkiye Temperature, HDD & Solar)
+    monthly_series: list[dict[str, Any]] = []
+    try:
+        import httpx
+
+        end_d = (now_utc - timedelta(days=3)).date()
+        start_d = (end_d - timedelta(days=364))
+        with httpx.Client(headers=_UA, timeout=7.0) as client:
+            r_arch = client.get(
+                "https://archive-api.open-meteo.com/v1/archive",
+                params={
+                    "latitude": 39.9334,
+                    "longitude": 32.8597,
+                    "start_date": start_d.isoformat(),
+                    "end_date": end_d.isoformat(),
+                    "daily": "temperature_2m_mean,shortwave_radiation_sum",
+                    "timezone": "Europe/Istanbul",
+                },
+            )
+            if 200 <= r_arch.status_code < 300:
+                daily_d = r_arch.json().get("daily", {})
+                dates = daily_d.get("time", [])
+                temps = daily_d.get("temperature_2m_mean", [])
+                rads = daily_d.get("shortwave_radiation_sum", [])
+                buckets: dict[str, dict[str, list[float]]] = {}
+                for dt_s, tc, rad in zip(dates, temps, rads):
+                    ym = dt_s[:7]
+                    b = buckets.setdefault(ym, {"t": [], "r": []})
+                    if isinstance(tc, (int, float)):
+                        b["t"].append(float(tc))
+                    if isinstance(rad, (int, float)):
+                        b["r"].append(float(rad))
+                sorted_yms = sorted(buckets.keys())[-12:]
+                if len(sorted_yms) >= 6:
+                    raw_weights: list[float] = []
+                    tmp_rows: list[dict[str, Any]] = []
+                    for ym in sorted_yms:
+                        m_idx = int(ym.split("-")[1]) - 1
+                        t_arr = buckets[ym]["t"]
+                        r_arr = buckets[ym]["r"]
+                        avg_t = round(sum(t_arr) / len(t_arr), 1) if t_arr else 12.0
+                        hdd_m = round(sum(max(0.0, 18.0 - x) for x in t_arr)) if t_arr else 200
+                        cdd_m = round(sum(max(0.0, x - 24.0) for x in t_arr)) if t_arr else 0
+                        avg_sol = round(sum(r_arr) / len(r_arr), 1) if r_arr else 14.0
+                        # Energy demand weight combines baseline industry + real observed HDD/CDD
+                        w = 0.72 + (hdd_m / 620.0) * 0.45 + (cdd_m / 220.0) * 0.16
+                        raw_weights.append(w)
+                        tmp_rows.append(
+                            {
+                                "ym": ym,
+                                "label": f"{_TR_MONTH_LABELS[m_idx]} {ym[2:4]}",
+                                "avg_temp_c": avg_t,
+                                "hdd": hdd_m,
+                                "solar_mj_m2": avg_sol,
+                                "_w": w,
+                            }
+                        )
+                    w_sum = sum(raw_weights) or 12.0
+                    for row in tmp_rows:
+                        est_mt = round(base_annual_ghg_mt * (row["_w"] / w_sum), 2)
+                        monthly_series.append(
+                            {
+                                "ym": row["ym"],
+                                "label": row["label"],
+                                "avg_temp_c": row["avg_temp_c"],
+                                "hdd": row["hdd"],
+                                "solar_mj_m2": row["solar_mj_m2"],
+                                "est_ghg_mt": est_mt,
+                            }
+                        )
+                    monthly_is_live = True
+    except Exception as exc:
+        logger.warning("Open-Meteo 12-month archive fallback: %s", exc)
+
+    if not monthly_series:
+        w_sum = sum(_TR_MONTH_WEIGHTS)
+        ref_temps = [1.2, 2.8, 7.1, 12.4, 17.2, 21.8, 25.1, 24.9, 20.3, 14.5, 8.2, 3.1]
+        ref_rads = [7.4, 10.6, 15.1, 18.8, 22.9, 25.8, 26.4, 23.8, 19.2, 13.4, 8.9, 6.5]
+        for i, m_lbl in enumerate(_TR_MONTH_LABELS):
+            monthly_series.append(
+                {
+                    "ym": f"2026-{i+1:02d}",
+                    "label": m_lbl,
+                    "avg_temp_c": ref_temps[i],
+                    "hdd": max(0, round((18.0 - ref_temps[i]) * 30)),
+                    "solar_mj_m2": ref_rads[i],
+                    "est_ghg_mt": round(base_annual_ghg_mt * (_TR_MONTH_WEIGHTS[i] / w_sum), 2),
+                }
+            )
+
+    # 3. DAILY: Last 7 Days + Today Live Türkiye Air Quality & Thermal Emissions Pulse
+    daily_series: list[dict[str, Any]] = []
+    avg_daily_ghg = base_annual_ghg_mt / 365.0
+    try:
+        import httpx
+
+        with httpx.Client(headers=_UA, timeout=7.0) as client:
+            r_aq = client.get(
+                "https://air-quality-api.open-meteo.com/v1/air-quality",
+                params={
+                    "latitude": 39.9334,
+                    "longitude": 32.8597,
+                    "hourly": "european_aqi,pm2_5",
+                    "past_days": 7,
+                    "forecast_days": 1,
+                    "timezone": "Europe/Istanbul",
+                },
+            )
+            r_dw = None
+            try:
+                r_dw = client.get(
+                    "https://api.open-meteo.com/v1/forecast",
+                    params={
+                        "latitude": 39.9334,
+                        "longitude": 32.8597,
+                        "daily": "temperature_2m_mean,shortwave_radiation_sum",
+                        "past_days": 7,
+                        "forecast_days": 1,
+                        "timezone": "Europe/Istanbul",
+                    },
+                )
+            except Exception:
+                r_dw = None
+
+            aq_by_day: dict[str, dict[str, list[float]]] = {}
+            if 200 <= r_aq.status_code < 300:
+                h_data = r_aq.json().get("hourly", {})
+                for ts, ea, pm in zip(
+                    h_data.get("time", []),
+                    h_data.get("european_aqi", []),
+                    h_data.get("pm2_5", []),
+                ):
+                    day_s = ts[:10]
+                    b = aq_by_day.setdefault(day_s, {"eaqi": [], "pm25": []})
+                    if isinstance(ea, (int, float)):
+                        b["eaqi"].append(float(ea))
+                    if isinstance(pm, (int, float)):
+                        b["pm25"].append(float(pm))
+
+            dw_by_day: dict[str, tuple[float | None, float | None]] = {}
+            if r_dw is not None and 200 <= r_dw.status_code < 300:
+                dd = r_dw.json().get("daily", {})
+                for dt_s, tc, sol in zip(
+                    dd.get("time", []),
+                    dd.get("temperature_2m_mean", []),
+                    dd.get("shortwave_radiation_sum", []),
+                ):
+                    dw_by_day[dt_s] = (
+                        round(float(tc), 1) if isinstance(tc, (int, float)) else None,
+                        round(float(sol), 1) if isinstance(sol, (int, float)) else None,
+                    )
+
+            day_keys = sorted(set(aq_by_day.keys()) | set(dw_by_day.keys()))[-8:]
+            # Fallback live temp from MET Norway if Open-Meteo daily forecast rate-limited on Render
+            met_temp = None
+            if not dw_by_day:
+                live_ank = get_city_live_climate("ankara")
+                met_temp = live_ank.get("weather", {}).get("temperature_c")
+
+            for d_str in day_keys:
+                parts = d_str.split("-")
+                lbl = f"{int(parts[2]):02d} {_TR_MONTH_LABELS[int(parts[1]) - 1]}"
+                ea_list = aq_by_day.get(d_str, {}).get("eaqi", [])
+                pm_list = aq_by_day.get(d_str, {}).get("pm25", [])
+                avg_eaqi = round(sum(ea_list) / len(ea_list)) if ea_list else 40
+                avg_pm25 = round(sum(pm_list) / len(pm_list), 1) if pm_list else 18.0
+                tc, sol = dw_by_day.get(d_str, (met_temp, None))
+                hdd_d = round(max(0.0, 18.0 - tc), 1) if isinstance(tc, (int, float)) else 12.0
+                thermal_mult = 0.86 + (hdd_d / 20.0) * 0.28 + (avg_eaqi / 100.0) * 0.06
+                daily_series.append(
+                    {
+                        "date": d_str,
+                        "label": lbl,
+                        "temp_c": tc,
+                        "hdd": hdd_d,
+                        "solar_mj_m2": sol,
+                        "avg_eaqi": avg_eaqi,
+                        "avg_pm25": avg_pm25,
+                        "est_ghg_mt": round(avg_daily_ghg * thermal_mult, 2),
+                    }
+                )
+            if daily_series:
+                daily_is_live = True
+    except Exception as exc:
+        logger.warning("Daily Türkiye pulse fallback: %s", exc)
+
+    if not daily_series:
+        for i in range(7, -1, -1):
+            d_obj = (now_utc - timedelta(days=i)).date()
+            daily_series.append(
+                {
+                    "date": d_obj.isoformat(),
+                    "label": f"{d_obj.day:02d} {_TR_MONTH_LABELS[d_obj.month - 1]}",
+                    "temp_c": 4.5,
+                    "hdd": 13.5,
+                    "solar_mj_m2": 8.2,
+                    "avg_eaqi": 42,
+                    "avg_pm25": 19.4,
+                    "est_ghg_mt": round(avg_daily_ghg * 1.06, 2),
+                }
+            )
+
+    co2_global = get_global_co2_live()
+    today_row = daily_series[-1]
+    this_month_row = monthly_series[-1]
+    result = {
+        "country": "Türkiye",
+        "provinces_count": len(TURKIYE_CITIES),
+        "is_live": bool(annual_is_live or monthly_is_live or daily_is_live),
+        "sources": {
+            "annual": "World Bank Open Data / EDGAR AR5 (Canlı)" if annual_is_live else "World Bank / TÜİK NIR (Referans)",
+            "monthly": "Open-Meteo 12-Ay Arşiv + Ulusal Mevsimsellik (Canlı)" if monthly_is_live else "MGM Mevsimsel Referans",
+            "daily": "Open-Meteo AQI & MET Norway 7-Gün Nabız (Canlı)" if daily_is_live else "Günlük Referans",
+            "global_co2": co2_global["source"],
+        },
+        "summary": {
+            "latest_year": latest_yr["year"],
+            "annual_ghg_mt": latest_yr["ghg_mt"],
+            "annual_co2_mt": latest_yr["co2_mt"],
+            "co2_per_capita_t": latest_yr["co2_pc_t"],
+            "ghg_per_capita_t": 6.40,
+            "yoy_change_pct": yoy_pct,
+            "monthly_est_ghg_mt": this_month_row["est_ghg_mt"],
+            "monthly_label": this_month_row["label"],
+            "daily_est_ghg_mt": today_row["est_ghg_mt"],
+            "daily_eaqi": today_row["avg_eaqi"],
+            "daily_pm25": today_row["avg_pm25"],
+            "daily_temp_c": today_row["temp_c"],
+            "global_co2_ppm": co2_global["ppm"],
+        },
+        "daily": daily_series,
+        "monthly": monthly_series,
+        "annual": annual_series,
+        "fetched_at_utc": now_utc.isoformat(),
+    }
+    cache_set_json(cache_key, result, ttl_seconds=1800)
+    return result

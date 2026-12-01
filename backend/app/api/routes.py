@@ -40,15 +40,15 @@ from ..schemas.api_schemas import (
     WhatIfRequest,
 )
 from ..services.ai_copilot import run_ai_copilot
-from ..services.ai_nlp_model import TURKIYE_CITIES
 from ..services.exporter import generate_csv_report, generate_pdf_report
-from ..services.live_climate import get_city_live_climate
+from ..services.live_climate import get_city_live_climate, get_turkiye_national_data
 from ..services.mailer import (
     generate_code,
     send_password_reset_email_detailed,
     send_verification_email_detailed,
 )
 from ..services.routing import estimate_route_distance_km
+from ..services.turkiye_provinces import TURKIYE_PROVINCES_LIST
 
 router = APIRouter(prefix="/api/v1")
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -274,14 +274,20 @@ def calculate_multi_scenarios(req: CalculationRequest) -> dict[str, Any]:
 
 @router.get("/geo/cities", tags=["Calculation"])
 def list_turkiye_cities() -> dict[str, Any]:
-    """Return 16 curated Türkiye cities with HDD, GEPA solar irradiance, and coordinates."""
-    return {"count": len(TURKIYE_CITIES), "cities": list(TURKIYE_CITIES.values())}
+    """Return all 81 provinces of Türkiye (01 Adana .. 81 Düzce) with HDD, GEPA solar, and SVG coords."""
+    return {"count": len(TURKIYE_PROVINCES_LIST), "cities": TURKIYE_PROVINCES_LIST}
 
 
 @router.get("/live/climate", tags=["Live Climate Data"])
 def live_climate_telemetry(city: str = Query(default="ankara")) -> dict[str, Any]:
-    """Real-time free Open-Meteo weather/solar + European AQI/PM2.5 + NOAA global CO₂ ppm."""
+    """Real-time free Open-Meteo/MET Norway weather + European AQI/PM2.5 + NOAA global CO₂ ppm for any of 81 provinces."""
     return get_city_live_climate(city)
+
+
+@router.get("/live/turkiye-national", tags=["Live Climate Data"])
+def live_turkiye_national_telemetry() -> dict[str, Any]:
+    """Live Daily (7d), Monthly (12m), and Annual (10y World Bank) Türkiye national climate & emissions telemetry."""
+    return get_turkiye_national_data()
 
 
 @router.post("/calculate/ablation", tags=["Calculation"])

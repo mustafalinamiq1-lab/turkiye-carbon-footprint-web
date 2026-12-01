@@ -1787,12 +1787,87 @@ const TR_CITIES = [
 ];
 
 let mapMode = "climate"; // climate | route | solar
+let mapRegionFilter = "all";
+let mapSearchTerm = "";
 let routeOriginKey = "istanbul";
 let routeDestKey = "ankara";
 let routePickStep = 0;
 let lastMultiScenarios = [];
 let activeScenarioId = "custom";
 let pinnedScenarioA = null;
+let nationalData = null;
+let nationalPeriod = "daily"; // daily | monthly | annual
+
+const ANCHOR_MAP_KEYS = new Set([
+  "istanbul", "izmir", "antalya", "ankara", "konya", "adana", "samsun", "trabzon", "erzurum", "gaziantep", "van"
+]);
+
+function foldTrJs(s) {
+  return (s || "")
+    .replace(/[Çç]/g, "c").replace(/[Ğğ]/g, "g").replace(/[İIı]/g, "i")
+    .replace(/[Öö]/g, "o").replace(/[Şş]/g, "s").replace(/[Üü]/g, "u")
+    .toLowerCase().trim();
+}
+
+async function loadAll81Provinces() {
+  try {
+    const res = await fetch("/api/v1/geo/cities");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data.cities) && data.cities.length >= 81) {
+      TR_CITIES.length = 0;
+      data.cities.forEach(c => {
+        TR_CITIES.push({
+          ...c,
+          solar: c.solar_kwh_m2 || c.solar || 1500
+        });
+      });
+      populateProvinceSelect();
+      renderTurkiyeMap();
+      const cur = TR_CITIES.find(x => x.key === activeTrCity);
+      if (cur && $("tr-city-badge")) {
+        $("tr-city-badge").textContent = `${cur.plate} · ${cur.name} · ${cur.hdd.toLocaleString()} HDD`;
+      }
+    }
+  } catch {
+    populateProvinceSelect();
+  }
+}
+
+function populateProvinceSelect(filterText = "") {
+  const sel = $("tr-city-select");
+  if (!sel) return;
+  const q = foldTrJs(filterText);
+  const filtered = TR_CITIES.filter(c => {
+    if (mapRegionFilter !== "all" && c.region !== mapRegionFilter) return false;
+    if (!q) return true;
+    return foldTrJs(c.name).includes(q) || foldTrJs(c.region).includes(q) || (c.plate && c.plate.includes(q));
+  });
+  sel.innerHTML = filtered.map(c =>
+    `<option value="${c.key}" ${c.key === activeTrCity ? "selected" : ""}>${c.plate || ""} · ${escHtml(c.name)} (${escHtml(c.region)})</option>`
+  ).join("");
+  if (filtered.length === 1 && q.length >= 2) {
+    handleMapCityClick(filtered[0].key);
+  }
+}
+
+function filterProvinceSearch(val) {
+  mapSearchTerm = val || "";
+  populateProvinceSelect(mapSearchTerm);
+  renderTurkiyeMap();
+}
+
+function handleProvinceDropdown(key) {
+  if (!key) return;
+  handleMapCityClick(key);
+}
+
+function setMapRegion(region) {
+  mapRegionFilter = region;
+  document.querySelectorAll(".reg-pill").forEach(b => b.classList.toggle("active", b.dataset.region === region));
+  populateProvinceSelect(mapSearchTerm);
+  renderTurkiyeMap();
+}
 
 function setMapMode(mode) {
   mapMode = mode;
@@ -1800,15 +1875,15 @@ function setMapMode(mode) {
   const hintEl = $("map-mode-hint");
   const bar = $("map-result-bar");
   if (mode === "climate") {
-    if (hintEl) hintEl.textContent = "Mod: Şehir seçin (16 il · 7 bölge · HDD & İklim)";
+    if (hintEl) hintEl.textContent = `Mod: ${TR_CITIES.length} ilin tamamı aktif (HDD & Canlı Telemetri)`;
     if ($("tr-route-layer")) $("tr-route-layer").innerHTML = "";
     bar?.classList.add("hidden");
   } else if (mode === "route") {
     routePickStep = 0;
-    if (hintEl) hintEl.textContent = "Mod: Haritada 2 şehir seçin (A → B Rota & 4 Ulaşım Modu)";
+    if (hintEl) hintEl.textContent = "Mod: 81 ilden 2 şehir seçin (A → B Rota & 4 Ulaşım Modu)";
     drawIntercityRoute(routeOriginKey, routeDestKey);
   } else if (mode === "solar") {
-    if (hintEl) hintEl.textContent = "Mod: GEPA Güneş Atlası (3 kWp Çatı GES üretimi & amortisman)";
+    if (hintEl) hintEl.textContent = "Mod: 81 İl GEPA Güneş Atlası (3 kWp Çatı GES & amortisman)";
     if ($("tr-route-layer")) $("tr-route-layer").innerHTML = "";
     renderSolarPanel(activeTrCity);
   }
@@ -1816,9 +1891,10 @@ function setMapMode(mode) {
 }
 
 function cityColorForMode(c) {
+  const sol = c.solar_kwh_m2 || c.solar || 1500;
   if (mapMode === "solar") {
-    if (c.solar >= 1700) return "#f59e0b";
-    if (c.solar >= 1550) return "#10b981";
+    if (sol >= 1700) return "#f59e0b";
+    if (sol >= 1550) return "#10b981";
     return "#38bdf8";
   }
   if (mapMode === "route") {
@@ -1835,17 +1911,24 @@ function cityColorForMode(c) {
 function renderTurkiyeMap() {
   const g = $("tr-city-nodes");
   if (!g) return;
+  const q = foldTrJs(mapSearchTerm);
   g.innerHTML = TR_CITIES.map(c => {
     const isAct = mapMode === "route"
       ? (c.key === routeOriginKey || c.key === routeDestKey)
       : (c.key === activeTrCity);
+    const inRegion = mapRegionFilter === "all" || c.region === mapRegionFilter;
+    const inSearch = !q || foldTrJs(c.name).includes(q) || (c.plate && c.plate.includes(q));
+    const highlighted = inRegion && inSearch;
     const fill = cityColorForMode(c);
+    const showLabel = isAct || (q && inSearch) || (mapRegionFilter !== "all" && inRegion && c.pop_tier >= 2) || (mapRegionFilter === "all" && !q && ANCHOR_MAP_KEYS.has(c.key));
+    const coreR = isAct ? 5.6 : (highlighted ? (ANCHOR_MAP_KEYS.has(c.key) ? 3.8 : 3.0) : 2.1);
+    const op = highlighted || isAct ? 1 : 0.22;
     return `
-      <g class="tr-city-node ${isAct ? "active" : ""}" onclick="handleMapCityClick('${c.key}')"
+      <g class="tr-city-node ${isAct ? "active" : ""}" style="opacity:${op};" onclick="handleMapCityClick('${c.key}')"
          onmouseenter="showMapTip(event,'${c.key}')" onmouseleave="hideMapTip()">
-        <circle class="pulse" cx="${c.x}" cy="${c.y}" r="${isAct ? 10 : 5}" fill="${fill}" fill-opacity="${isAct ? 0.35 : 0.14}"/>
-        <circle class="core" cx="${c.x}" cy="${c.y}" r="${isAct ? 5.6 : 4}" fill="${fill}" stroke="var(--bg-surface-solid)" stroke-width="1.6" filter="url(#cityGlow)"/>
-        <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" font-size="${isAct ? 10.5 : 9}" font-weight="${isAct ? 800 : 600}" fill="${isAct ? "var(--ink)" : "var(--ink-2)"}" style="pointer-events:none;">${c.name}</text>
+        ${isAct ? `<circle class="pulse" cx="${c.x}" cy="${c.y}" r="10.5" fill="${fill}" fill-opacity="0.34"/>` : ""}
+        <circle class="core" cx="${c.x}" cy="${c.y}" r="${coreR}" fill="${fill}" stroke="var(--bg-surface-solid)" stroke-width="${isAct ? 1.6 : 1}" ${isAct ? 'filter="url(#cityGlow)"' : ""}/>
+        ${showLabel ? `<text x="${c.x}" y="${c.y - (isAct ? 9 : 6.5)}" text-anchor="middle" font-size="${isAct ? 10.5 : 8.5}" font-weight="${isAct ? 800 : 600}" fill="${isAct ? "var(--ink)" : "var(--ink-2)"}" style="pointer-events:none;">${escHtml(c.name)}</text>` : ""}
       </g>
     `;
   }).join("");
@@ -2080,8 +2163,9 @@ function selectTrCity(key) {
   const c = TR_CITIES.find(x => x.key === key);
   if (!c) return;
   activeTrCity = key;
+  if ($("tr-city-select")) $("tr-city-select").value = key;
   renderTurkiyeMap();
-  if ($("tr-city-badge")) $("tr-city-badge").textContent = `${c.name} · ${c.hdd.toLocaleString()} HDD`;
+  if ($("tr-city-badge")) $("tr-city-badge").textContent = `${c.plate ? `${c.plate} · ` : ""}${c.name} · ${c.hdd.toLocaleString()} HDD`;
   if ($("tr-city-note")) $("tr-city-note").textContent = c.note;
   if ($("hero-city-tag")) $("hero-city-tag").textContent = `Bölge: ${c.name} · EVÇED LV`;
   setVal("natural_gas_m3_per_month", c.ng);
@@ -2090,7 +2174,148 @@ function selectTrCity(key) {
   setVal("metro_tram_km_per_month", c.metro);
   setVal("bus_km_per_month", c.bus);
   fetchLiveClimate(key);
-  showToast(`${c.name} bölgesel iklim profili ve canlı hava verileri yüklendi (${c.hdd.toLocaleString()} HDD).`);
+  showToast(`${c.name} (${c.plate || "TR"}) iklim profili ve canlı hava/AQI verisi yüklendi!`);
+}
+
+/* TÜRKİYE NATIONAL LIVE DATA CENTER (DAILY · MONTHLY · ANNUAL) */
+async function fetchTurkiyeNationalData() {
+  try {
+    const res = await fetch("/api/v1/live/turkiye-national");
+    if (!res.ok) return;
+    nationalData = await res.json();
+    renderNationalCenter();
+  } catch {
+    if ($("nat-kpi-row")) {
+      $("nat-kpi-row").innerHTML = `<div class="nat-kpi"><span class="nat-kpi-lbl">Durum</span><strong class="mono">Offline</strong></div>`;
+    }
+  }
+}
+
+function setNationalPeriod(period) {
+  nationalPeriod = period;
+  ["daily", "monthly", "annual"].forEach(p => $(`seg-nat-${p}`)?.classList.toggle("active", p === period));
+  renderNationalCenter();
+}
+
+function showNatTip(ev, html) {
+  const wrap = $("nat-chart-wrap");
+  const tip = $("national-tooltip");
+  if (!wrap || !tip) return;
+  const rect = wrap.getBoundingClientRect();
+  tip.innerHTML = html;
+  const x = Math.min(rect.width - 210, Math.max(10, ev.clientX - rect.left + 12));
+  const y = Math.max(8, ev.clientY - rect.top - 58);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+  tip.classList.add("show");
+}
+function hideNatTip() { $("national-tooltip")?.classList.remove("show"); }
+
+function renderNationalCenter() {
+  if (!nationalData) return;
+  const s = nationalData.summary || {};
+  const srcs = nationalData.sources || {};
+  const kpiWrap = $("nat-kpi-row");
+  const svg = $("national-svg");
+  if (!kpiWrap || !svg) return;
+
+  if ($("nat-source-pill")) {
+    const srcLabel = nationalPeriod === "annual"
+      ? (srcs.annual || "World Bank")
+      : (nationalPeriod === "monthly" ? (srcs.monthly || "Open-Meteo Arşiv") : (srcs.daily || "Open-Meteo Canlı"));
+    $("nat-source-pill").textContent = srcLabel.toUpperCase();
+  }
+
+  let items = [];
+  let unit = "Mt CO₂e";
+  let barColor = "var(--accent)";
+  let barColor2 = "var(--cyan)";
+
+  if (nationalPeriod === "daily") {
+    items = (nationalData.daily || []).map(d => ({
+      label: d.label,
+      val: d.est_ghg_mt,
+      tip: `<strong>${escHtml(d.label)}</strong> · ${d.est_ghg_mt.toFixed(2)} Mt CO₂e/gün<br/><span style=color:var(--ink-3)>EAQI: ${d.avg_eaqi} · PM2.5: ${d.avg_pm25} µg/m³${typeof d.temp_c === "number" ? ` · ${d.temp_c.toFixed(1)}°C` : ""}</span>`
+    }));
+    unit = "Mt/gün";
+    kpiWrap.innerHTML = `
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Bugünkü Ulusal Tempo</span><strong class="mono" style="color:var(--accent);">${Number(s.daily_est_ghg_mt || 0).toFixed(2)} Mt</strong><small>Günlük tahmini GHG salımı</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Ulusal Hava Kalitesi</span><strong class="mono">EAQI ${s.daily_eaqi ?? "—"}</strong><small>PM2.5: ${s.daily_pm25 ?? "—"} µg/m³</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Canlı Merkez Sıcaklık</span><strong class="mono">${typeof s.daily_temp_c === "number" ? `${s.daily_temp_c.toFixed(1)}°C` : "—"}</strong><small>Isınma / soğutma talep göstergesi</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">NOAA Küresel CO₂</span><strong class="mono" style="color:var(--cyan);">${Number(s.global_co2_ppm || 429).toFixed(2)} ppm</strong><small>Mauna Loa canlı ölçüm</small></div>
+    `;
+  } else if (nationalPeriod === "monthly") {
+    items = (nationalData.monthly || []).map(m => ({
+      label: m.label,
+      val: m.est_ghg_mt,
+      tip: `<strong>${escHtml(m.label)}</strong> · ${m.est_ghg_mt.toFixed(2)} Mt CO₂e/ay<br/><span style=color:var(--ink-3)>Ort. Sıcaklık: ${m.avg_temp_c}°C · HDD: ${m.hdd} · Güneş: ${m.solar_mj_m2} MJ/m²</span>`
+    }));
+    unit = "Mt/ay";
+    barColor = "var(--cyan)";
+    barColor2 = "var(--blue)";
+    const lastM = (nationalData.monthly || [])[(nationalData.monthly || []).length - 1] || {};
+    const peakM = [...(nationalData.monthly || [])].sort((a, b) => b.est_ghg_mt - a.est_ghg_mt)[0] || {};
+    kpiWrap.innerHTML = `
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Son Ay (${escHtml(s.monthly_label || "")})</span><strong class="mono" style="color:var(--cyan);">${Number(s.monthly_est_ghg_mt || 0).toFixed(2)} Mt</strong><small>Aylık ulusal sera gazı yükü</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Zirve Kış Ayı</span><strong class="mono" style="color:var(--rose);">${peakM.label || "—"} · ${Number(peakM.est_ghg_mt || 0).toFixed(1)} Mt</strong><small>Isınma talep piki (HDD ${peakM.hdd || 0})</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Son Ay Ort. Sıcaklık</span><strong class="mono">${lastM.avg_temp_c ?? "—"}°C</strong><small>Gerçek Open-Meteo 12 ay arşivi</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Son Ay Güneş Işınımı</span><strong class="mono" style="color:var(--amber);">${lastM.solar_mj_m2 ?? "—"} MJ/m²</strong><small>Günlük ortalama güneş enerjisi</small></div>
+    `;
+  } else {
+    items = (nationalData.annual || []).map(a => ({
+      label: String(a.year),
+      val: a.ghg_mt,
+      tip: `<strong>${a.year} (World Bank / EDGAR)</strong><br/>Toplam GHG: <strong>${a.ghg_mt.toFixed(2)} Mt CO₂e</strong><br/>CO₂: ${a.co2_mt.toFixed(2)} Mt · Kişi Başı: ${a.co2_pc_t.toFixed(2)} t`
+    }));
+    unit = "Mt/yıl";
+    barColor = "#10b981";
+    barColor2 = "#f59e0b";
+    kpiWrap.innerHTML = `
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Toplam GHG (${s.latest_year || 2024})</span><strong class="mono" style="color:var(--accent);">${Number(s.annual_ghg_mt || 579.5).toFixed(1)} Mt</strong><small>World Bank / EDGAR AR5</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Toplam CO₂ (${s.latest_year || 2024})</span><strong class="mono">${Number(s.annual_co2_mt || 460.0).toFixed(1)} Mt</strong><small>Yıllık değişim: ${Number(s.yoy_change_pct || 0) >= 0 ? "+" : ""}${Number(s.yoy_change_pct || 0).toFixed(2)}%</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Kişi Başı CO₂ / GHG</span><strong class="mono">${Number(s.co2_per_capita_t || 5.38).toFixed(2)} / 6.40 t</strong><small>World Bank CO₂ · TÜİK NIR GHG</small></div>
+      <div class="nat-kpi"><span class="nat-kpi-lbl">Ulusal İklim Hedefi</span><strong class="mono" style="color:var(--cyan);">2053 Net Sıfır</strong><small>81 il kapsama · Paris Anlaşması</small></div>
+    `;
+  }
+
+  if (!items.length) return;
+  const W = 860, H = 198, padL = 54, padR = 16, padT = 22, padB = 30;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const minVal = Math.min(...items.map(i => i.val));
+  const maxVal = Math.max(...items.map(i => i.val)) * 1.12;
+  const baseMin = nationalPeriod === "annual" ? Math.max(0, minVal * 0.78) : 0;
+  const bw = cw / items.length;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="natBarGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${barColor}" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="${barColor2}" stop-opacity="0.38"/>
+      </linearGradient>
+    </defs>
+    ${[0.25, 0.5, 0.75, 1].map(f => {
+      const y = padT + ch * (1 - f);
+      const tickV = baseMin + (maxVal - baseMin) * f;
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3"/>
+              <text x="${padL - 7}" y="${y + 3}" text-anchor="end" font-size="10" fill="var(--ink-3)" class="mono">${tickV >= 100 ? Math.round(tickV) : tickV.toFixed(1)}</text>`;
+    }).join("")}
+    <text x="${padL}" y="12" font-size="9.5" fill="var(--ink-3)" class="mono">${unit}</text>
+    ${items.map((it, idx) => {
+      const frac = (it.val - baseMin) / Math.max(0.01, maxVal - baseMin);
+      const h = Math.max(6, frac * ch);
+      const padX = Math.min(14, bw * 0.18);
+      const x = padL + idx * bw + padX;
+      const w = Math.max(12, bw - padX * 2);
+      const y = padT + ch - h;
+      return `
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="6"
+              fill="url(#natBarGrad)" style="cursor:pointer;"
+              onmouseenter="showNatTip(event,'${it.tip.replace(/'/g, "\\'")}')" onmouseleave="hideNatTip()"/>
+        <text x="${(x + w / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink-2)" class="mono">${it.val >= 100 ? it.val.toFixed(0) : it.val.toFixed(nationalPeriod === "daily" ? 2 : 1)}</text>
+        <text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--ink-3)">${escHtml(it.label)}</text>
+      `;
+    }).join("")}
+  `;
 }
 
 /* REAL-TIME LIVE CLIMATE TELEMETRY (OPEN-METEO WEATHER/AQI + NOAA MAUNA LOA CO2) */
@@ -2694,6 +2919,9 @@ function executeAiAction(idx) {
     switchView("overview");
     setMapMode(act.mode);
     document.querySelector(".tr-map-wrap")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else if (act.type === "open_national") {
+    switchView("overview");
+    $("national-data-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
   } else if (act.type === "switch_view" && act.view) {
     switchView(act.view);
   } else if (act.type === "export_pdf") {
@@ -2802,6 +3030,7 @@ window.addEventListener("DOMContentLoaded", () => {
   applyTheme();
   applyI18n();
   paintAllRanges();
+  loadAll81Provinces();
   renderTurkiyeMap();
   initCarbonGlobe();
   initCardSpotlights();
@@ -2809,6 +3038,7 @@ window.addEventListener("DOMContentLoaded", () => {
   syncAuthUi();
   syncServerHealth();
   fetchLiveClimate(activeTrCity || "ankara");
+  fetchTurkiyeNationalData();
   if (authToken) {
     refreshSessionUser();
     loadDbHistory();

@@ -14,14 +14,16 @@ Capabilities:
 from __future__ import annotations
 
 import logging
+import os
 import re
+from dataclasses import replace
 from typing import Any
 
 from ..core.config import settings
 from ..engine.calculator import calculate_footprint
 from ..engine.models import CalculationInput
 from ..engine.recommendations import apply_what_if
-from ..engine.registry import get_registry
+from ..engine.registry import FactorRegistry, get_registry
 from .ai_nlp_model import (
     INTENT_MODEL,
     TURKIYE_CITIES,
@@ -31,8 +33,10 @@ from .ai_nlp_model import (
 from .live_climate import (
     get_city_live_climate,
     get_global_co2_live,
+    get_turkiye_national_data,
     lookup_encyclopedia_or_wiki,
 )
+from .turkiye_provinces import TURKIYE_PROVINCES_LIST, find_provinces_in_text
 
 logger = logging.getLogger(__name__)
 
@@ -52,15 +56,14 @@ def _norm(text: str) -> str:
 
 
 def _extract_profile_patch(message: str) -> dict[str, Any]:
-    """Extract numeric lifestyle parameters from natural Turkish or English text."""
+    """Extract numeric lifestyle parameters from natural Turkish or English text across all 81 provinces."""
     norm = _norm(message)
     patch: dict[str, Any] = {}
 
-    # Detect city mention
-    for key, info in CITY_HINTS.items():
-        if re.search(rf"\b{key}", norm):
-            patch["city"] = info["key"]
-            break
+    # Detect any of 81 provinces
+    provs = find_provinces_in_text(message)
+    if provs:
+        patch["city"] = provs[0]["key"]
 
     # Detect car fuel type
     if any(w in norm for w in ("elektrikli arac", "elektrikli oto", "bev", "togg", "tesla", "ev arac")):
@@ -216,7 +219,142 @@ def _call_optional_llm(
         except Exception as exc:
             logger.warning("OpenAI API fallback triggered: %s", exc)
 
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key:
+        try:
+            import httpx
+
+            msgs = [{"role": "system", "content": sys_prompt}]
+            for h in history[-6:]:
+                msgs.append({"role": h.get("role", "user"), "content": str(h.get("content", ""))[:600]})
+            msgs.append({"role": "user", "content": message[:1000]})
+            resp = httpx.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {groq_key}"},
+                json={"model": "llama-3.3-70b-versatile", "messages": msgs, "temperature": 0.3, "max_tokens": 520},
+                timeout=12.0,
+            )
+            if 200 <= resp.status_code < 300:
+                text = resp.json()["choices"][0]["message"]["content"].strip()
+                if text:
+                    return text, "groq-llama-3.3-70b"
+        except Exception as exc:
+            logger.warning("Groq API fallback triggered: %s", exc)
+
     return None, "karbonai-grounded-engine"
+
+
+def _last_province_from_history(history: list[dict[str, str]] | None) -> dict[str, Any] | None:
+    """Remember the most recently discussed Turkish province from recent conversation turns."""
+    if not history:
+        return None
+    for turn in reversed(history[-4:]):
+        provs = find_provinces_in_text(str(turn.get("content", "")))
+        if provs:
+            return provs[0]
+    return None
+
+
+def _build_province_dossier(
+    prov: dict[str, Any],
+    calc_input: CalculationInput,
+    reg: FactorRegistry,
+    is_tr: bool,
+) -> dict[str, Any]:
+    """Generate a rich, zero-hallucination live dossier for ANY of Türkiye's 81 provinces."""
+    live = get_city_live_climate(prov["key"])
+    w = live["weather"]
+    aq = live["air_quality"]
+
+    # Compute real engine footprint for this province's baseline household
+    prov_calc_in = replace(
+        calc_input,
+        electricity=replace(calc_input.electricity, monthly_kwh=float(prov["kwh"])),
+        heating=replace(calc_input.heating, natural_gas_m3_per_month=float(prov["ng"])),
+        transport=replace(
+            calc_input.transport,
+            car_km_per_month=float(prov["car"]),
+            metro_tram_km_per_month=float(prov["metro"]),
+            bus_km_per_month=float(prov["bus"]),
+        ),
+    )
+    prov_res = calculate_footprint(prov_calc_in)
+    prov_t = prov_res.total_annual_t_co2e
+    vs_tr_pct = prov_res.benchmarks["vs_turkiye_avg_pct"]
+
+    # Rank among all 81 provinces for HDD (heating coldness) & GEPA Solar
+    hdd_sorted = sorted(TURKIYE_PROVINCES_LIST, key=lambda x: x["hdd"], reverse=True)
+    solar_sorted = sorted(TURKIYE_PROVINCES_LIST, key=lambda x: x["solar_kwh_m2"], reverse=True)
+    hdd_rank = next((i + 1 for i, x in enumerate(hdd_sorted) if x["key"] == prov["key"]), 40)
+    solar_rank = next((i + 1 for i, x in enumerate(solar_sorted) if x["key"] == prov["key"]), 40)
+
+    # 3 kWp rooftop GES calculation using official EVÇED LV grid factor
+    evced_lv = reg.get("electricity_tr_consumption_lv").value
+    annual_gen_kwh = round(3.0 * prov["solar_kwh_m2"] * 0.78)
+    ges_saved_t = round((annual_gen_kwh * evced_lv) / 1000.0, 2)
+    ges_saved_tl = round(annual_gen_kwh * TRY_PER_KWH)
+    ges_payback = round(78000 / max(ges_saved_tl, 1), 1)
+
+    temp_s = f"{w['temperature_c']:.1f}°C" if isinstance(w.get("temperature_c"), (int, float)) else "—"
+    hum_s = f"Nem %{w['humidity_pct']:.0f}" if isinstance(w.get("humidity_pct"), (int, float)) else ""
+    rad_s = f"Güneş {w['shortwave_radiation_wm2']:.0f} W/m²" if isinstance(w.get("shortwave_radiation_wm2"), (int, float)) else ""
+    wind_s = f"Rüzgar {w['wind_kmh']:.1f} km/s" if isinstance(w.get("wind_kmh"), (int, float)) else ""
+    wx_detail = " · ".join(x for x in (temp_s, rad_s or hum_s, wind_s) if x)
+    aqi_s = f"{aq['european_aqi']} ({aq['aqi_label_tr']})" if aq.get("european_aqi") is not None else "—"
+    pm25_s = f"{aq['pm2_5']:.1f} µg/m³" if isinstance(aq.get("pm2_5"), (int, float)) else "—"
+    no2_s = f"{aq['no2']:.1f} µg/m³" if isinstance(aq.get("no2"), (int, float)) else "—"
+    rail_txt = "Kent içi raylı sistem/tramvay mevcut" if prov.get("has_rail") else "Otobüs/özel araç ağırlıklı ulaşım"
+
+    reply = (
+        f"**{prov['name']} ({prov['plate']} · {prov['region']}) — Canlı İklim, Hava Kalitesi & Karbon Dosyası**\n\n"
+        f"**1. Anlık Canlı Meteoroloji & Hava Kalitesi** *({w.get('source', 'Canlı')} + Open-Meteo AQI)*\n"
+        f"• **Hava Durumu:** `{wx_detail}`\n"
+        f"• **Hava Kalitesi (EAQI):** `{aqi_s}` · **PM2.5:** `{pm25_s}` · **NO₂:** `{no2_s}`\n\n"
+        f"**2. Bölgesel Isınma İklimi & Hane Karbon Profili (EVÇED {prov_res.registry_version})**\n"
+        f"• **Isıtma Derece-Günü:** `{prov['hdd']:,} HDD` *(81 il arasında en soğuk #{hdd_rank})*\n"
+        f"• **Referans Hane Tüketimi:** Doğalgaz `{prov['ng']} m³/ay` · Elektrik `{prov['kwh']} kWh/ay` · {rail_txt}\n"
+        f"• **Tahmini Yıllık Ayak İzi:** **`{prov_t:.2f} t CO₂e/yıl`** *(Türkiye ortalamasına göre `{vs_tr_pct:+.1f}%`)*\n\n"
+        f"**3. GEPA Çatı Güneş Enerjisi (3 kWp GES) Potansiyeli**\n"
+        f"• **Yıllık Işınım:** `{prov['solar_kwh_m2']:,} kWh/m²/yıl` *(81 il arasında en güneşli #{solar_rank})*\n"
+        f"• **3 kWp Çatı GES Kazancı:** `{annual_gen_kwh:,} kWh/yıl` · **`-{ges_saved_t:.2f} t CO₂e/yıl`** · ~**`{ges_saved_tl:,} TL/yıl`** (~`{ges_payback} yıl` amortisman)\n\n"
+        f"**4. Canlı Enerji Yorumu:** {live['live_advice_tr']}"
+        if is_tr
+        else f"**{prov['name']} ({prov['plate']} · {prov['region']}) — Live Climate, AQI & Carbon Dossier**\n"
+        f"• **Live Weather & AQI:** `{wx_detail}` · EAQI `{aqi_s}` · PM2.5 `{pm25_s}`\n"
+        f"• **Heating Climate:** `{prov['hdd']:,} HDD` (#{hdd_rank}/81) · Est. footprint **`{prov_t:.2f} t CO₂e/yr`** ({vs_tr_pct:+.1f}% vs TR avg)\n"
+        f"• **3 kWp Solar PV (GEPA {prov['solar_kwh_m2']:,} kWh/m²):** `{annual_gen_kwh:,} kWh/yr` · **`-{ges_saved_t:.2f} t/yr`** · ~`{ges_payback} yr` payback\n"
+        f"• **Live Tip:** {live['live_advice_en']}"
+    )
+
+    return {
+        "reply": reply,
+        "engine": "karbonai-81il-dossier",
+        "confidence": 0.99,
+        "metrics": [
+            {"label": f"{prov['name']} Canlı", "value": temp_s},
+            {"label": "EAQI / PM2.5", "value": f"{aq.get('european_aqi', '—')} / {pm25_s}"},
+            {"label": "HDD (81 İl)", "value": f"{prov['hdd']:,} (#{hdd_rank})"},
+            {"label": "3 kWp GES", "value": f"-{ges_saved_t:.2f} t/yıl"},
+        ],
+        "actions": [
+            {
+                "type": "apply_patch",
+                "label": f"Haritada {prov['name']} Profilini Yükle →",
+                "patch": {"city": prov["key"]},
+            },
+            {
+                "type": "map_mode",
+                "label": f"{prov['name']} Güneş (GES) Katmanı",
+                "mode": "solar",
+            },
+        ],
+        "suggestions": [
+            f"{prov['name']}'dan İstanbul'a uçakla mı trenle mi gitsem?",
+            f"{prov['name']} ile Ankara farkı nedir?",
+            "Türkiye'nin günlük, aylık ve yıllık emisyon verileri nedir?",
+            "Profilimi analiz et",
+        ],
+    }
 
 
 def run_ai_copilot(
@@ -465,8 +603,60 @@ def run_ai_copilot(
             "suggestions": suggestions,
         }
 
-    # 2D-0. LIVE WEATHER, SOLAR RADIATION, AIR QUALITY (OPEN-METEO) & GLOBAL NOAA CO2 PPM
-    mentioned_cities = [info for key, info in CITY_HINTS.items() if re.search(rf"\b{key}", norm)]
+    # 2D-0. LIVE WEATHER, SOLAR RADIATION, AIR QUALITY (OPEN-METEO/MET NORWAY) & GLOBAL NOAA CO2 PPM
+    mentioned_cities = find_provinces_in_text(message)
+    remembered_city = _last_province_from_history(history) if not mentioned_cities else None
+
+    # 2D-00. TÜRKİYE NATIONAL DAILY / MONTHLY / ANNUAL EMISSIONS ANALYST (WORLD BANK + LIVE ARCHIVE)
+    is_tr_national_q = (
+        any(w in norm for w in ("turkiye", "turkey", "ulusal"))
+        and any(
+            w in norm
+            for w in (
+                "yillik", "aylik", "gunluk", "emisyon", "sera gazi", "milyon ton",
+                "karbon verisi", "verileri", "envanter", "national", "world bank",
+            )
+        )
+        and not any(w in norm for w in ("evced", "ab-27", "ab27", "sebeke", "faktor"))
+    )
+    if is_tr_national_q:
+        nat = get_turkiye_national_data()
+        s = nat["summary"]
+        reply = (
+            f"**Türkiye Ulusal İklim & Sera Gazı Veri Özeti (Günlük · Aylık · Yıllık)**\n\n"
+            f"**1. Yıllık Ulusal Envanter ({s['latest_year']} — {nat['sources']['annual']})**\n"
+            f"• **Toplam Sera Gazı (GHG):** **`{s['annual_ghg_mt']:.2f} Mt CO₂e/yıl`** *(Önceki yıla göre `{s['yoy_change_pct']:+.2f}%`)*\n"
+            f"• **Toplam CO₂ Emisyonu:** `{s['annual_co2_mt']:.2f} Mt CO₂/yıl` · **Kişi Başı CO₂:** `{s['co2_per_capita_t']:.2f} t/kişi` *(TÜİK NIR toplam GHG: `6.40 t/kişi`)*\n"
+            f"• **Ulusal Hedef:** 2053 Net Sıfır Emisyon Stratejisi (Paris Anlaşması)\n\n"
+            f"**2. Aylık Mevsimsel Yük ({s['monthly_label']} — {nat['sources']['monthly']})**\n"
+            f"• **Bu Ayın Tahmini Ulusal Emisyonu:** **`{s['monthly_est_ghg_mt']:.2f} Mt CO₂e/ay`**\n"
+            f"• Kış aylarında (Oca–Şub–Ara) ısınma yüküyle aylık emisyon yaz ortalamasının ~%30–35 üzerine çıkar.\n\n"
+            f"**3. Günlük Canlı Nabız (Bugün — {nat['sources']['daily']})**\n"
+            f"• **Bugünkü Ulusal Tempo:** **`{s['daily_est_ghg_mt']:.2f} Mt CO₂e/gün`** · Ulusal EAQI: `{s['daily_eaqi']}` · PM2.5: `{s['daily_pm25']} µg/m³`\n"
+            f"• **Küresel Atmosferik CO₂ (NOAA):** **`{s['global_co2_ppm']:.2f} ppm`**\n\n"
+            f"*Genel Bakış ekranındaki **Türkiye Ulusal Veri Merkezi** kartından Günlük / Aylık / Yıllık canlı grafikleri anlık inceleyebilirsin.*"
+        )
+        return {
+            "reply": reply,
+            "engine": "karbonai-national-analyst",
+            "confidence": 0.99,
+            "metrics": [
+                {"label": f"Yıllık ({s['latest_year']})", "value": f"{s['annual_ghg_mt']:.1f} Mt"},
+                {"label": f"Aylık ({s['monthly_label']})", "value": f"{s['monthly_est_ghg_mt']:.1f} Mt"},
+                {"label": "Günlük Tempo", "value": f"{s['daily_est_ghg_mt']:.2f} Mt/gün"},
+                {"label": "NOAA CO₂", "value": f"{s['global_co2_ppm']:.1f} ppm"},
+            ],
+            "actions": [
+                {"type": "open_national", "label": "Türkiye Günlük/Aylık/Yıllık Grafiğini Aç →"},
+            ],
+            "suggestions": [
+                "Mardin hakkında canlı bilgi ver",
+                "Atmosferdeki CO₂ şu an kaç ppm?",
+                "EVÇED vs AB-27 farkı nedir?",
+                "Profilimi analiz et",
+            ],
+        }
+
     if any(
         w in norm
         for w in (
@@ -474,18 +664,23 @@ def run_ai_copilot(
             "canli hava", "sicaklik", "hava durumu", "bugun hava", "gunes isinimi", "air quality",
         )
     ):
-        target_city = mentioned_cities[0]["key"] if mentioned_cities else "ankara"
+        target_city = (
+            mentioned_cities[0]["key"]
+            if mentioned_cities
+            else (remembered_city["key"] if remembered_city else "ankara")
+        )
         live = get_city_live_climate(target_city)
         w = live["weather"]
         aq = live["air_quality"]
         temp_s = f"{w['temperature_c']:.1f}°C" if isinstance(w.get("temperature_c"), (int, float)) else "—"
-        rad_s = f"{w['shortwave_radiation_wm2']:.0f} W/m²" if isinstance(w.get("shortwave_radiation_wm2"), (int, float)) else "—"
+        hum_s = f"Nem %{w['humidity_pct']:.0f}" if isinstance(w.get("humidity_pct"), (int, float)) else ""
+        rad_s = f"{w['shortwave_radiation_wm2']:.0f} W/m²" if isinstance(w.get("shortwave_radiation_wm2"), (int, float)) else (hum_s or "—")
         aqi_s = f"{aq['european_aqi']} ({aq['aqi_label_tr']})" if aq.get("european_aqi") is not None else "—"
         pm25_s = f"{aq['pm2_5']:.1f} µg/m³" if isinstance(aq.get("pm2_5"), (int, float)) else "—"
         no2_s = f"{aq['no2']:.1f} µg/m³" if isinstance(aq.get("no2"), (int, float)) else "—"
         reply = (
-            f"**{live['city_name']} Canlı İklim & Hava Kalitesi Telemetrisi** *(Open-Meteo Canlı Veri)*:\n"
-            f"• **Anlık Sıcaklık & Güneş Işınımı:** `{temp_s}` · `{rad_s}`\n"
+            f"**{live['city_name']} Canlı İklim & Hava Kalitesi Telemetrisi** *({w.get('source', 'Canlı')} + Open-Meteo AQI)*:\n"
+            f"• **Anlık Sıcaklık & Atmosfer:** `{temp_s}` · `{rad_s}`\n"
             f"• **Avrupa Hava Kalitesi (EAQI):** `{aqi_s}` · **PM2.5:** `{pm25_s}` · **NO₂:** `{no2_s}`\n"
             f"• **Canlı Enerji Yorumu:** {live['live_advice_tr']}"
         )
@@ -495,7 +690,7 @@ def run_ai_copilot(
             {"label": "PM2.5", "value": pm25_s},
         ]
         actions.append({"type": "apply_patch", "label": f"{live['city_name']} İklim Profilini Yükle →", "patch": {"city": live["city_key"]}})
-        suggestions = ["Atmosferdeki CO₂ şu an kaç ppm?", "Tüm senaryoları kıyasla", "Sera etkisi nedir?"]
+        suggestions = ["Atmosferdeki CO₂ şu an kaç ppm?", "Türkiye'nin yıllık emisyon verileri nedir?", "Sera etkisi nedir?"]
         return {
             "reply": reply,
             "engine": "karbonai-live-telemetry",
@@ -641,9 +836,9 @@ def run_ai_copilot(
             "suggestions": suggestions,
         }
 
-    # 2D-3. SOLAR ROOFTOP (GES) GEPA ADVISOR
+    # 2D-3. SOLAR ROOFTOP (GES) GEPA ADVISOR (ALL 81 PROVINCES + MEMORY)
     if pred_intent == "solar_ges" or any(w in norm for w in ("gunes panel", "cati ges", "ges kursam", "amorti", "gepa", "solar pv")):
-        city_obj = mentioned_cities[0] if mentioned_cities else TURKIYE_CITIES["ankara"]
+        city_obj = mentioned_cities[0] if mentioned_cities else (remembered_city or TURKIYE_CITIES["ankara"])
         # 3 kWp residential rooftop PV system (~18 m2, 0.78 performance ratio)
         annual_gen_kwh = round(3.0 * city_obj["solar_kwh_m2"] * 0.78)
         evced_lv = reg.get("electricity_tr_consumption_lv").value
@@ -699,6 +894,12 @@ def run_ai_copilot(
                 "actions": actions,
                 "suggestions": suggestions,
             }
+
+    # 2D-5. SINGLE-PROVINCE DEEP LIVE DOSSIER (ANY OF ALL 81 PROVINCES — EVEN JUST TYPING "Mardin" OR "Rize"!)
+    if len(mentioned_cities) == 1 and not any(
+        w in norm for w in ("profilim", "evced", "ab-27", "ab27", "30 gun", "gecmis", "trend")
+    ):
+        return _build_province_dossier(mentioned_cities[0], calc_input, reg, is_tr)
 
     # 2E. DEEP LINE-ITEM CATEGORY DIAGNOSTIC ("Ulaşımım / Beslenmem / Isınmam / Elektriğim / Atığım neden yüksek?")
     cat_detect = [
