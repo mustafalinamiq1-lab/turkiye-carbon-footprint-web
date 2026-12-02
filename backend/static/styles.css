@@ -2397,7 +2397,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   border: 1px solid rgba(244, 63, 94, 0.4);
   color: var(--rose);
 }
-.site-announcement {
+.site-announcement,
+.site-announcement-bar {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2408,10 +2409,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   border: 1px solid var(--accent-border);
   background: var(--accent-soft);
   color: var(--ink);
+  flex-wrap: wrap;
 }
-.site-announcement.cyan { border-color: rgba(6, 182, 212, 0.42); background: rgba(6, 182, 212, 0.13); }
-.site-announcement.amber { border-color: rgba(245, 158, 11, 0.42); background: rgba(245, 158, 11, 0.14); }
-.site-announcement.rose { border-color: rgba(244, 63, 94, 0.42); background: rgba(244, 63, 94, 0.14); }
+.site-announcement.cyan,
+.site-announcement-bar.cyan { border-color: rgba(6, 182, 212, 0.42); background: rgba(6, 182, 212, 0.13); }
+.site-announcement.amber,
+.site-announcement-bar.amber { border-color: rgba(245, 158, 11, 0.42); background: rgba(245, 158, 11, 0.14); }
+.site-announcement.rose,
+.site-announcement-bar.rose { border-color: rgba(244, 63, 94, 0.42); background: rgba(244, 63, 94, 0.14); }
 
 .custom-mod-grid {
   display: grid;
@@ -2468,6 +2473,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 
 .hidden { display: none !important; }
 
+/* PREVENT HORIZONTAL OVERFLOW ON FLEX/GRID CHILDREN */
+html, body { overflow-x: clip; max-width: 100vw; }
+.app-shell > *, .main, .main-col, .content, .studio-grid > *, .viz-stack, .card { min-width: 0; max-width: 100%; }
+
+.mobile-side-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.62);
+  z-index: 78;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.mobile-side-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* RESPONSIVE */
 @media (max-width: 1220px) {
   .flagship-hero { grid-template-columns: 164px minmax(0, 1fr); }
@@ -2480,19 +2503,171 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .app-shell { grid-template-columns: 1fr; }
   .sidebar {
     position: fixed;
+    top: 0;
+    bottom: 0;
     left: 0;
+    height: 100dvh;
+    z-index: 82;
     transform: translateX(-100%);
     transition: transform 0.24s ease;
-    width: 266px;
+    width: min(278px, 84vw);
     box-shadow: var(--shadow-lg);
+    overflow-y: auto;
   }
   .sidebar.open { transform: translateX(0); }
-  .mobile-menu-btn { display: grid; }
-  .crumb-root, .crumb-sep, .cmd-trigger span:not(.kbd) { display: none; }
-  .topbar { padding: 0 12px; gap: 6px; }
-  .flagship-hero { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .rail-toggle-btn { display: none !important; }
+  .mobile-menu-btn { display: grid; flex-shrink: 0; }
+
+  /* Airtight Mobile Topbar — 0px overflow on 360-430px phones */
+  .topbar {
+    padding: 0 10px;
+    gap: 6px;
+    height: 56px;
+    max-width: 100vw;
+    overflow: hidden;
+  }
+  .top-left {
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .crumb {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .crumb-root, .crumb-sep { display: none; }
+  .crumb-cur,
+  .crumb-title {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cmd-trigger {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .cmd-trigger span { display: none; }
+  .top-right {
+    flex-shrink: 0;
+    gap: 5px;
+    min-width: 0;
+  }
+  #version-select { display: none; }
+  .top-action-group { display: none; }
+  #top-auth-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    max-width: 106px;
+  }
+  #top-auth-lbl {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #top-logout-btn {
+    height: 32px;
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  #top-logout-btn span { display: none; }
+  .top-right .btn-primary.btn-emerald {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+
+  /* Content & Live Telemetry Bar */
+  .content { padding: 12px 12px 86px; gap: 12px; }
+  .live-telemetry-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 12px;
+  }
+  .lt-badge { align-self: flex-start; }
+  .lt-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    width: 100%;
+  }
+  .lt-pill {
+    min-width: 0;
+    width: 100%;
+    padding: 6px 8px;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .lt-advice {
+    grid-column: 1 / -1;
+    min-width: 0;
+    width: 100%;
+    white-space: normal;
+    word-break: break-word;
+    font-size: 11.5px;
+  }
+  .live-telemetry-bar > .icon-btn { align-self: flex-end; }
+
+  /* Hero, Workbench Tabs & Cards */
+  .flagship-hero {
+    grid-template-columns: 1fr;
+    text-align: center;
+    justify-items: center;
+    padding: 16px 14px;
+    gap: 14px;
+  }
+  .hero-center { width: 100%; align-items: center; }
+  .hero-eyebrow, .hero-headline { justify-content: center; }
+  .hero-big-num { font-size: 38px; }
+  .budget-meter { width: 100%; }
+  .coach-card { width: 100%; text-align: left; }
   .equiv-strip, .grid-2, .opt-grid-3 { grid-template-columns: 1fr; }
   .donut-wrap { grid-template-columns: 1fr; justify-items: center; }
+
+  .workbench-tabs {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 8px;
+    max-width: 100%;
+  }
+  .workbench-tabs::-webkit-scrollbar { display: none; }
+  .wb-tab { flex: 0 0 auto; padding: 7px 10px; }
+  .wb-body { padding: 14px 12px; }
+  .viz-card { padding: 14px 12px; }
+  .sus-q-text { min-width: 0; width: 100%; }
+  .table-toolbar { padding: 12px; flex-wrap: wrap; gap: 8px; }
+  .search-box { width: 100%; }
+
+  /* Mobile KarbonAI & Floating Buttons */
+  .ai-fab {
+    right: 12px;
+    bottom: 14px;
+    height: 42px;
+    padding: 0 14px 0 12px;
+    font-size: 12.5px;
+  }
+  .ai-panel,
+  .ai-panel.wide {
+    left: 10px;
+    right: 10px;
+    bottom: 66px;
+    width: auto;
+    height: min(74dvh, 560px);
+    border-radius: 16px;
+  }
+  .back-to-top { right: 14px; bottom: 64px; width: 34px; height: 34px; }
+  .toast { left: 12px; right: 12px; bottom: 66px; text-align: center; }
 }
 @media print {
   .sidebar, .topbar, .no-print { display: none !important; }

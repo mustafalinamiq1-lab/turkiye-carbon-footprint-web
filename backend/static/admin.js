@@ -175,10 +175,18 @@ async function verifyExistingSession() {
   }
 }
 
+function toggleMobileRail(force) {
+  const rail = $("rail");
+  if (!rail) return;
+  const open = typeof force === "boolean" ? force : !rail.classList.contains("open");
+  rail.classList.toggle("open", open);
+  $("backdrop")?.classList.toggle("open", open);
+}
+
 /* ========== NAVIGATION ========== */
 function switchSection(sec) {
   currentSection = sec;
-  $("rail")?.classList.remove("open");
+  toggleMobileRail(false);
   Object.keys(SECTION_TITLES).forEach(k => {
     $(`sec-${k}`)?.classList.toggle("hidden", k !== sec);
     document.querySelector(`.nav-btn[data-sec="${k}"]`)?.classList.toggle("active", k === sec);
@@ -507,6 +515,7 @@ async function saveUserEdit(userId) {
 
 function closeOverlays() {
   $("backdrop")?.classList.remove("open");
+  $("rail")?.classList.remove("open");
   $("user-drawer")?.classList.remove("open");
   $("user-drawer")?.setAttribute("aria-hidden", "true");
   $("create-user-modal")?.classList.remove("open");

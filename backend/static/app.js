@@ -300,7 +300,13 @@ function restoreStudioStateIfAny() {
   }
 }
 
-function toggleSidebar() { $("sidebar").classList.toggle("open"); }
+function toggleSidebar(force) {
+  const sb = $("sidebar");
+  if (!sb) return;
+  const open = typeof force === "boolean" ? force : !sb.classList.contains("open");
+  sb.classList.toggle("open", open);
+  $("mobile-side-backdrop")?.classList.toggle("open", open);
+}
 function toggleSidebarCollapse(forceState) {
   const collapsed = typeof forceState === "boolean"
     ? forceState
@@ -316,6 +322,7 @@ function switchView(v, updateUrl = true) {
   const target = VIEW_KEYS[v] ? v : "overview";
   currentView = target;
   $("sidebar")?.classList.remove("open");
+  $("mobile-side-backdrop")?.classList.remove("open");
   Object.keys(VIEW_KEYS).forEach(k => {
     $(`view-${k}`)?.classList.toggle("hidden", k !== target);
     document.querySelector(`.side-item[data-view="${k}"]`)?.classList.toggle("active", k === target);

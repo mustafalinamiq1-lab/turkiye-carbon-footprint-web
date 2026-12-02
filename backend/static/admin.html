@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/admin.css?v=20261202h" />
+  <link rel="stylesheet" href="/static/admin.css?v=20261202i" />
 </head>
 <body>
 
@@ -141,6 +141,7 @@
           <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="rail-actor-name">Yönetici</div>
           <div class="mono" style="font-size:10.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="rail-actor-email">—</div>
         </div>
+        <a href="/" target="_blank" rel="noopener noreferrer" class="btn" style="width:100%;justify-content:center;">Ana Siteyi Aç ↗</a>
         <button type="button" class="btn btn-danger" style="width:100%;justify-content:center;" onclick="adminLogout()">Güvenli Çıkış</button>
       </div>
     </aside>
@@ -149,13 +150,13 @@
     <div class="main-col">
       <header class="topbar">
         <div class="top-l">
-          <button type="button" class="btn mobile-menu-btn" onclick="document.getElementById('rail').classList.toggle('open')">☰</button>
-          <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);"></span>
+          <button type="button" class="btn mobile-menu-btn" onclick="toggleMobileRail()" aria-label="Menü">☰</button>
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);flex-shrink:0;"></span>
           <strong style="font-size:14.5px;" id="sec-title">Genel Bakış</strong>
           <span class="pill mono" id="top-env-pill">PRODUCTION</span>
         </div>
         <div class="top-r">
-          <a href="/" target="_blank" rel="noopener noreferrer" class="btn">Ana Siteyi Aç ↗</a>
+          <a href="/" target="_blank" rel="noopener noreferrer" class="btn top-site-link">Ana Siteyi Aç ↗</a>
           <button type="button" class="btn" onclick="toggleTheme()" id="theme-btn">Açık Mod</button>
           <button type="button" class="btn btn-primary" onclick="refreshAll()">↻ Yenile</button>
         </div>
@@ -490,6 +491,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/admin.js?v=20261202h"></script>
+  <script src="/static/admin.js?v=20261202i"></script>
 </body>
 </html>
