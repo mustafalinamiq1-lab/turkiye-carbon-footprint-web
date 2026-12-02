@@ -882,3 +882,38 @@ def test_live_location_walking_daily_report_and_pwa() -> None:
     assert rep["total_distance_km"] > 4.0
     assert rep["cleanest_stop"]["district"] == "Kadıköy"
     assert rep["daily_score"] >= 50
+
+    # 6. Regression test: multi-turn AI chat with >1,200-char previous assistant reply in history must return 200 (never 422)
+    email = f"hist_user_{uuid.uuid4().hex[:8]}@example.com"
+    r_reg = _request(
+        "POST",
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "password": "StrongPassword123!",
+            "display_name": "Mobile Tester",
+            "preferred_language": "tr",
+            "kvkk_accepted": True,
+        },
+    )
+    assert r_reg.status_code == 201
+    hdr = {"Authorization": f"Bearer {r_reg.json()['access_token']}"}
+    long_prev_reply = "A" * 2400
+    r_ai = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=hdr,
+        json={
+            "message": "Kadıköy'de yürüyüş için en temiz alan neresi?",
+            "calculation": SAMPLE_PAYLOAD,
+            "history": [
+                {"role": "user", "content": "İlk soru"},
+                {"role": "assistant", "content": long_prev_reply},
+            ],
+            "language": "tr",
+            "persona": "scientist",
+        },
+    )
+    assert r_ai.status_code == 200
+    assert "Kadıköy" in r_ai.json()["reply"]
+    _request("DELETE", "/api/v1/privacy/account", headers=hdr)

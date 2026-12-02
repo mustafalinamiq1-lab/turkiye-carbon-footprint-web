@@ -215,13 +215,13 @@ class SusSubmitRequest(BaseModel):
 
 class AiChatMessage(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(..., min_length=1, max_length=1200)
+    content: str = Field(default="", max_length=8000)
 
 
 class AiChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=1000)
-    calculation: CalculationRequest
-    history: list[AiChatMessage] = Field(default_factory=list, max_length=12)
+    message: str = Field(..., min_length=1, max_length=2000)
+    calculation: CalculationRequest = Field(default_factory=CalculationRequest)
+    history: list[AiChatMessage] = Field(default_factory=list, max_length=16)
     language: Literal["tr", "en"] = "tr"
     persona: Literal["scientist", "coach", "finance", "jury"] = "scientist"
 

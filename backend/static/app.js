@@ -3896,17 +3896,29 @@ async function sendAiPrompt(text) {
 
   try {
     const payload = lastPayload || buildPayload();
-    const res = await fetch("/api/v1/ai/chat", {
+    const safeHistory = aiHistory
+      .slice(-8)
+      .filter(m => m && (m.role === "user" || m.role === "assistant") && String(m.content || "").trim().length > 0)
+      .map(m => ({ role: m.role, content: String(m.content).slice(0, 900) }));
+
+    const postAi = (hist) => fetch("/api/v1/ai/chat", {
       method: "POST",
       headers: authHeaders(),
       body: JSON.stringify({
-        message: clean,
+        message: clean.slice(0, 1500),
         calculation: payload,
-        history: aiHistory.slice(-8),
-        language: lang,
-        persona: aiPersona
+        history: hist,
+        language: lang === "en" ? "en" : "tr",
+        persona: AI_PERSONA_LABELS[aiPersona] ? aiPersona : "scientist"
       })
     });
+
+    let res = await postAi(safeHistory);
+    // Auto-recover seamlessly if any old history/state caused a 422 validation error
+    if (res.status === 422 && safeHistory.length) {
+      aiHistory = [];
+      res = await postAi([]);
+    }
     const data = await res.json();
     typingEls.forEach(el => el.remove());
     if (res.status === 401) {
@@ -3916,12 +3928,16 @@ async function sendAiPrompt(text) {
       return;
     }
     if (!res.ok) {
-      appendAiBubble("assistant", data.detail || "KarbonAI şu an yanıt veremedi.");
+      const errMsg = Array.isArray(data?.detail)
+        ? data.detail.map(e => e?.msg || "").filter(Boolean).join(" · ")
+        : (typeof data?.detail === "string" ? data.detail : "KarbonAI şu an yanıt veremedi.");
+      appendAiBubble("assistant", errMsg || "KarbonAI şu an yanıt veremedi.");
       return;
     }
-    aiHistory.push({ role: "user", content: clean });
-    aiHistory.push({ role: "assistant", content: data.reply || "" });
-    appendAiBubble("assistant", data.reply || "", {
+    const replyText = typeof data.reply === "string" ? data.reply : String(data.reply || "");
+    aiHistory.push({ role: "user", content: clean.slice(0, 900) });
+    aiHistory.push({ role: "assistant", content: replyText.slice(0, 900) });
+    appendAiBubble("assistant", replyText, {
       metrics: data.metrics,
       actions: data.actions,
       bars: data.bars,

@@ -3211,6 +3211,12 @@ button, a, input, select { touch-action: manipulation; }
     border-radius: 16px;
     z-index: 95;
   }
+  .ai-panel .ai-head {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  #ai-wide-btn,
+  #ai-export-btn { display: none !important; }
   .ai-lock-gate {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
