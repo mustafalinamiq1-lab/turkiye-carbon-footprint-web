@@ -170,6 +170,7 @@ _FRONTEND_PAGE_PATHS = (
     "/faktor-defteri",
     "/kiyaslama-kvkk",
     "/tez-metodoloji",
+    "/hakkinda",
 )
 
 

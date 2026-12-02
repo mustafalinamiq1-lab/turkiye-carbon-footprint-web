@@ -457,6 +457,110 @@ def run_ai_copilot(
             "suggestions": suggestions,
         }
 
+    # 1B. TARGET TONNAGE GREEDY OPTIMIZER ("Hedefim 2.5 ton, nasıl inerim?" / "2 tona inmek istiyorum")
+    m_target = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:ton|t\b)", norm)
+    is_target_q = bool(m_target) and any(
+        w in norm for w in ("hedef", "inmek", "inerim", "dusur", "ulasmak", "ulasir", "inme", "reach", "target", "get to")
+    )
+    if is_target_q and m_target:
+        target_t = max(0.5, min(20.0, float(m_target.group(1).replace(",", "."))))
+        if total_t <= target_t:
+            reply = (
+                f"{greet_prefix}Harika haber! Mevcut ayak izin (**{total_t:.2f} t/yıl**) şimdiden hedeflediğin **{target_t:.2f} t/yıl** sınırının altında! "
+                f"Daha da aşağı inmek için ilk 3 aksiyonla **{max(0.5, total_t - top3_sum):.2f} t/yıl** düzeyine kadar düşebilirsin."
+            )
+            chosen_ids = top3_ids
+            sim_t = max(0.5, total_t - top3_sum)
+        else:
+            chosen_ids = []
+            sim_t = total_t
+            for rec in recs:
+                trial_ids = chosen_ids + [rec.id]
+                w_trial = apply_what_if(calc_input, trial_ids)
+                chosen_ids = trial_ids
+                sim_t = w_trial.new_annual_t_co2e
+                if sim_t <= target_t:
+                    break
+            saved_t = max(0.0, total_t - sim_t)
+            est_tl = round(saved_t * 4850)
+            chosen_objs = [r for r in recs if r.id in chosen_ids]
+            reached = sim_t <= target_t
+            header = (
+                f"**{target_t:.2f} t CO₂e/yıl Hedefi İçin Optimum Azaltım Çözümü ({len(chosen_objs)} Hamle)**"
+                if reached
+                else f"**{target_t:.2f} t Hedefine En Yakın Fizibilite Çözümü ({len(chosen_objs)} Hamle → {sim_t:.2f} t)**"
+            )
+            lines = [header, ""]
+            for i, rec in enumerate(chosen_objs, 1):
+                lines.append(f"{i}. **{rec.title_tr}** — **-{rec.estimated_saving_t_co2e_year:.2f} t/yıl**")
+            lines.append(
+                f"\n• **Sonuç:** `{total_t:.2f} t` → **`{sim_t:.2f} t/yıl`** (**-{saved_t:.2f} t · ~{est_tl:,} TL/yıl tasarruf**)"
+            )
+            reply = "\n".join(lines)
+        max_bar = max(total_t, target_t, 2.0)
+        bars = [
+            {"label": "Mevcut Profil", "value": f"{total_t:.2f} t", "pct": round((total_t / max_bar) * 100, 1), "color": "#fb7185"},
+            {"label": "Optimum Çözüm", "value": f"{sim_t:.2f} t", "pct": round((sim_t / max_bar) * 100, 1), "color": "#10b981"},
+            {"label": "Hedefin", "value": f"{target_t:.2f} t", "pct": round((target_t / max_bar) * 100, 1), "color": "#22d3ee"},
+        ]
+        return {
+            "reply": reply,
+            "engine": "karbonai-target-optimizer",
+            "confidence": 0.99,
+            "metrics": [
+                {"label": "Hedef", "value": f"{target_t:.2f} t"},
+                {"label": "Çözüm", "value": f"{sim_t:.2f} t"},
+                {"label": "Gerekli Hamle", "value": f"{len(chosen_ids)} aksiyon"},
+            ],
+            "bars": bars,
+            "actions": [
+                {"type": "apply_whatif", "label": f"Bu {len(chosen_ids)} Aksiyonu Şelalede Uygula →", "action_ids": chosen_ids},
+            ],
+            "suggestions": ["Yıllık TL tasarrufum ne olur?", "30 günlük azaltım planı oluştur", "Profilimi analiz et"],
+        }
+
+    # 1C. TURKISH UTILITY BILL (TL) -> CARBON INSTANT CONVERTER ("Elektrik 2000 TL ödüyorum kaç kg CO2?")
+    m_tl = re.search(r"(\d{3,6})\s*(?:tl|lira)", norm)
+    if m_tl and any(w in norm for w in ("elektrik", "dogalgaz", "fatura", "oduyorum", "geliyor", "gelse")):
+        tl_amt = float(m_tl.group(1))
+        is_gas = "dogalgaz" in norm or "kombi" in norm
+        if is_gas:
+            m3_mo = tl_amt / TRY_PER_M3_GAS
+            ef_ng = reg.get("heating_natural_gas").value
+            kg_yr = m3_mo * 12.0 * ef_ng
+            patch_bill = {"natural_gas_m3_per_month": round(m3_mo)}
+            reply = (
+                f"**{tl_amt:,.0f} TL/ay Doğalgaz Faturası → Canlı Karbon Dönüşümü (BOTAŞ + IPCC)**\n"
+                f"• **Tahmini Aylık Tüketim:** `{m3_mo:.0f} m³/ay` *(Referans: {TRY_PER_M3_GAS:.2f} TL/m³)*\n"
+                f"• **Yıllık Toplam Salım:** **`{kg_yr:.0f} kg ({kg_yr / 1000:.2f} t) CO₂e/yıl`** *(Faktör: {ef_ng} kg/m³)*\n"
+                f"• **Fiziksel Eşdeğer:** ≈ **{round(kg_yr / 22)} yetişkin ağaç** · Kombiyi 1°C kısmak yılda ~**{kg_yr * 0.06:.0f} kg** kurtarır."
+            )
+            lbl_btn = f"Doğalgazı {round(m3_mo)} m³/ay Olarak Uygula →"
+        else:
+            kwh_mo = tl_amt / TRY_PER_KWH
+            ef_lv = reg.get("electricity_tr_consumption_lv").value
+            kg_yr = kwh_mo * 12.0 * ef_lv
+            patch_bill = {"monthly_kwh": round(kwh_mo)}
+            reply = (
+                f"**{tl_amt:,.0f} TL/ay Elektrik Faturası → Canlı Karbon Dönüşümü (EPDK + EVÇED LV)**\n"
+                f"• **Tahmini Aylık Tüketim:** `{kwh_mo:.0f} kWh/ay` *(Referans: {TRY_PER_KWH:.2f} TL/kWh)*\n"
+                f"• **Yıllık Toplam Salım:** **`{kg_yr:.0f} kg ({kg_yr / 1000:.2f} t) CO₂e/yıl`** *(EVÇED LV: {ef_lv} kg/kWh)*\n"
+                f"• **Fiziksel Eşdeğer:** ≈ **{round(kg_yr / 22)} yetişkin ağaç** · YEK-G/GES (%80) ile yıllık **-{kg_yr * 0.80:.0f} kg** düşer!"
+            )
+            lbl_btn = f"Elektriği {round(kwh_mo)} kWh/ay Olarak Uygula →"
+        return {
+            "reply": reply,
+            "engine": "karbonai-bill-converter",
+            "confidence": 0.98,
+            "metrics": [
+                {"label": "Aylık Fatura", "value": f"{tl_amt:,.0f} TL"},
+                {"label": "Yıllık Salım", "value": f"{kg_yr / 1000:.2f} t CO₂e"},
+                {"label": "Ağaç Eşdeğeri", "value": f"{round(kg_yr / 22)} ağaç"},
+            ],
+            "actions": [{"type": "apply_patch", "label": lbl_btn, "patch": patch_bill}],
+            "suggestions": ["Çatıya GES kursam kaç yılda amorti eder?", "Hedefim 2.5 ton, nasıl inerim?", "Profilimi analiz et"],
+        }
+
     # 2. LIVE WHAT-IF SIMULATION BY CHAT ("Elektrikli araca geçsem ne kadar düşer?")
     matched_actions = _match_what_if_actions(norm, avail_ids)
     is_whatif_q = bool(matched_actions) and any(
@@ -883,11 +987,18 @@ def run_ai_copilot(
                 }
             )
             suggestions = ["Tüm senaryoları kıyasla", "Profilimi analiz et", "Çatıya GES kursam kaç yılda amorti eder?"]
+            max_kg = max(kg_flt, kg_car, 1.0)
             return {
                 "reply": reply,
                 "engine": "karbonai-route-advisor",
                 "confidence": intent_conf,
                 "metrics": metrics,
+                "bars": [
+                    {"label": "✈️ Uçak (RF)", "value": f"{kg_flt:.0f} kg", "pct": round((kg_flt / max_kg) * 100, 1), "color": "#fb7185"},
+                    {"label": "🚗 Benzinli", "value": f"{kg_car:.0f} kg", "pct": round((kg_car / max_kg) * 100, 1), "color": "#f59e0b"},
+                    {"label": "🚌 Otobüs", "value": f"{kg_bus:.0f} kg", "pct": round((kg_bus / max_kg) * 100, 1), "color": "#22d3ee"},
+                    {"label": "🚄 YHT Tren", "value": f"{kg_yht:.0f} kg", "pct": round((kg_yht / max_kg) * 100, 1), "color": "#10b981"},
+                ],
                 "actions": actions,
                 "suggestions": suggestions,
             }
@@ -945,11 +1056,18 @@ def run_ai_copilot(
         if s3_ids:
             actions.append({"type": "apply_whatif", "label": "S3 Paris Senaryosunu Yükle", "action_ids": s3_ids})
         suggestions = ["Çatıya GES kursam kaç yılda amorti eder?", "Yıllık TL tasarrufum ne olur?", "30 günlük azaltım planı oluştur"]
+        max_s = max(total_t, 2.0)
         return {
             "reply": reply,
             "engine": "karbonai-scenario-strategist",
             "confidence": intent_conf,
             "metrics": metrics,
+            "bars": [
+                {"label": "S0 Mevcut", "value": f"{total_t:.2f} t", "pct": 100.0, "color": "#94a3b8"},
+                {"label": "S1 Hızlı", "value": f"{t1:.2f} t", "pct": round((t1 / max_s) * 100, 1), "color": "#f59e0b"},
+                {"label": "S2 Dengeli", "value": f"{t2:.2f} t", "pct": round((t2 / max_s) * 100, 1), "color": "#22d3ee"},
+                {"label": "S3 Paris", "value": f"{t3:.2f} t", "pct": round((t3 / max_s) * 100, 1), "color": "#10b981"},
+            ],
             "actions": actions,
             "suggestions": suggestions,
         }
@@ -1335,10 +1453,22 @@ def run_ai_copilot(
         "Elektrikli araca geçsem ne kadar düşer?",
         "30 günlük azaltım planı oluştur",
     ]
+    max_cat_t = max((c.annual_t_co2e for c in sorted_cats), default=1.0) or 1.0
+    cat_cols = {"transport": "#38bdf8", "electricity": "#22d3ee", "heating": "#fb7185", "diet": "#10b981", "waste": "#a78bfa"}
     return {
         "reply": reply,
         "engine": engine_name,
+        "confidence": 0.96,
         "metrics": metrics,
+        "bars": [
+            {
+                "label": cat_labels[c.category],
+                "value": f"{c.annual_t_co2e:.2f} t (%{c.share_pct:.0f})",
+                "pct": round((c.annual_t_co2e / max_cat_t) * 100, 1),
+                "color": cat_cols.get(c.category, "#10b981"),
+            }
+            for c in sorted_cats
+        ],
         "actions": actions,
         "suggestions": suggestions,
     }

@@ -508,12 +508,32 @@ def test_karbonai_copilot_capabilities() -> None:
     assert r_thesis.json()["engine"] == "karbonai-thesis-coach"
     assert "LOOCV" in r_thesis.json()["reply"]
 
+    # 9. KarbonAI v6: Target Tonnage Optimizer & Utility Bill (TL) Converter
+    r_target = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Hedefim 2.5 ton, nasıl inerim?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_target.status_code == 200
+    assert r_target.json()["engine"] == "karbonai-target-optimizer"
+    assert len(r_target.json().get("bars", [])) == 3
+
+    r_bill = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Aylık 2000 TL elektrik faturası kaç kg CO2?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_bill.status_code == 200
+    assert r_bill.json()["engine"] == "karbonai-bill-converter"
+
     # Clean up test user
     _request("DELETE", "/api/v1/privacy/account", headers=headers)
 
 
 def test_multipage_frontend_routes_return_200() -> None:
-    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji"):
+    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda"):
         resp = _request("GET", path)
         assert resp.status_code == 200, f"Route {path} failed with {resp.status_code}"
         assert "text/html" in (resp.headers.get("content-type") or "")

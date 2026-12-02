@@ -4,7 +4,7 @@ const I18N = {
   tr: {
     brandTag: "Emisyon Stüdyosu", sideWorkspace: "Çalışma Alanı",
     navOverview: "Genel Bakış", navWhatIf: "What-If Simülatör", navAudit: "Hesaplama Dökümü",
-    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", cmdSearch: "Hızlı ara...",
+    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", navAbout: "Site Hakkında", cmdSearch: "Hızlı ara...",
     acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
     eqTreesLbl: "Dengelemek için yıllık yetişkin ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Benzinli otomobil sürüş eşdeğeri",
     coachTitle: "AKILLI İKLİM KOÇU", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
@@ -49,7 +49,7 @@ const I18N = {
   en: {
     brandTag: "Emissions Studio", sideWorkspace: "Workspace",
     navOverview: "Overview", navWhatIf: "What-If Lab", navAudit: "Audit Ledger",
-    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", cmdSearch: "Quick search...",
+    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", navAbout: "About Site", cmdSearch: "Quick search...",
     acadTitle: "Personal Carbon Footprint Calculation System for Türkiye-Specific Lifestyle Emissions",
     eqTreesLbl: "Mature trees needed per year to offset", eqIceLbl: "Annual Arctic sea-ice loss equivalent", eqKmLbl: "Petrol passenger car distance equivalent",
     coachTitle: "SMART CLIMATE COACH", mapTitle: "Interactive Türkiye Regional Climate & Energy Map",
@@ -101,7 +101,7 @@ const CAT_COLORS = {
   waste: "#8b5cf6"
 };
 const CAT_KEYS = { transport: "catTransport", electricity: "catElec", heating: "catHeat", diet: "catDiet", waste: "catWaste" };
-const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic" };
+const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic", about: "navAbout" };
 
 const PERSONAS = {
   student: {
@@ -224,7 +224,8 @@ const VIEW_ROUTES = {
   audit: "/hesaplama-dokumu",
   registry: "/faktor-defteri",
   privacy: "/kiyaslama-kvkk",
-  academic: "/tez-metodoloji"
+  academic: "/tez-metodoloji",
+  about: "/hakkinda"
 };
 const ROUTE_TO_VIEW = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([k, p]) => [p, k]));
 
@@ -331,11 +332,15 @@ function switchView(v, updateUrl = true) {
     }
   }
   window.scrollTo({ top: 0, behavior: "instant" });
-  if (target === "registry" && !allFactors.length) loadFactors();
+  if (target === "registry") {
+    if (!allFactors.length) loadFactors();
+    else populateFactorQuickCalc();
+  }
   if (target === "privacy") { renderBenchmarkMatrix(); renderHistory(); }
   if (target === "whatif" && lastResult) { renderWaterfall(lastResult, lastWhatIf); loadMultiScenarios(); }
   if (target === "audit" && lastResult) renderAuditTable();
   if (target === "academic") renderAcademicView();
+  if (target === "about") renderAboutView();
 }
 
 window.addEventListener("popstate", () => {
@@ -652,6 +657,7 @@ function renderAll(r, wif) {
   }
   renderTrajectoryChart(r);
   renderDonut(r);
+  renderRadarChart(r);
   renderBenchmarks(r, wif);
   renderQuickRecs(r);
   renderFullRecs(r, wif);
@@ -722,6 +728,56 @@ function renderDonut(r) {
       <div class="leg-left"><span class="dot" style="background:${CAT_COLORS[c.category]}"></span><span>${t(CAT_KEYS[c.category])}</span></div>
       <div class="mono" style="font-size:12px;"><strong>${c.annual_t_co2e.toFixed(2)} t</strong> <span style="color:var(--ink-3)">${c.share_pct.toFixed(0)}%</span></div>
     </div>`).join("");
+}
+
+/* 5-AXIS INTERACTIVE SPIDER / RADAR CHART (USER VS TÜRKİYE AVERAGE) */
+function renderRadarChart(r) {
+  const svg = $("radar-svg");
+  if (!svg || !r) return;
+  const cx = 160, cy = 110, R = 70;
+  const trRef = { transport: 1.65, electricity: 0.72, heating: 1.55, diet: 2.10, waste: 0.38 };
+  const axes = [
+    { key: "transport", lbl: t("catTransport") },
+    { key: "electricity", lbl: t("catElec") },
+    { key: "heating", lbl: t("catHeat") },
+    { key: "diet", lbl: t("catDiet") },
+    { key: "waste", lbl: t("catWaste") }
+  ];
+  const userMap = Object.fromEntries(r.categories.map(c => [c.category, c.annual_t_co2e]));
+  const maxVal = Math.max(2.6, ...axes.map(a => Math.max(userMap[a.key] || 0, trRef[a.key])));
+  const ptAt = (idx, frac) => {
+    const ang = -Math.PI / 2 + (idx * 2 * Math.PI) / 5;
+    return [cx + Math.cos(ang) * R * frac, cy + Math.sin(ang) * R * frac];
+  };
+  const poly = (vals) => vals.map((v, i) => ptAt(i, Math.min(1, v / maxVal)).map(n => n.toFixed(1)).join(",")).join(" ");
+
+  const rings = [0.25, 0.5, 0.75, 1.0].map(f =>
+    `<polygon points="${axes.map((_, i) => ptAt(i, f).map(n => n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--border)" stroke-width="0.9"/>`
+  ).join("");
+  const spokes = axes.map((a, i) => {
+    const [x2, y2] = ptAt(i, 1.0);
+    const [lx, ly] = ptAt(i, 1.25);
+    const uVal = (userMap[a.key] || 0).toFixed(2);
+    return `
+      <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--border)" stroke-dasharray="2 3"/>
+      <text x="${lx.toFixed(1)}" y="${(ly + 2).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink-2)">${escHtml(a.lbl)}</text>
+      <text x="${lx.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--accent)" class="mono">${uVal}t</text>
+    `;
+  }).join("");
+
+  const trPoly = poly(axes.map(a => trRef[a.key]));
+  const userPoly = poly(axes.map(a => userMap[a.key] || 0));
+  const dots = axes.map((a, i) => {
+    const [x, y] = ptAt(i, Math.min(1, (userMap[a.key] || 0) / maxVal));
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="var(--accent)" stroke="var(--bg-surface-solid)" stroke-width="1.4"/>`;
+  }).join("");
+
+  svg.innerHTML = `
+    ${rings}${spokes}
+    <polygon points="${trPoly}" fill="rgba(245,158,11,0.10)" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <polygon points="${userPoly}" fill="rgba(16,185,129,0.22)" stroke="var(--accent)" stroke-width="2.1"/>
+    ${dots}
+  `;
 }
 
 function setHoverCat(cat) {
@@ -1831,8 +1887,8 @@ async function renderAcademicView() {
   if (lastResult) {
     const r = lastResult;
     const rssSpan = (r.rss_high_annual_t_co2e - r.rss_low_annual_t_co2e) / 2;
-    const linLow = r.linear_low_annual_t_co2e ?? r.rss_low_annual_t_co2e;
-    const linHigh = r.linear_high_annual_t_co2e ?? r.rss_high_annual_t_co2e;
+    const linLow = r.low_annual_t_co2e ?? r.rss_low_annual_t_co2e;
+    const linHigh = r.high_annual_t_co2e ?? r.rss_high_annual_t_co2e;
     const linSpan = (linHigh - linLow) / 2;
     const reductionPct = linSpan > 0 ? ((1 - rssSpan / linSpan) * 100) : 0;
     const uncEl = $("acad-unc-live");
@@ -1919,7 +1975,8 @@ function getCmdActions() {
     { group: "Görünümler", title: "Şeffaf Hesaplama Dökümü", sub: "Kalem bazlı formül ve kaynaklar", kbd: "3", run: () => switchView("audit") },
     { group: "Görünümler", title: "Türkiye Faktör Defteri (40 Faktör)", sub: "EVÇED, IPCC, DESNZ kayıt defteri", kbd: "4", run: () => switchView("registry") },
     { group: "Görünümler", title: "Kıyaslama Matrisi & KVKK Merkezi", sub: "5 persona, geçmiş ve gizlilik", kbd: "5", run: () => switchView("privacy") },
-    { group: "Görünümler", title: "Tez & Akademik Metodoloji Sunumu", sub: "Canlı EVÇED ablasyonu, RSS & C1–C7", kbd: "6", run: () => switchView("academic") },
+    { group: "Görünümler", title: "Tez & Akademik Metodoloji Sunumu", sub: "Canlı EVÇED ablasyonu, Monte Carlo & SUS", kbd: "6", run: () => switchView("academic") },
+    { group: "Görünümler", title: "Site Hakkında & Sistem Mimarisi", sub: "4 katmanlı mimari, sürüm geçmişi & SSS", kbd: "7", run: () => switchView("about") },
     { group: "Görünümler", title: "SUS Kullanılabilirlik Anketi (C4 & C6)", sub: "Anonim 60 sn anketi → PostgreSQL", kbd: "SUS", run: () => { switchView("academic"); openSusForm(); } },
     { group: "Türkiye Personaları", title: "İstanbul Öğrenci Profili", sub: "Toplu taşıma ağırlıklı · 3.54 t", kbd: "İS", run: () => loadPersona("student", true) },
     { group: "Türkiye Personaları", title: "Ankara Aile Profili", sub: "Otomobil + Doğalgaz · 4.89 t", kbd: "AN", run: () => loadPersona("ankara", true) },
@@ -2020,7 +2077,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeDrawer(); closeAuthModal(); toggleAiPanel(false); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
   if (e.key === "[") { toggleSidebarCollapse(); return; }
-  const views = ["overview", "whatif", "audit", "registry", "privacy", "academic"];
+  const views = ["overview", "whatif", "audit", "registry", "privacy", "academic", "about"];
   const idx = Number(e.key) - 1;
   if (idx >= 0 && idx < views.length) switchView(views[idx]);
 });
@@ -3119,6 +3176,7 @@ async function submitSusSurvey() {
 /* KARBONAI AGENTIC CLIMATE COPILOT (LIVE SIMULATOR + NLP PROFILE + VOICE + XSS-SAFE) */
 let aiHistory = [];
 let aiActionStore = [];
+let aiTextStore = [];
 let aiSpeechRec = null;
 
 function formatAiMarkdown(raw) {
@@ -3129,15 +3187,65 @@ function formatAiMarkdown(raw) {
   return safe;
 }
 
+function toggleAiWide() {
+  $("ai-panel")?.classList.toggle("wide");
+}
+
+function exportAiChat() {
+  if (!aiHistory.length) { showToast("Henüz dışa aktarılacak sohbet mesajı yok."); return; }
+  const md = [
+    "# KarbonAI v6 Sohbet Dökümü",
+    `Tarih: ${new Date().toLocaleString("tr-TR")}`,
+    "",
+    ...aiHistory.map(m => `### ${m.role === "user" ? "Kullanıcı" : "KarbonAI v6"}\n${m.content}\n`)
+  ].join("\n");
+  const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "karbonai-sohbet.md"; a.click();
+  URL.revokeObjectURL(url);
+  showToast("KarbonAI sohbeti Markdown (.md) olarak indirildi!");
+}
+
+async function copyAiText(idx) {
+  const txt = aiTextStore[idx];
+  if (!txt) return;
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast("AI yanıtı panoya kopyalandı!");
+  } catch {
+    showToast("Pano erişimi izni verilmedi.");
+  }
+}
+
+function speakAiText(idx) {
+  const txt = aiTextStore[idx];
+  if (!txt || !window.speechSynthesis) {
+    showToast("Tarayıcı sesli okuma (TTS) desteklemiyor.");
+    return;
+  }
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    return;
+  }
+  const clean = txt.replace(/[*`#•]/g, " ").replace(/\s+/g, " ").trim();
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = lang === "tr" ? "tr-TR" : "en-US";
+  u.rate = 1.05;
+  window.speechSynthesis.speak(u);
+}
+
 function syncAiAuthGate(signedIn) {
   $("ai-lock-gate")?.classList.toggle("hidden", signedIn);
   $("ai-msgs")?.classList.toggle("hidden", !signedIn);
   $("ai-chips")?.classList.toggle("hidden", !signedIn);
   $("ai-input-bar")?.classList.toggle("hidden", !signedIn);
   $("ai-clear-btn")?.classList.toggle("hidden", !signedIn);
+  $("ai-export-btn")?.classList.toggle("hidden", !signedIn);
   if (!signedIn) {
     aiHistory = [];
     aiActionStore = [];
+    aiTextStore = [];
     if ($("ai-msgs")) $("ai-msgs").innerHTML = "";
   }
 }
@@ -3163,7 +3271,7 @@ function renderAiWelcome() {
   const totalStr = lastResult ? `${lastResult.total_annual_t_co2e.toFixed(2)} t CO₂e/yıl` : "canlı profiliniz";
   box.innerHTML = `
     <div class="ai-bubble assistant">
-      ${formatAiMarkdown(`${hello} Ben **KarbonAI**, hesabına ve canlı hesaplama motoruna doğrudan bağlı kişisel iklim asistanınım.\n• Ekrandaki **${totalStr}** profilini ve bulut geçmişini canlı görebiliyorum.\n• İstediğin kategoriyi sorabilir (*"Ulaşımım neden yüksek?"*), şehirleri kıyaslayabilir, **What-If simülasyonu** yaptırabilir veya doğal dille tüketimini anlatıp paneli güncelleyebilirsin.`)}
+      ${formatAiMarkdown(`${hello} Ben **KarbonAI v6**, **%89 LOOCV** doğruluklu BM25 ML + 81 İl canlı telemetri motoruna bağlı kişisel iklim asistanınım.\n• Ekrandaki **${totalStr}** profilini, 81 il canlı hava/AQI akışını ve bulut geçmişini anlık görebiliyorum.\n• *"Hedefim 2.5 ton, nasıl inerim?"*, *"Aylık 2000 TL elektrik faturası kaç kg CO₂?"*, *"Mardin"* veya *"En güneşli 5 il?"* sorabilir; yanıtları tek tıkla **sesli dinleyebilir** veya **panelde uygulatabilirsin**!`)}
     </div>
   `;
 }
@@ -3171,6 +3279,8 @@ function renderAiWelcome() {
 function resetAiChat() {
   aiHistory = [];
   aiActionStore = [];
+  aiTextStore = [];
+  if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel();
   renderAiWelcome();
 }
 
@@ -3181,6 +3291,13 @@ function appendAiBubble(role, text, extras = null) {
   div.className = `ai-bubble ${role}`;
   let html = formatAiMarkdown(text);
 
+  if (extras && Array.isArray(extras.bars) && extras.bars.length) {
+    html += `<div class="ai-bars-box">${extras.bars.map(b => `
+      <div class="ai-bar-row">
+        <div class="ai-bar-top"><span>${escHtml(b.label)}</span><strong class="mono" style="color:${b.color || "var(--accent)"};">${escHtml(b.value)}</strong></div>
+        <div class="ai-bar-track"><div class="ai-bar-fill" style="width:${Math.max(4, Math.min(100, Number(b.pct || 0)))}%;background:${b.color || "var(--accent)"};"></div></div>
+      </div>`).join("")}</div>`;
+  }
   if (extras && Array.isArray(extras.metrics) && extras.metrics.length) {
     html += `<div class="ai-metrics-row">${extras.metrics.map(m =>
       `<span class="ai-metric-chip"><span>${escHtml(m.label)}:</span><strong>${escHtml(m.value)}</strong></span>`
@@ -3191,6 +3308,19 @@ function appendAiBubble(role, text, extras = null) {
       const idx = aiActionStore.push(act) - 1;
       return `<button type="button" class="btn-primary btn-emerald" style="height:30px;font-size:11px;padding:0 11px;" onclick="executeAiAction(${idx})">${escHtml(act.label)}</button>`;
     }).join("")}</div>`;
+  }
+  if (role === "assistant") {
+    const tIdx = aiTextStore.push(text || "") - 1;
+    const eng = extras?.engine ? extras.engine.replace("karbonai-", "") : "v6";
+    const conf = typeof extras?.confidence === "number" ? ` · %${Math.round(extras.confidence * 100)}` : "";
+    html += `
+      <div class="ai-bubble-meta">
+        <span class="mono">KarbonAI · ${escHtml(eng)}${conf}</span>
+        <span class="ai-meta-btns">
+          <button type="button" class="ai-mini-btn" onclick="copyAiText(${tIdx})" title="Yanıtı Kopyala">Kopyala</button>
+          <button type="button" class="ai-mini-btn" onclick="speakAiText(${tIdx})" title="Türkçe Sesli Dinle / Durdur">🔊 Dinle</button>
+        </span>
+      </div>`;
   }
   div.innerHTML = html;
   box.appendChild(div);
@@ -3223,7 +3353,7 @@ function executeAiAction(idx) {
     if (typeof p.monthly_kwh === "number") setVal("monthly_kwh", p.monthly_kwh);
     if (typeof p.natural_gas_m3_per_month === "number") setVal("natural_gas_m3_per_month", p.natural_gas_m3_per_month);
     if (typeof p.household_size === "number") syncHouseholds(p.household_size);
-    if (p.diet_profile) setDietProfile(p.diet_profile);
+    if (p.diet_profile) setDiet(p.diet_profile);
     switchView("overview");
     showToast("KarbonAI: Doğal dilden çıkarılan profil panele uygulandı!");
   } else if (act.type === "draw_route" && act.origin && act.dest) {
@@ -3290,7 +3420,13 @@ async function sendAiPrompt(text) {
     }
     aiHistory.push({ role: "user", content: clean });
     aiHistory.push({ role: "assistant", content: data.reply || "" });
-    appendAiBubble("assistant", data.reply || "", { metrics: data.metrics, actions: data.actions });
+    appendAiBubble("assistant", data.reply || "", {
+      metrics: data.metrics,
+      actions: data.actions,
+      bars: data.bars,
+      engine: data.engine,
+      confidence: data.confidence
+    });
     if (data.suggestions) updateAiSuggestions(data.suggestions);
   } catch {
     typing.remove();
@@ -3344,6 +3480,25 @@ function toggleAiVoice() {
 }
 
 /* MONTE CARLO (2,000 ITERATIONS), AI MODEL CARD, CLIMATE PASSPORT PNG & SHAREABLE URL */
+async function renderAboutView() {
+  try {
+    const [rH, rM] = await Promise.all([
+      fetch("/api/v1/health"),
+      fetch("/api/v1/ai/model-info")
+    ]);
+    if (rH.ok) {
+      const h = await rH.json();
+      if ($("ab-db")) $("ab-db").textContent = (h.database || "PostgreSQL").toUpperCase().includes("POSTGRES") ? "PostgreSQL" : "SQLite";
+    }
+    if (rM.ok) {
+      const m = await rM.json();
+      if ($("ab-ai-acc")) $("ab-ai-acc").textContent = `%${m.loocv_accuracy_pct}`;
+    }
+  } catch {
+    // ignore
+  }
+}
+
 async function loadAiModelCard() {
   try {
     const res = await fetch("/api/v1/ai/model-info");
