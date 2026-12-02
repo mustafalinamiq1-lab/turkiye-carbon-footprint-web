@@ -167,7 +167,7 @@ def _call_optional_llm(
     lang_rule = "Respond in crisp, natural Turkish." if language == "tr" else "Respond in crisp, natural English."
     sys_prompt = (
         "You are KarbonAI, an expert Türkiye climate scientist and personal carbon footprint copilot "
-        "built into the KarbonTR graduation project (Istanbul Aydın University). "
+        "built into the KarbonTR PRO open scientific climate intelligence platform. "
         f"{lang_rule} Use ONLY the verified live numbers and EVÇED/IPCC/DESNZ facts below; "
         "never invent emission factors. Keep answers structured, concise (<= 140 words), and actionable.\n\n"
         f"LIVE VERIFIED CONTEXT:\n{grounded_context}"
@@ -1122,11 +1122,11 @@ def _run_ai_copilot_core(
         w in norm for w in ("juri", "savunma", "tez ", "bitirme projesi", "nasil egitildi", "dogruluk orani", "loocv", "bilimsel katki")
     ):
         reply = (
-            f"**KarbonTR Bitirme Tezi & KarbonAI v5 Akademik Savunma Özeti**\n\n"
-            f"**1. KarbonAI v5 Açık Kaynak ML Modeli (0 TL):**\n"
+            f"**KarbonTR PRO & KarbonAI v8 Bilimsel Doğrulama Özeti**\n\n"
+            f"**1. KarbonAI v8 Açık Kaynak ML Modeli (0 TL):**\n"
             f"• **Mimari:** BM25 ağırlıklı Kelime + Bigram + Karakter(3–4)-gram **Top-3 k-NN + Centroid Topluluk (Ensemble)** + 40 Faktörlü Semantic RAG\n"
             f"• **Eğitim & Doğrulama:** `{MODEL_STATS['corpus_size']}` etiketli TR/EN örnek · `{MODEL_STATS['intent_count']}` niyet sınıfı · `{MODEL_STATS['vocab_size']:,}` özellik · **LOOCV Çapraz Doğrulama: `%{MODEL_STATS['loocv_accuracy_pct']}`**\n\n"
-            f"**2. Jüriye Sunulacak 4 Somut Bilimsel Kanıt:**\n"
+            f"**2. 4 Somut Bilimsel Kanıt:**\n"
             f"• **EVÇED Ablasyonu:** AB-27 (`0.251`) kullanımı Türkiye mesken elektriğini **-%47,05 eksik** ölçer (`0.474` EVÇED LV).\n"
             f"• **Çapraz Kıyaslama (Benchmark):** Carbon Footprint Ltd. karşısında **MAD = `0.315 t CO₂e`**.\n"
             f"• **Performans & Test:** Yük testinde `0/1.090` hata, `p50 = 28.7 ms`, `325 RPS`, hesaplama motoru test kapsamı **`%91.39`**.\n"
@@ -1143,7 +1143,7 @@ def _run_ai_copilot_core(
                 {"label": "Motor Kapsamı", "value": "%91.39"},
             ],
             "actions": [
-                {"type": "switch_view", "label": "Tez & Metodoloji Ekranını Aç →", "view": "academic"},
+                {"type": "switch_view", "label": "Bilim & Metodoloji Ekranını Aç →", "view": "academic"},
             ],
             "suggestions": ["EVÇED vs AB-27 farkı nedir?", "Türkiye'nin en güneşli 5 ili hangileri?", "Profilimi analiz et"],
         }

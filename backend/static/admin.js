@@ -101,26 +101,24 @@ function toggleTheme(ev) {
   const next = cur === "dark" ? "light" : "dark";
   const x = ev?.clientX || window.innerWidth - 120;
   const y = ev?.clientY || 30;
-  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 40;
   const wave = $("theme-ripple-wave");
   if (wave) {
     wave.classList.remove("active", "to-dark", "to-light");
     wave.style.setProperty("--tx", `${Math.round(x)}px`);
     wave.style.setProperty("--ty", `${Math.round(y)}px`);
-    wave.style.setProperty("--tr", `${Math.round(r)}px`);
     void wave.offsetWidth;
     wave.classList.add(next === "dark" ? "to-dark" : "to-light", "active");
   }
-  document.documentElement.classList.add("theme-animating");
+  document.documentElement.classList.add("theme-instant-swap");
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => document.documentElement.classList.remove("theme-instant-swap"));
+  });
   clearTimeout(_adminThemeTimer);
-  setTimeout(() => {
-    localStorage.setItem(THEME_KEY, next);
-    applyTheme();
-  }, 85);
   _adminThemeTimer = setTimeout(() => {
-    document.documentElement.classList.remove("theme-animating");
     wave?.classList.remove("active");
-  }, 640);
+  }, 520);
 }
 
 function showLoginScreen(errMsg = "") {

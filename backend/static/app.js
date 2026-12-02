@@ -4,7 +4,7 @@ const I18N = {
   tr: {
     brandTag: "Emisyon Stüdyosu", sideWorkspace: "Hesapla & Azalt",
     navOverview: "Hesapla", navWhatIf: "Azaltım Simülatörü", navAudit: "Detaylı Döküm",
-    navRegistry: "Faktör Defteri", navPrivacy: "Geçmiş & KVKK", navAcademic: "Tez & Metodoloji", navAbout: "Site Hakkında", navKarbonAi: "KarbonAI & 3D", cmdSearch: "Hızlı ara...",
+    navRegistry: "Faktör Defteri", navPrivacy: "Geçmiş & KVKK", navAcademic: "Bilim & Metodoloji", navAbout: "Site Hakkında", navKarbonAi: "KarbonAI & 3D", cmdSearch: "Hızlı ara...",
     acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
     eqTreesLbl: "Dengelemek için yıllık yetişkin ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Benzinli otomobil sürüş eşdeğeri",
     coachTitle: "AKILLI İKLİM KOÇU", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
@@ -190,118 +190,203 @@ function applyTheme() {
   if ($("theme-lbl")) $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
   if (lastResult && currentView === "whatif") renderWaterfall(lastResult, lastWhatIf);
 }
-/* ========== PURE WEB AUDIO CINEMA SOUND ENGINE (NETFLIX-STYLE TA-DUM, 0 KB) ========== */
+/* ========== STUDIO-MASTERED WEB AUDIO SOUND ENGINE (STEREO HALL REVERB + COMPRESSOR, 0 KB) ========== */
 let uiSoundEnabled = localStorage.getItem("karbontr_sound_v1") !== "0";
 let _audioCtx = null;
+let _audioBus = null;
 
-function getAudioCtx() {
+function getAudioEngine() {
   if (!uiSoundEnabled) return null;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
-  if (!_audioCtx) _audioCtx = new Ctx();
+  if (!_audioCtx) {
+    _audioCtx = new Ctx();
+    // Master dynamics compressor prevents clipping and adds cinema warmth
+    const comp = _audioCtx.createDynamicsCompressor();
+    comp.threshold.setValueAtTime(-14, _audioCtx.currentTime);
+    comp.knee.setValueAtTime(18, _audioCtx.currentTime);
+    comp.ratio.setValueAtTime(6, _audioCtx.currentTime);
+    comp.attack.setValueAtTime(0.005, _audioCtx.currentTime);
+    comp.release.setValueAtTime(0.18, _audioCtx.currentTime);
+
+    const master = _audioCtx.createGain();
+    master.gain.setValueAtTime(0.85, _audioCtx.currentTime);
+    comp.connect(master);
+    master.connect(_audioCtx.destination);
+
+    // Algorithmic stereo studio hall impulse response (1.55s lush tail)
+    const sr = _audioCtx.sampleRate;
+    const len = Math.floor(sr * 1.55);
+    const ir = _audioCtx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = ir.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const env = Math.pow(1 - i / len, 2.75);
+        data[i] = (Math.random() * 2 - 1) * env * 0.42;
+      }
+    }
+    const reverb = _audioCtx.createConvolver();
+    reverb.buffer = ir;
+    const wet = _audioCtx.createGain();
+    wet.gain.setValueAtTime(0.36, _audioCtx.currentTime);
+    const dry = _audioCtx.createGain();
+    dry.gain.setValueAtTime(0.88, _audioCtx.currentTime);
+    reverb.connect(wet);
+    wet.connect(comp);
+    dry.connect(comp);
+
+    _audioBus = { ctx: _audioCtx, dry, reverb };
+  }
   if (_audioCtx.state === "suspended") _audioCtx.resume().catch(() => {});
-  return _audioCtx;
+  return _audioBus;
 }
 
 function playNetflixIntroSound() {
   try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.32, now);
-    master.connect(ctx.destination);
+    const eng = getAudioEngine();
+    if (!eng) return;
+    const { ctx, dry, reverb } = eng;
+    const now = ctx.currentTime + 0.01;
 
-    // Hit 1 ("Ta"): Warm cinema sub-thump (C2 = 65.4Hz) + muted brass overtone
-    const hit1 = (t, f0, fEnd, dur, vol) => {
-      const osc = ctx.createOscillator();
+    // Cinematic dual-layer sub + body drum hit with micro transient
+    const cinemaImpact = (t, f0, fEnd, dur, vol, transient) => {
       const sub = ctx.createOscillator();
+      const body = ctx.createOscillator();
       const flt = ctx.createBiquadFilter();
       const g = ctx.createGain();
-      osc.type = "triangle";
       sub.type = "sine";
-      osc.frequency.setValueAtTime(f0 * 2, t);
-      osc.frequency.exponentialRampToValueAtTime(fEnd * 2, t + dur);
+      body.type = "triangle";
       sub.frequency.setValueAtTime(f0, t);
       sub.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+      body.frequency.setValueAtTime(f0 * 2.0, t);
+      body.frequency.exponentialRampToValueAtTime(fEnd * 1.98, t + dur);
+
       flt.type = "lowpass";
-      flt.frequency.setValueAtTime(480, t);
-      flt.frequency.exponentialRampToValueAtTime(140, t + dur);
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.018);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      osc.connect(flt);
-      sub.connect(flt);
-      flt.connect(g);
-      g.connect(master);
-      osc.start(t); sub.start(t);
-      osc.stop(t + dur + 0.03); sub.stop(t + dur + 0.03);
+      flt.frequency.setValueAtTime(620, t);
+      flt.frequency.exponentialRampToValueAtTime(115, t + dur);
+
+      g.gain.setValueAtTime(0.0005, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+
+      sub.connect(flt); body.connect(flt); flt.connect(g);
+      g.connect(dry); g.connect(reverb);
+      sub.start(t); body.start(t);
+      sub.stop(t + dur + 0.05); body.stop(t + dur + 0.05);
+
+      if (transient) {
+        const click = ctx.createOscillator();
+        const cg = ctx.createGain();
+        click.type = "sine";
+        click.frequency.setValueAtTime(transient, t);
+        click.frequency.exponentialRampToValueAtTime(120, t + 0.025);
+        cg.gain.setValueAtTime(0.18 * vol, t);
+        cg.gain.exponentialRampToValueAtTime(0.0005, t + 0.028);
+        click.connect(cg); cg.connect(dry);
+        click.start(t); click.stop(t + 0.032);
+      }
     };
 
-    hit1(now, 78, 65.4, 0.24, 0.72);          // "Ta"
-    hit1(now + 0.22, 65.4, 49.0, 0.95, 0.92); // "Dum"
+    // Signature "Ta - Dum" dual sub-impact
+    cinemaImpact(now, 82, 62, 0.24, 0.56, 780);          // "Ta"
+    cinemaImpact(now + 0.21, 65.4, 41.2, 1.35, 0.78, 520); // "Dum" (deep E1 resonance)
 
-    // Lush Cinema Major-9th Chord Swell (C3, G3, D4, E4, B4)
-    [130.81, 196.0, 293.66, 329.63, 493.88].forEach((freq, idx) => {
-      const o = ctx.createOscillator();
-      const f = ctx.createBiquadFilter();
+    // Wide stereo cinema brass/strings Maj9 chord bloom (C2, G2, C3, D3, E3, G3, B3, D4)
+    const notes = [65.41, 98.0, 130.81, 146.83, 164.81, 196.0, 246.94, 293.66];
+    notes.forEach((freq, idx) => {
+      const o1 = ctx.createOscillator();
+      const o2 = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       const g = ctx.createGain();
-      o.type = idx < 2 ? "sawtooth" : "triangle";
-      o.frequency.setValueAtTime(freq, now + 0.22);
-      o.detune.setValueAtTime((idx - 2) * 4, now + 0.22);
-      f.type = "lowpass";
-      f.frequency.setValueAtTime(360, now + 0.22);
-      f.frequency.exponentialRampToValueAtTime(1650, now + 0.78);
-      f.frequency.exponentialRampToValueAtTime(420, now + 1.85);
-      g.gain.setValueAtTime(0.0008, now + 0.22);
-      g.gain.linearRampToValueAtTime(0.11 / (1 + idx * 0.16), now + 0.56);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + 1.9);
-      o.connect(f); f.connect(g); g.connect(master);
-      o.start(now + 0.22);
-      o.stop(now + 1.95);
+
+      o1.type = idx < 3 ? "sawtooth" : "triangle";
+      o2.type = "sine";
+      o1.frequency.setValueAtTime(freq, now + 0.21);
+      o2.frequency.setValueAtTime(freq * 1.0025, now + 0.21);
+      o1.detune.setValueAtTime((idx - 3.5) * 3.2, now + 0.21);
+
+      flt.type = "lowpass";
+      flt.Q.setValueAtTime(1.4, now + 0.21);
+      flt.frequency.setValueAtTime(260, now + 0.21);
+      flt.frequency.exponentialRampToValueAtTime(2200, now + 0.72);
+      flt.frequency.exponentialRampToValueAtTime(380, now + 2.25);
+
+      const peak = 0.095 / (1 + idx * 0.14);
+      g.gain.setValueAtTime(0.0005, now + 0.21);
+      g.gain.linearRampToValueAtTime(peak, now + 0.58);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 2.35);
+
+      o1.connect(flt); o2.connect(flt); flt.connect(g);
+      if (pan) {
+        pan.pan.setValueAtTime(((idx % 2 === 0 ? -1 : 1) * (0.18 + idx * 0.07)), now + 0.21);
+        g.connect(pan); pan.connect(dry); pan.connect(reverb);
+      } else {
+        g.connect(dry); g.connect(reverb);
+      }
+      o1.start(now + 0.21); o2.start(now + 0.21);
+      o1.stop(now + 2.4); o2.stop(now + 2.4);
     });
   } catch {
-    // ignore autoplay restriction
+    // ignore browser autoplay policy
   }
 }
 window.playNetflixIntroSound = playNetflixIntroSound;
 
 function playLoginOpenChime() {
   try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [261.63, 392.0, 523.25].forEach((freq, i) => {
+    const eng = getAudioEngine();
+    if (!eng) return;
+    const { ctx, dry, reverb } = eng;
+    const now = ctx.currentTime + 0.01;
+    // Velvet studio Rhodes Maj9 arpeggio
+    [261.63, 392.0, 493.88, 587.33].forEach((freq, i) => {
+      const t = now + i * 0.062;
       const o = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
       const g = ctx.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(freq, now + i * 0.055);
-      g.gain.setValueAtTime(0.001, now + i * 0.055);
-      g.gain.linearRampToValueAtTime(0.065, now + i * 0.055 + 0.025);
-      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.055 + 0.45);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(now + i * 0.055);
-      o.stop(now + i * 0.055 + 0.48);
+      o.type = "triangle";
+      o.frequency.setValueAtTime(freq, t);
+      flt.type = "lowpass";
+      flt.frequency.setValueAtTime(1800, t);
+      flt.frequency.exponentialRampToValueAtTime(520, t + 0.65);
+      g.gain.setValueAtTime(0.0005, t);
+      g.gain.linearRampToValueAtTime(0.052, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.72);
+      o.connect(flt); flt.connect(g);
+      g.connect(dry); g.connect(reverb);
+      o.start(t); o.stop(t + 0.76);
     });
   } catch {}
 }
 
 function playThemeWhoosh(toDark) {
   try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime(toDark ? 440 : 320, now);
-    o.frequency.exponentialRampToValueAtTime(toDark ? 220 : 540, now + 0.22);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.055, now + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(now);
-    o.stop(now + 0.26);
+    const eng = getAudioEngine();
+    if (!eng) return;
+    const { ctx, dry, reverb } = eng;
+    const now = ctx.currentTime + 0.005;
+    // Crisp tactile hardware switch + warm harmonic bell
+    const tick = ctx.createOscillator();
+    const tg = ctx.createGain();
+    tick.type = "sine";
+    tick.frequency.setValueAtTime(toDark ? 520 : 390, now);
+    tick.frequency.exponentialRampToValueAtTime(toDark ? 260 : 680, now + 0.14);
+    tg.gain.setValueAtTime(0.0005, now);
+    tg.gain.linearRampToValueAtTime(0.045, now + 0.012);
+    tg.gain.exponentialRampToValueAtTime(0.0005, now + 0.18);
+    tick.connect(tg); tg.connect(dry); tg.connect(reverb);
+    tick.start(now); tick.stop(now + 0.2);
+
+    const bell = ctx.createOscillator();
+    const bg = ctx.createGain();
+    bell.type = "triangle";
+    bell.frequency.setValueAtTime(toDark ? 329.63 : 523.25, now + 0.03);
+    bg.gain.setValueAtTime(0.0005, now + 0.03);
+    bg.gain.linearRampToValueAtTime(0.032, now + 0.055);
+    bg.gain.exponentialRampToValueAtTime(0.0005, now + 0.36);
+    bell.connect(bg); bg.connect(reverb);
+    bell.start(now + 0.03); bell.stop(now + 0.38);
   } catch {}
 }
 
@@ -410,29 +495,34 @@ function toggleTheme(ev) {
       y = btnRect.top + btnRect.height / 2;
     }
   }
-  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 40;
   playThemeWhoosh(nextTheme === "dark");
 
+  // 100% GPU compositor-only ripple (transform + opacity only — ZERO repaint lag!)
   const wave = $("theme-ripple-wave");
   if (wave) {
     wave.classList.remove("active", "to-dark", "to-light");
     wave.style.setProperty("--tx", `${Math.round(x)}px`);
     wave.style.setProperty("--ty", `${Math.round(y)}px`);
-    wave.style.setProperty("--tr", `${Math.round(endRadius)}px`);
     void wave.offsetWidth;
     wave.classList.add(nextTheme === "dark" ? "to-dark" : "to-light", "active");
   }
 
-  root.classList.add("theme-animating");
+  const tBtn = $("theme-btn");
+  tBtn?.classList.add("theme-spin");
+
+  // Single-frame instant CSS var swap avoids 30-frame backdrop-filter repaint storm!
+  root.classList.add("theme-instant-swap");
+  theme = nextTheme;
+  applyTheme();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => root.classList.remove("theme-instant-swap"));
+  });
+
   clearTimeout(_themeAnimTimer);
-  setTimeout(() => {
-    theme = nextTheme;
-    applyTheme();
-  }, 85);
   _themeAnimTimer = setTimeout(() => {
-    root.classList.remove("theme-animating");
+    tBtn?.classList.remove("theme-spin");
     wave?.classList.remove("active");
-  }, 660);
+  }, 540);
 }
 
 function applyI18n() {
@@ -2301,7 +2391,7 @@ function getCmdActions() {
     { group: "Görünümler", title: "Şeffaf Hesaplama Dökümü", sub: "Kalem bazlı formül ve kaynaklar", kbd: "3", run: () => switchView("audit") },
     { group: "Görünümler", title: "Türkiye Faktör Defteri (40 Faktör)", sub: "EVÇED, IPCC, DESNZ kayıt defteri", kbd: "4", run: () => switchView("registry") },
     { group: "Görünümler", title: "Kıyaslama Matrisi & KVKK Merkezi", sub: "5 persona, geçmiş ve gizlilik", kbd: "5", run: () => switchView("privacy") },
-    { group: "Görünümler", title: "Tez & Akademik Metodoloji Sunumu", sub: "Canlı EVÇED ablasyonu, Monte Carlo & SUS", kbd: "6", run: () => switchView("academic") },
+    { group: "Görünümler", title: "Bilim & Metodoloji Doğrulaması", sub: "Canlı EVÇED ablasyonu, Monte Carlo & SUS", kbd: "6", run: () => switchView("academic") },
     { group: "Görünümler", title: "Site Hakkında & Sistem Mimarisi", sub: "4 katmanlı mimari, sürüm geçmişi & SSS", kbd: "7", run: () => switchView("about") },
     { group: "Görünümler", title: "KarbonAI v8 & 3D Biyosfer Stüdyosu", sub: "3D Kuleler, 3D Gezegen, 3D Orman & 25 Niyet AI", kbd: "8", run: () => switchView("karbonai") },
     { group: "Görünümler", title: "SUS Kullanılabilirlik Anketi (C4 & C6)", sub: "Anonim 60 sn anketi → PostgreSQL", kbd: "SUS", run: () => { switchView("academic"); openSusForm(); } },
@@ -3517,7 +3607,7 @@ const AI_PERSONA_LABELS = {
   scientist: "Mod: Bilim İnsanı · Sıfır Halüsinasyon",
   coach: "Mod: İklim Koçu · Aksiyon Odaklı",
   finance: "Mod: Finansal Analist · TL & SKDM ROI",
-  jury: "Mod: Tez Jürisi · Akademik Kanıt & LOOCV"
+  jury: "Mod: Bilimsel Denetim · Akademik Kanıt & LOOCV"
 };
 
 function setAiPersona(p) {

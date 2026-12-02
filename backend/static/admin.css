@@ -684,43 +684,37 @@ button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-col
   .toast { left: 12px; right: 12px; bottom: 16px; text-align: center; }
 }
 
-/* VISIBLE FLUID DARK <-> LIGHT THEME TRANSITION WAVE (/yonetim) */
+/* ZERO-LAG 120FPS GPU DARK <-> LIGHT THEME TRANSITION (/yonetim) */
 .theme-ripple-wave {
   position: fixed;
-  inset: 0;
+  top: var(--ty, 50%);
+  left: var(--tx, 50%);
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
   pointer-events: none;
   z-index: 9999;
   opacity: 0;
-  clip-path: circle(0px at var(--tx, 50%) var(--ty, 50%));
-  will-change: clip-path, opacity;
+  transform: translate3d(-50%, -50%, 0) scale(0.05);
+  will-change: transform, opacity;
+  contain: strict;
 }
 .theme-ripple-wave.to-light {
-  background: radial-gradient(circle at var(--tx, 50%) var(--ty, 50%),
-    rgba(248, 250, 252, 0.94) 0%,
-    rgba(236, 253, 245, 0.78) 42%,
-    rgba(16, 185, 129, 0.25) 80%,
-    rgba(6, 182, 212, 0.06) 100%);
+  background: radial-gradient(circle, rgba(248, 250, 252, 0.92) 0%, rgba(16, 185, 129, 0.34) 55%, rgba(6, 182, 212, 0) 76%);
 }
 .theme-ripple-wave.to-dark {
-  background: radial-gradient(circle at var(--tx, 50%) var(--ty, 50%),
-    rgba(6, 10, 18, 0.94) 0%,
-    rgba(11, 18, 30, 0.80) 42%,
-    rgba(16, 185, 129, 0.25) 80%,
-    rgba(6, 182, 212, 0.06) 100%);
+  background: radial-gradient(circle, rgba(6, 11, 20, 0.92) 0%, rgba(16, 185, 129, 0.34) 55%, rgba(6, 182, 212, 0) 76%);
 }
 .theme-ripple-wave.active {
-  animation: adminThemeSweep 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: adminThemeGpu 0.50s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-@keyframes adminThemeSweep {
-  0% { opacity: 0.95; clip-path: circle(0px at var(--tx, 50%) var(--ty, 50%)); }
-  58% { opacity: 0.84; clip-path: circle(var(--tr, 150vmax) at var(--tx, 50%) var(--ty, 50%)); }
-  100% { opacity: 0; clip-path: circle(var(--tr, 150vmax) at var(--tx, 50%) var(--ty, 50%)); }
+@keyframes adminThemeGpu {
+  0% { opacity: 0.88; transform: translate3d(-50%, -50%, 0) scale(0.1); }
+  55% { opacity: 0.52; transform: translate3d(-50%, -50%, 0) scale(16); }
+  100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(26); }
 }
-html.theme-animating,
-html.theme-animating body,
-html.theme-animating .rail,
-html.theme-animating .topbar,
-html.theme-animating .card,
-html.theme-animating .login-shell {
-  transition: background-color 0.42s ease, color 0.34s ease, border-color 0.38s ease !important;
+html.theme-instant-swap *,
+html.theme-instant-swap *::before,
+html.theme-instant-swap *::after {
+  transition: none !important;
 }
