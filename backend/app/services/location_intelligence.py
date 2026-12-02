@@ -15,7 +15,6 @@ from datetime import datetime, timezone
 from typing import Any
 
 import httpx
-
 from app.services.turkiye_provinces import TURKIYE_PROVINCES, TURKIYE_PROVINCES_LIST
 
 _CACHE: dict[str, tuple[float, Any]] = {}

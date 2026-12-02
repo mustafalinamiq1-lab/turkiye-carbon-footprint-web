@@ -10,7 +10,7 @@ on:
 
 jobs:
   android-build-and-playstore:
-    name: Android APK / Play Store AAB (+ Home & Lock Screen Widget)
+    name: Android APK & Play Store AAB (+ Home & Lock Screen Widget)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,31 +50,44 @@ jobs:
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
 
-      - name: Build Signed Google Play AAB (when Keystore Secrets are configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Build Signed Google Play AAB (if Keystore Secret Configured)
+        id: build_aab
         working-directory: mobile/android
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "can_upload=false" >> "$GITHUB_OUTPUT"
+            echo "ANDROID_KEYSTORE_BASE64 not set yet; skipping signed AAB."
+            exit 0
+          fi
           echo "$KEYSTORE_B64" | base64 -d > release.keystore
           ./gradlew bundleRelease --no-daemon \
             -Pandroid.injected.signing.store.file="$PWD/release.keystore" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASS" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASS"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+          if [ -n "$PLAY_JSON" ]; then
+            echo "can_upload=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "can_upload=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload Signed Play Store AAB Artifact
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: steps.build_aab.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: KarbonTR-PRO-PlayStore-AAB
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
 
       - name: Push Directly to Google Play Store (Internal Track)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        if: steps.build_aab.outputs.can_upload == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
