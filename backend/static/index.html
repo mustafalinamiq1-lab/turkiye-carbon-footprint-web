@@ -3,11 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="description" content="KarbonTR — Türkiye 81 il canlı iklim telemetrisi, EVÇED v2024.1 karbon ayak izi hesaplayıcı, Monte Carlo belirsizlik simülatörü ve KarbonAI v5." />
+  <meta property="og:title" content="KarbonTR — Türkiye İklim Zekâsı & Karbon Ayak İzi Stüdyosu" />
+  <meta property="og:description" content="81 il canlı hava/AQI, Günlük-Aylık-Yıllık Türkiye ulusal verileri, EVÇED v2024.1 motoru ve KarbonAI v5." />
+  <meta property="og:type" content="website" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <title>KarbonTR — Türkiye İklim Zekâsı &amp; Karbon Ayak İzi Stüdyosu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202c" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202d" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -309,6 +315,12 @@
               <div class="coach-actions">
                 <button type="button" class="btn-primary btn-emerald" style="height:32px;font-size:11.5px;" onclick="applyTop3WhatIf()">
                   <span>İlk 3 Aksiyonu Simüle Et →</span>
+                </button>
+                <button type="button" class="icon-btn" style="height:32px;font-size:11.5px;" onclick="downloadClimatePassport()" title="Yüksek çözünürlüklü 1200×630 İklim Pasaportu PNG kartını indir">
+                  <span>İklim Pasaportu (PNG)</span>
+                </button>
+                <button type="button" class="icon-btn" style="height:32px;font-size:11.5px;" onclick="copyShareUrl()" title="Aktif profili canlı URL olarak kopyala">
+                  <span>Link Paylaş</span>
                 </button>
                 <a href="/tez-metodoloji" class="icon-btn" style="height:32px;font-size:11.5px;text-decoration:none;" onclick="return handleNavLink(event, 'academic')">
                   <span>EVÇED Ablasyonu</span>
@@ -945,7 +957,7 @@
                     <div class="viz-title" data-i18n="vizQuickRec">En Yüksek Etkili 3 Aksiyon</div>
                     <div class="viz-sub" data-i18n="vizQuickSub">Anlık What-If önizlemesi</div>
                   </div>
-                  <button class="icon-btn" style="height:26px;font-size:11px;" onclick="switchView('whatif')" data-i18n="btnAllRec">Tümü →</button>
+                  <a href="/what-if" class="icon-btn" style="height:26px;font-size:11px;text-decoration:none;" onclick="return handleNavLink(event, 'whatif')" data-i18n="btnAllRec">Tümü →</a>
                 </div>
                 <div id="quick-rec-list"></div>
               </section>
@@ -999,89 +1011,150 @@
                   <span class="mono" style="font-size:26px;font-weight:800;color:var(--accent);" id="lab-new">0.00 t</span>
                 </div>
                 <div id="lab-pin-diff" class="hidden" style="padding:11px 12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--accent-border);font-size:12px;"></div>
+                <!-- 10-YEAR FINANCIAL TL + CARBON ROI BOX -->
+                <div class="roi-box" id="whatif-roi-box">
+                  <div class="roi-title">10 Yıllık Finansal &amp; Karbon Getirisi (ROI)</div>
+                  <div class="roi-grid">
+                    <div><span>Yıllık TL Kazancı</span><strong class="mono" id="roi-tl-yr">0 TL</strong></div>
+                    <div><span>10 Yıl TL Kazancı</span><strong class="mono" style="color:var(--accent);" id="roi-tl-10y">0 TL</strong></div>
+                    <div><span>10 Yıl CO₂e Tasarrufu</span><strong class="mono" id="roi-co2-10y">0.0 t</strong></div>
+                    <div><span>Yıllık Ağaç Eşdeğeri</span><strong class="mono" id="roi-trees">0 ağaç</strong></div>
+                  </div>
+                </div>
                 <div id="lab-note" style="font-size:12px;color:var(--ink-2);"></div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- VIEW 3: AUDIT LEDGER -->
-        <section id="view-audit" class="card hidden">
-          <div class="table-toolbar">
-            <div>
-              <div class="wb-title" data-i18n="auditH">Şeffaf Hesaplama Dökümü</div>
-              <div class="wb-sub" data-i18n="auditHint">Tam formül, atıf ve belirsizlik profilini incelemek için herhangi bir satıra tıklayın.</div>
+        <!-- VIEW 3: AUDIT LEDGER (GHG PROTOCOL SCOPE 1-2-3 + PARETO HOTSPOTS + FORMULA TABLE) -->
+        <div id="view-audit" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <section class="card viz-card">
+            <div class="wb-section-head" style="margin-bottom:12px;">
+              <div>
+                <div class="wb-title">GHG Protocol Kapsam 1 · 2 · 3 &amp; Pareto Sıcak Nokta Analizi</div>
+                <div class="wb-sub">Doğrudan yakıt (Kapsam 1), EVÇED şebeke elektriği (Kapsam 2) ve dolaylı yaşam döngüsü (Kapsam 3) ayrıştırması.</div>
+              </div>
+              <button type="button" class="icon-btn" onclick="exportCsv()">CSV Döküm İndir</button>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <select id="audit-cat-filter" class="pill-select" onchange="renderAuditTable()">
-                <option value="" data-i18n="allCat">Tüm Kategoriler</option>
-                <option value="transport" data-i18n="catTransport">Ulaşım</option>
-                <option value="electricity" data-i18n="catElec">Elektrik</option>
-                <option value="heating" data-i18n="catHeat">Isınma</option>
-                <option value="diet" data-i18n="catDiet">Beslenme</option>
-                <option value="waste" data-i18n="catWaste">Atık</option>
-              </select>
-              <span class="mono" style="font-size:11.5px;color:var(--ink-3);" id="audit-count">0 kalem</span>
+            <div class="scope-grid" id="audit-scope-strip"></div>
+            <div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);">
+              <div style="font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:8px;">En Yüksek Emisyonlu Kalemler (Pareto Sıralaması · kg CO₂e/yıl)</div>
+              <div id="audit-pareto-bars" style="display:flex;flex-direction:column;gap:7px;"></div>
             </div>
-          </div>
-          <div class="table-scroll">
-            <table class="pro-table">
-              <thead>
-                <tr>
-                  <th data-i18n="thItem">Kalem</th>
-                  <th data-i18n="thFormula">Formül</th>
-                  <th data-i18n="thAnnual">Yıllık (kg)</th>
-                  <th data-i18n="thRange">Düşük–Yüksek</th>
-                  <th data-i18n="thUnc">Belirsizlik</th>
-                  <th data-i18n="thSrc">Kaynak</th>
-                </tr>
-              </thead>
-              <tbody id="audit-body"></tbody>
-            </table>
-          </div>
-        </section>
+          </section>
 
-        <!-- VIEW 4: FACTOR REGISTRY EXPLORER -->
-        <section id="view-registry" class="card hidden">
-          <div class="table-toolbar">
-            <div>
-              <div class="wb-title" data-i18n="regH">Türkiye Emisyon Faktörü Kayıt Defteri (40 Faktör · CC BY 4.0)</div>
-              <div class="wb-sub" data-i18n="regSub">JSON Schema doğrulamalı; detay çekmecesi için satıra tıklayın.</div>
+          <section class="card">
+            <div class="table-toolbar">
+              <div>
+                <div class="wb-title" data-i18n="auditH">Şeffaf Hesaplama Dökümü</div>
+                <div class="wb-sub" data-i18n="auditHint">Tam formül, atıf ve belirsizlik profilini incelemek için herhangi bir satıra tıklayın.</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="audit-cat-filter" class="pill-select" onchange="renderAuditTable()">
+                  <option value="" data-i18n="allCat">Tüm Kategoriler</option>
+                  <option value="transport" data-i18n="catTransport">Ulaşım</option>
+                  <option value="electricity" data-i18n="catElec">Elektrik</option>
+                  <option value="heating" data-i18n="catHeat">Isınma</option>
+                  <option value="diet" data-i18n="catDiet">Beslenme</option>
+                  <option value="waste" data-i18n="catWaste">Atık</option>
+                </select>
+                <span class="mono" style="font-size:11.5px;color:var(--ink-3);" id="audit-count">0 kalem</span>
+              </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <select id="fx-ver" class="pill-select mono" onchange="loadFactors()">
-                <option value="v2024.1">v2024.1 (EVÇED 2022)</option>
-                <option value="v2023.1">v2023.1 (EVÇED 2021)</option>
-              </select>
-              <select id="fx-cat" class="pill-select" onchange="renderFactors()">
-                <option value="" data-i18n="allCat">Tüm Kategoriler</option>
-                <option value="transport" data-i18n="catTransport">Ulaşım</option>
-                <option value="electricity" data-i18n="catElec">Elektrik</option>
-                <option value="heating" data-i18n="catHeat">Isınma</option>
-                <option value="diet" data-i18n="catDiet">Beslenme</option>
-                <option value="waste" data-i18n="catWaste">Atık</option>
-              </select>
-              <input type="search" id="fx-q" class="search-box" placeholder="Faktör veya kaynak ara..." oninput="renderFactors()" />
+            <div class="table-scroll">
+              <table class="pro-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thItem">Kalem</th>
+                    <th data-i18n="thFormula">Formül</th>
+                    <th data-i18n="thAnnual">Yıllık (kg)</th>
+                    <th data-i18n="thRange">Düşük–Yüksek</th>
+                    <th data-i18n="thUnc">Belirsizlik</th>
+                    <th data-i18n="thSrc">Kaynak</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-body"></tbody>
+              </table>
             </div>
-          </div>
-          <div class="table-scroll">
-            <table class="pro-table">
-              <thead>
-                <tr>
-                  <th data-i18n="thItem">Faktör / ID</th>
-                  <th data-i18n="thVal">Değer</th>
-                  <th data-i18n="thUnc">Belirsizlik</th>
-                  <th data-i18n="thYr">Yıl</th>
-                  <th data-i18n="thSrc">Kaynak</th>
-                </tr>
-              </thead>
-              <tbody id="fx-body"></tbody>
-            </table>
-          </div>
-        </section>
+          </section>
+        </div>
+
+        <!-- VIEW 4: FACTOR REGISTRY EXPLORER + INTERACTIVE UNIT CALCULATOR -->
+        <div id="view-registry" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <section class="card viz-card">
+            <div class="wb-section-head" style="margin-bottom:10px;">
+              <div>
+                <div class="wb-title">40 Faktör Hızlı Emisyon Hesaplayıcı (Canlı Birim Dönüştürücü)</div>
+                <div class="wb-sub">Herhangi bir Türkiye faktörünü seçip miktar girin — anlık kg CO₂e, belirsizlik bandı ve fiziksel eşdeğerini görün.</div>
+              </div>
+              <span class="tag tag-emerald mono">EVÇED v2024.1 vs v2023.1</span>
+            </div>
+            <div class="fx-calc-grid">
+              <select id="fx-calc-factor" class="map-select" onchange="updateFactorQuickCalc()" aria-label="Faktör seç"></select>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input type="number" id="fx-calc-qty" class="map-search-inp mono" value="100" min="0" step="any" oninput="updateFactorQuickCalc()" style="width:100%;" />
+                <span class="mono" id="fx-calc-unit" style="font-size:11px;color:var(--ink-3);white-space:nowrap;">birim</span>
+              </div>
+              <div class="fx-calc-out" id="fx-calc-out">
+                <strong class="mono" style="color:var(--accent);font-size:16px;" id="fx-calc-kg">47.40 kg CO₂e</strong>
+                <span class="mono" style="font-size:11px;color:var(--ink-3);" id="fx-calc-meta">Belirsizlik · Eşdeğer</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="table-toolbar">
+              <div>
+                <div class="wb-title" data-i18n="regH">Türkiye Emisyon Faktörü Kayıt Defteri (40 Faktör · CC BY 4.0)</div>
+                <div class="wb-sub" data-i18n="regSub">JSON Schema doğrulamalı; detay çekmecesi için satıra tıklayın.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="fx-ver" class="pill-select mono" onchange="loadFactors()">
+                  <option value="v2024.1">v2024.1 (EVÇED 2022)</option>
+                  <option value="v2023.1">v2023.1 (EVÇED 2021)</option>
+                </select>
+                <select id="fx-cat" class="pill-select" onchange="renderFactors()">
+                  <option value="" data-i18n="allCat">Tüm Kategoriler</option>
+                  <option value="transport" data-i18n="catTransport">Ulaşım</option>
+                  <option value="electricity" data-i18n="catElec">Elektrik</option>
+                  <option value="heating" data-i18n="catHeat">Isınma</option>
+                  <option value="diet" data-i18n="catDiet">Beslenme</option>
+                  <option value="waste" data-i18n="catWaste">Atık</option>
+                </select>
+                <input type="search" id="fx-q" class="search-box" placeholder="Faktör veya kaynak ara..." oninput="renderFactors()" />
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="pro-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thItem">Faktör / ID</th>
+                    <th data-i18n="thVal">Değer</th>
+                    <th data-i18n="thUnc">Belirsizlik</th>
+                    <th data-i18n="thYr">Yıl</th>
+                    <th data-i18n="thSrc">Kaynak</th>
+                  </tr>
+                </thead>
+                <tbody id="fx-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
 
         <!-- VIEW 5: BENCHMARK MATRIX & KVKK -->
         <div id="view-privacy" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- GLOBAL & NATIONAL POSITIONING CHART -->
+          <section class="card viz-card" id="privacy-intl-card">
+            <div class="wb-section-head" style="margin-bottom:12px;">
+              <div>
+                <div class="wb-title">Uluslararası Karbon Konumlandırması (Sen vs Türkiye · AB · Dünya · Paris)</div>
+                <div class="wb-sub">Mevcut profilinizin küresel iklim hedefleri ve ülke ortalamalarına göre canlı konumu (t CO₂e/kişi/yıl).</div>
+              </div>
+              <span class="tag tag-emerald mono" id="privacy-percentile-pill">Konum hesaplanıyor...</span>
+            </div>
+            <div id="privacy-intl-bars" style="display:flex;flex-direction:column;gap:9px;"></div>
+          </section>
           <section class="card">
             <div class="table-toolbar">
               <div>
@@ -1269,6 +1342,45 @@
                 <div><strong>Doğrusal (Kötü Durum):</strong> σ<sub>Lin</sub> = Σ |u<sub>i</sub> · E<sub>i</sub>|</div>
               </div>
               <div id="acad-unc-live" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+            </section>
+          </div>
+
+          <!-- LIVE 2,000-ITERATION IPCC APPROACH-2 MONTE CARLO SIMULATION + KARBONAI V5 MODEL CARD -->
+          <div class="acad-grid">
+            <section class="card viz-card" id="mc-card">
+              <div class="wb-section-head" style="margin-bottom:10px;">
+                <div>
+                  <div class="wb-title">Canlı Monte Carlo Belirsizlik Simülasyonu (IPCC Yaklaşım-2)</div>
+                  <div class="wb-sub">Her aktif faktörün asimetrik [düşük–merkez–yüksek] üçgensel dağılımından 2.000 stokastik örnekleme.</div>
+                </div>
+                <button type="button" class="btn-primary btn-emerald" style="height:30px;font-size:11.5px;" onclick="runMonteCarloLive()">2.000 İterasyon Çalıştır</button>
+              </div>
+              <div class="mc-kpi-row" id="mc-kpi-row">
+                <div class="mc-kpi"><span>P5 (İyimser)</span><strong class="mono" id="mc-p5">—</strong></div>
+                <div class="mc-kpi"><span>Medyan (P50)</span><strong class="mono" style="color:var(--accent);" id="mc-p50">—</strong></div>
+                <div class="mc-kpi"><span>P95 (Üst Sınır)</span><strong class="mono" id="mc-p95">—</strong></div>
+                <div class="mc-kpi"><span>P(&lt; TR 6.4t)</span><strong class="mono" style="color:var(--cyan);" id="mc-prob-tr">—</strong></div>
+              </div>
+              <svg id="mc-histogram-svg" width="100%" height="155" viewBox="0 0 540 155" style="margin-top:10px;"></svg>
+            </section>
+
+            <section class="card viz-card" id="ai-model-card">
+              <div class="wb-section-head" style="margin-bottom:10px;">
+                <div>
+                  <div class="wb-title">KarbonAI v5 — Açık Kaynak ML Model Kartı (0 TL)</div>
+                  <div class="wb-sub">BM25 Topluluk (Top-3 k-NN + Centroid) + 40-Faktör Semantic RAG + Canlı 81 İl Telemetrisi.</div>
+                </div>
+                <span class="tag tag-emerald mono" id="mc-ai-loocv">LOOCV %89.0</span>
+              </div>
+              <div class="mc-kpi-row" style="grid-template-columns:repeat(2,1fr);" id="ai-model-kpis">
+                <div class="mc-kpi"><span>Eğitim Seti</span><strong class="mono" id="aim-corpus">118 örnek · 19 niyet</strong></div>
+                <div class="mc-kpi"><span>Özellik Uzayı</span><strong class="mono" id="aim-vocab">3.418 BM25 özellik</strong></div>
+                <div class="mc-kpi"><span>Coğrafi Kapsam</span><strong class="mono">81 / 81 İl · 7 Bölge</strong></div>
+                <div class="mc-kpi"><span>Maliyet &amp; Lisans</span><strong class="mono" style="color:var(--accent);">0 TL · Açık Kaynak</strong></div>
+              </div>
+              <div style="margin-top:10px;font-size:11.5px;color:var(--ink-2);line-height:1.55;">
+                <strong>Doğrulanmış Canlı Kaynaklar:</strong> Open-Meteo (Hava &amp; EAQI), MET Norway 2.0, NOAA Mauna Loa CO₂, World Bank (EDGAR AR5) ve Wikipedia TR/EN REST RAG. Halüsinasyon koruma kalkanı ile kapsam dışı sorularda veri uydurmaz.
+              </div>
             </section>
           </div>
 
@@ -1647,6 +1759,6 @@
   </button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261202c"></script>
+  <script src="/static/app.js?v=20261202d"></script>
 </body>
 </html>

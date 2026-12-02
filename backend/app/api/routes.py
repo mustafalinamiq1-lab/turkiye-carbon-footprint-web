@@ -40,6 +40,7 @@ from ..schemas.api_schemas import (
     WhatIfRequest,
 )
 from ..services.ai_copilot import run_ai_copilot
+from ..services.ai_nlp_model import MODEL_STATS
 from ..services.exporter import generate_csv_report, generate_pdf_report
 from ..services.live_climate import get_city_live_climate, get_turkiye_national_data
 from ..services.mailer import (
@@ -901,5 +902,113 @@ def ai_copilot_chat(
             user_name=user.display_name or user.email.split("@")[0],
             saved_history=history_snapshots,
         )
+    except (FileNotFoundError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/ai/model-info", tags=["KarbonAI Copilot"])
+def ai_model_card() -> dict[str, Any]:
+    """Transparent academic Model Card for KarbonAI v5 (0 TL open-source BM25 Ensemble + RAG)."""
+    return {
+        "model_name": "KarbonAI v5 — BM25 Hybrid Ensemble + Semantic RAG",
+        "architecture": "BM25 Word/Bigram/Char(3-4) Top-3 k-NN + Class Centroid + 40-Factor RAG + Live Telemetry",
+        "cost_try": 0,
+        "provinces_covered": len(TURKIYE_PROVINCES_LIST),
+        "rag_factors": 40,
+        "live_feeds": [
+            "Open-Meteo Weather & Air Quality",
+            "MET Norway Locationforecast 2.0",
+            "NOAA Mauna Loa Global CO₂",
+            "World Bank Open Data (EDGAR AR5)",
+            "Wikipedia TR/EN Open REST RAG",
+        ],
+        **MODEL_STATS,
+    }
+
+
+@router.post("/calculate/monte-carlo", tags=["Calculation"])
+def calculate_monte_carlo(
+    req: CalculationRequest,
+    iterations: int = Query(default=2000, ge=200, le=5000),
+) -> dict[str, Any]:
+    """IPCC Approach-2 Monte Carlo probabilistic uncertainty simulation over active line items."""
+    import math
+    import random
+
+    try:
+        res = calculate_footprint(req.to_engine_input())
+        items = [b for b in res.breakdown if b.annual_kg_co2e > 0]
+        rng = random.Random(2026)
+
+        totals_t: list[float] = []
+        if not items:
+            totals_t = [0.0] * iterations
+        else:
+            item_triples = [
+                (
+                    max(0.0, float(b.low_annual_kg_co2e)),
+                    float(b.annual_kg_co2e),
+                    max(float(b.annual_kg_co2e), float(b.high_annual_kg_co2e)),
+                )
+                for b in items
+            ]
+            for _ in range(iterations):
+                s_kg = 0.0
+                for lo, mode, hi in item_triples:
+                    if hi > lo:
+                        s_kg += rng.triangular(lo, hi, mode)
+                    else:
+                        s_kg += mode
+                totals_t.append(s_kg / 1000.0)
+
+        totals_t.sort()
+        n = len(totals_t)
+
+        def pct_at(p: float) -> float:
+            idx = min(n - 1, max(0, int(round((p / 100.0) * (n - 1)))))
+            return round(totals_t[idx], 3)
+
+        mean_t = sum(totals_t) / n
+        var_t = sum((x - mean_t) ** 2 for x in totals_t) / n
+        std_t = math.sqrt(var_t)
+        prob_tr = round((sum(1 for x in totals_t if x <= 6.40) / n) * 100.0, 1)
+        prob_paris = round((sum(1 for x in totals_t if x <= 2.00) / n) * 100.0, 1)
+
+        # Build 18-bin histogram
+        b_min, b_max = totals_t[0], totals_t[-1]
+        span = max(0.05, b_max - b_min)
+        n_bins = 18
+        step = span / n_bins
+        counts = [0] * n_bins
+        for x in totals_t:
+            bi = min(n_bins - 1, int((x - b_min) / step))
+            counts[bi] += 1
+        histogram = [
+            {
+                "min_t": round(b_min + i * step, 3),
+                "max_t": round(b_min + (i + 1) * step, 3),
+                "mid_t": round(b_min + (i + 0.5) * step, 3),
+                "count": counts[i],
+                "pct": round((counts[i] / n) * 100.0, 2),
+            }
+            for i in range(n_bins)
+        ]
+
+        return {
+            "iterations": iterations,
+            "deterministic_t": round(res.total_annual_t_co2e, 3),
+            "mean_t": round(mean_t, 3),
+            "median_t": pct_at(50),
+            "std_t": round(std_t, 3),
+            "p5_t": pct_at(5),
+            "p25_t": pct_at(25),
+            "p75_t": pct_at(75),
+            "p95_t": pct_at(95),
+            "rss_low_t": round(res.rss_low_annual_t_co2e, 3),
+            "rss_high_t": round(res.rss_high_annual_t_co2e, 3),
+            "prob_below_tr_avg_pct": prob_tr,
+            "prob_below_paris_pct": prob_paris,
+            "histogram": histogram,
+        }
     except (FileNotFoundError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

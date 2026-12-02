@@ -777,6 +777,13 @@ function renderQuickRecs(r) {
 
 function renderFullRecs(r, wif) {
   $("lab-base").textContent = `${r.total_annual_t_co2e.toFixed(2)} t`;
+  const savedT = wif ? wif.saved_annual_t_co2e : 0;
+  const estTlYr = Math.round(savedT * 4850);
+  if ($("roi-tl-yr")) $("roi-tl-yr").textContent = `${estTlYr.toLocaleString()} TL`;
+  if ($("roi-tl-10y")) $("roi-tl-10y").textContent = `${(estTlYr * 10).toLocaleString()} TL`;
+  if ($("roi-co2-10y")) $("roi-co2-10y").textContent = `${(savedT * 10).toFixed(1)} t`;
+  if ($("roi-trees")) $("roi-trees").textContent = `${Math.round((savedT * 1000) / 22).toLocaleString()} ağaç`;
+
   if (wif) {
     $("lab-new").textContent = `${wif.new_annual_t_co2e.toFixed(2)} t`;
     $("wf-delta-pill").textContent = `-${wif.saved_annual_t_co2e.toFixed(2)} t (-${wif.reduction_pct.toFixed(1)}%)`;
@@ -882,9 +889,66 @@ function renderWaterfall(r, wif) {
   $("waterfall-svg").innerHTML = svg;
 }
 
-/* AUDIT LEDGER & SLIDE-OVER INSPECTOR DRAWER */
+/* AUDIT LEDGER (GHG PROTOCOL SCOPE 1-2-3 + PARETO HOTSPOTS + FORMULA TABLE) */
+function renderAuditAnalytics(r) {
+  const scopeWrap = $("audit-scope-strip");
+  const paretoWrap = $("audit-pareto-bars");
+  if (!r || !scopeWrap || !paretoWrap) return;
+
+  let s1 = 0, s2 = 0, s3 = 0;
+  r.breakdown.forEach(item => {
+    const kg = Number(item.annual_kg_co2e || 0);
+    if (kg <= 0) return;
+    if (item.category === "electricity" || item.factor_id.includes("ev")) {
+      s2 += kg;
+    } else if (item.category === "heating" || (item.category === "transport" && (item.factor_id.includes("car_") || item.factor_id.includes("motorcycle")))) {
+      s1 += kg;
+    } else {
+      s3 += kg;
+    }
+  });
+  const tot = Math.max(1, s1 + s2 + s3);
+  const scopes = [
+    { tag: "Kapsam 1 · Doğrudan", desc: "Kişisel araç yakıtı, doğalgaz, kömür, LPG", kg: s1, col: "var(--rose)" },
+    { tag: "Kapsam 2 · Şebeke Elektriği", desc: "EVÇED Türkiye şebeke faktörü (0.474 kg/kWh)", kg: s2, col: "var(--cyan)" },
+    { tag: "Kapsam 3 · Yaşam Döngüsü", desc: "Uçuşlar, toplu taşıma, beslenme LCA & atık", kg: s3, col: "var(--accent)" }
+  ];
+  scopeWrap.innerHTML = scopes.map(sc => {
+    const pct = (sc.kg / tot) * 100;
+    return `
+      <div class="scope-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:11px;font-weight:700;color:${sc.col};">${sc.tag}</span>
+          <span class="mono" style="font-size:11px;color:var(--ink-3);">%${pct.toFixed(1)}</span>
+        </div>
+        <strong style="color:${sc.col};">${(sc.kg / 1000).toFixed(2)} t</strong>
+        <span style="font-size:11px;color:var(--ink-3);">${sc.desc}</span>
+      </div>`;
+  }).join("");
+
+  const topItems = [...r.breakdown].filter(x => x.annual_kg_co2e > 0)
+    .sort((a, b) => b.annual_kg_co2e - a.annual_kg_co2e)
+    .slice(0, 6);
+  const maxKg = Math.max(1, topItems[0]?.annual_kg_co2e || 1);
+  let cum = 0;
+  paretoWrap.innerHTML = topItems.map((it, idx) => {
+    cum += it.annual_kg_co2e;
+    const wPct = Math.max(4, (it.annual_kg_co2e / maxKg) * 100);
+    const cumPct = (cum / tot) * 100;
+    return `
+      <div style="display:flex;flex-direction:column;gap:3px;">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;">
+          <span><strong>#${idx + 1}</strong> ${escHtml(lang === "tr" ? it.label_tr : it.label_en)}</span>
+          <span class="mono"><strong>${it.annual_kg_co2e.toFixed(0)} kg</strong> <span style="color:var(--ink-3);">(kümülatif %${cumPct.toFixed(0)})</span></span>
+        </div>
+        <div class="ablation-bar-track"><div class="ablation-bar-fill" style="width:${wPct.toFixed(1)}%;background:${CAT_COLORS[it.category] || "var(--accent)"};"></div></div>
+      </div>`;
+  }).join("");
+}
+
 function renderAuditTable() {
   if (!lastResult) return;
+  renderAuditAnalytics(lastResult);
   const filter = $("audit-cat-filter").value;
   const rows = lastResult.breakdown.filter(r => !filter || r.category === filter);
   $("audit-count").textContent = `${rows.length} ${lang === "tr" ? "kalem" : "items"}`;
@@ -974,7 +1038,37 @@ async function loadFactors() {
   const res = await fetch(`/api/v1/factors?version=${encodeURIComponent(v)}`);
   const data = await res.json();
   allFactors = data.factors || [];
+  populateFactorQuickCalc();
   renderFactors();
+}
+
+function populateFactorQuickCalc() {
+  const sel = $("fx-calc-factor");
+  if (!sel || !allFactors.length) return;
+  const cur = sel.value;
+  sel.innerHTML = allFactors.map(f =>
+    `<option value="${f.id}">${escHtml(lang === "tr" ? f.name_tr : f.name_en)} (${f.value} ${escHtml(f.unit)})</option>`
+  ).join("");
+  if (cur && allFactors.some(f => f.id === cur)) sel.value = cur;
+  updateFactorQuickCalc();
+}
+
+function updateFactorQuickCalc() {
+  const sel = $("fx-calc-factor");
+  if (!sel || !allFactors.length) return;
+  const f = allFactors.find(x => x.id === sel.value) || allFactors[0];
+  const qty = Math.max(0, Number($("fx-calc-qty")?.value || 0));
+  const kg = qty * f.value;
+  const lo = kg * (1 - f.uncertainty_pct_low / 100);
+  const hi = kg * (1 + f.uncertainty_pct_high / 100);
+  const unitPart = (f.unit || "").split("/")[1] || "birim";
+  if ($("fx-calc-unit")) $("fx-calc-unit").textContent = unitPart;
+  if ($("fx-calc-kg")) $("fx-calc-kg").textContent = `${kg.toFixed(2)} kg CO₂e`;
+  if ($("fx-calc-meta")) {
+    const carKm = Math.round(kg / 0.171);
+    const treeDays = Math.round((kg / 22) * 365);
+    $("fx-calc-meta").textContent = `Aralık: ${lo.toFixed(1)}–${hi.toFixed(1)} kg · ≈ ${carKm.toLocaleString()} km benzinli araç · ${treeDays} ağaç-günü`;
+  }
 }
 function renderFactors() {
   const cat = $("fx-cat").value;
@@ -993,8 +1087,38 @@ function renderFactors() {
     </tr>`).join("");
 }
 
-/* BENCHMARK MATRIX & KVKK */
+/* BENCHMARK MATRIX, INTERNATIONAL POSITIONING & KVKK */
+function renderInternationalPositioning() {
+  const wrap = $("privacy-intl-bars");
+  if (!wrap || !lastResult) return;
+  const myT = lastResult.total_annual_t_co2e;
+  const rows = [
+    { lbl: "Paris 2050 Sürdürülebilir Hedef", val: 2.0, col: "var(--accent)", tag: "Hedef" },
+    { lbl: "Dünya Ortalaması (OWID)", val: 4.7, col: "var(--blue)", tag: "Küresel" },
+    { lbl: "Sizin Canlı Profiliniz", val: myT, col: "var(--cyan)", tag: "CANLI", highlight: true },
+    { lbl: "AB-27 Ortalaması (Eurostat)", val: 6.2, col: "var(--violet)", tag: "Avrupa" },
+    { lbl: "Türkiye Ortalaması (TÜİK NIR)", val: 6.4, col: "var(--amber)", tag: "Türkiye" },
+    { lbl: "ABD Ortalaması (EPA)", val: 14.2, col: "var(--rose)", tag: "Yüksek" }
+  ].sort((a, b) => a.val - b.val);
+  const maxV = Math.max(14.5, myT * 1.05);
+  const pctBetter = Math.max(5, Math.min(97, Math.round(100 - (myT / 12.0) * 85)));
+  if ($("privacy-percentile-pill")) {
+    $("privacy-percentile-pill").textContent = myT <= 6.4
+      ? `TR Ortalamasından %${Math.abs(lastResult.benchmarks.vs_turkiye_avg_pct).toFixed(0)} daha düşük · Üst %${100 - pctBetter}`
+      : `TR Ortalamasının %${Math.abs(lastResult.benchmarks.vs_turkiye_avg_pct).toFixed(0)} üzerinde`;
+  }
+  wrap.innerHTML = rows.map(r => `
+    <div style="display:flex;flex-direction:column;gap:4px;${r.highlight ? "padding:8px 10px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-border);" : ""}">
+      <div style="display:flex;justify-content:space-between;font-size:12px;">
+        <span style="font-weight:${r.highlight ? "800" : "600"};color:${r.highlight ? "var(--ink)" : "var(--ink-2)"};">${r.lbl}</span>
+        <span class="mono" style="font-weight:700;color:${r.col};">${r.val.toFixed(2)} t/yıl</span>
+      </div>
+      <div class="ablation-bar-track"><div class="ablation-bar-fill" style="width:${Math.max(4, (r.val / maxV) * 100).toFixed(1)}%;background:${r.col};"></div></div>
+    </div>`).join("");
+}
+
 function renderBenchmarkMatrix() {
+  renderInternationalPositioning();
   $("bench-matrix-body").innerHTML = BENCHMARK_MATRIX.map(b => `
     <tr onclick="loadPersona('${b.key}', true)">
       <td style="font-weight:600;">${b.name}</td>
@@ -1732,6 +1856,8 @@ async function renderAcademicView() {
     }
   }
   renderAcademicView_susHook();
+  loadAiModelCard();
+  runMonteCarloLive();
   if (!lastPayload) return;
   try {
     const res = await fetch("/api/v1/calculate/ablation", {
@@ -3217,6 +3343,195 @@ function toggleAiVoice() {
   rec.start();
 }
 
+/* MONTE CARLO (2,000 ITERATIONS), AI MODEL CARD, CLIMATE PASSPORT PNG & SHAREABLE URL */
+async function loadAiModelCard() {
+  try {
+    const res = await fetch("/api/v1/ai/model-info");
+    if (!res.ok) return;
+    const d = await res.json();
+    if ($("mc-ai-loocv")) $("mc-ai-loocv").textContent = `LOOCV %${d.loocv_accuracy_pct}`;
+    if ($("aim-corpus")) $("aim-corpus").textContent = `${d.corpus_size} örnek · ${d.intent_count} niyet`;
+    if ($("aim-vocab")) $("aim-vocab").textContent = `${Number(d.vocab_size || 0).toLocaleString()} BM25 özellik`;
+  } catch {
+    // ignore
+  }
+}
+
+async function runMonteCarloLive() {
+  if (!lastPayload) return;
+  try {
+    const res = await fetch("/api/v1/calculate/monte-carlo?iterations=2000", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(lastPayload)
+    });
+    if (!res.ok) return;
+    const mc = await res.json();
+    if ($("mc-p5")) $("mc-p5").textContent = `${mc.p5_t.toFixed(2)} t`;
+    if ($("mc-p50")) $("mc-p50").textContent = `${mc.median_t.toFixed(2)} t`;
+    if ($("mc-p95")) $("mc-p95").textContent = `${mc.p95_t.toFixed(2)} t`;
+    if ($("mc-prob-tr")) $("mc-prob-tr").textContent = `%${mc.prob_below_tr_avg_pct.toFixed(0)}`;
+
+    const svg = $("mc-histogram-svg");
+    const bins = mc.histogram || [];
+    if (!svg || !bins.length) return;
+    const W = 540, H = 155, padL = 28, padR = 12, padT = 18, padB = 26;
+    const cw = W - padL - padR, ch = H - padT - padB;
+    const maxCnt = Math.max(1, ...bins.map(b => b.count));
+    const bw = cw / bins.length;
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="mcBarGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#10b981"/>
+          <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.35"/>
+        </linearGradient>
+      </defs>
+      ${bins.map((b, i) => {
+        const h = Math.max(3, (b.count / maxCnt) * ch);
+        const x = padL + i * bw + 2;
+        const y = padT + ch - h;
+        const inCore = b.mid_t >= mc.p5_t && b.mid_t <= mc.p95_t;
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(6, bw - 4).toFixed(1)}" height="${h.toFixed(1)}" rx="3.5" fill="url(#mcBarGrad)" opacity="${inCore ? 0.95 : 0.35}"><title>${b.min_t.toFixed(2)}–${b.max_t.toFixed(2)} t: ${b.count} senaryo (%${b.pct})</title></rect>`;
+      }).join("")}
+      <text x="${padL}" y="${H - 7}" font-size="10" fill="var(--ink-3)" class="mono">${bins[0].min_t.toFixed(2)} t</text>
+      <text x="${W / 2}" y="${H - 7}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)" class="mono">Medyan ${mc.median_t.toFixed(2)} t (±${mc.std_t.toFixed(2)} σ · N=2.000)</text>
+      <text x="${W - padR}" y="${H - 7}" text-anchor="end" font-size="10" fill="var(--ink-3)" class="mono">${bins[bins.length - 1].max_t.toFixed(2)} t</text>
+    `;
+  } catch {
+    // ignore
+  }
+}
+
+function downloadClimatePassport() {
+  if (!lastResult) return;
+  const r = lastResult;
+  const c = document.createElement("canvas");
+  c.width = 1200;
+  c.height = 630;
+  const ctx = c.getContext("2d");
+
+  // Obsidian-Aurora Background
+  const bg = ctx.createLinearGradient(0, 0, 1200, 630);
+  bg.addColorStop(0, "#06090f");
+  bg.addColorStop(0.55, "#0b1523");
+  bg.addColorStop(1, "#071a18");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // Subtle ambient glow
+  const glow = ctx.createRadialGradient(260, 260, 20, 260, 260, 360);
+  glow.addColorStop(0, "rgba(16,185,129,0.22)");
+  glow.addColorStop(1, "rgba(16,185,129,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // Card border
+  ctx.strokeStyle = "rgba(16,185,129,0.45)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, 1144, 574);
+
+  // Header
+  ctx.fillStyle = "#10b981";
+  ctx.font = "700 22px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("KARBONTR PRO · TÜRKİYE İKLİM PASAPORTU", 64, 88);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 18px 'JetBrains Mono', monospace";
+  const cityBit = `${lastLiveCityName}${lastLiveTempStr ? ` (${lastLiveTempStr})` : ""} · ${r.registry_version}`;
+  ctx.fillText(cityBit, 64, 120);
+
+  // Big Footprint Number
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "800 112px 'Space Grotesk', sans-serif";
+  ctx.fillText(r.total_annual_t_co2e.toFixed(2), 64, 265);
+  ctx.fillStyle = "#10b981";
+  ctx.font = "700 32px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("t CO₂e / yıl", 330, 265);
+
+  // Grade & Score badge
+  const score = Math.max(8, Math.min(99, Math.round(108 - r.total_annual_t_co2e * 7.8)));
+  const grade = $("hero-grade")?.textContent || "İKLİM NOTU: B";
+  ctx.fillStyle = "rgba(16,185,129,0.18)";
+  ctx.fillRect(64, 295, 360, 46);
+  ctx.fillStyle = "#10b981";
+  ctx.font = "700 20px 'JetBrains Mono', monospace";
+  ctx.fillText(`${grade} · SKOR ${score}/100`, 84, 325);
+
+  // 5-Category Share Bar
+  let bx = 64;
+  const barW = 1072;
+  r.categories.forEach(cat => {
+    const w = (cat.share_pct / 100) * barW;
+    ctx.fillStyle = CAT_COLORS[cat.category] || "#10b981";
+    ctx.fillRect(bx, 380, Math.max(2, w - 3), 18);
+    bx += w;
+  });
+
+  // Equivalencies
+  const trees = Math.round(r.total_annual_kg_co2e / 22).toLocaleString();
+  const ice = (r.total_annual_t_co2e * 3.0).toFixed(1);
+  const km = Math.round(r.total_annual_kg_co2e / 0.171).toLocaleString();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "700 24px 'JetBrains Mono', monospace";
+  ctx.fillText(`${trees} yetişkin ağaç`, 64, 465);
+  ctx.fillText(`${ice} m² Arktik buz`, 440, 465);
+  ctx.fillText(`${km} km otomobil`, 800, 465);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 15px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("Yıllık dengeleme eşdeğeri", 64, 492);
+  ctx.fillText("Yıllık deniz buzu kaybı", 440, 492);
+  ctx.fillText("Benzinli sürüş eşdeğeri", 800, 492);
+
+  // Footer
+  ctx.fillStyle = "#64748b";
+  ctx.font = "600 16px 'JetBrains Mono', monospace";
+  ctx.fillText(`RSS Bandı: ${r.rss_low_annual_t_co2e.toFixed(2)}–${r.rss_high_annual_t_co2e.toFixed(2)} t · TR Ort. Farkı: ${r.benchmarks.vs_turkiye_avg_pct >= 0 ? "+" : ""}${r.benchmarks.vs_turkiye_avg_pct}% · karbontr-web.onrender.com`, 64, 568);
+
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = `karbontr-iklim-pasaportu-${activeTrCity || "turkiye"}.png`;
+  a.click();
+  showToast("1200×630 İklim Pasaportu PNG kartınız indirildi!");
+}
+
+async function copyShareUrl() {
+  const p = buildPayload();
+  const compact = {
+    c: activeTrCity || "ankara",
+    f: p.transport.car_fuel_type,
+    km: Math.round(p.transport.car_km_per_month),
+    kw: Math.round(p.electricity.monthly_kwh),
+    ng: Math.round(p.heating.natural_gas_m3_per_month),
+    hh: p.electricity.household_size,
+    d: p.diet.diet_profile
+  };
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
+  const shareUrl = `${window.location.origin}/?share=${encodeURIComponent(encoded)}`;
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    showToast("Canlı profil paylaşım linki panoya kopyalandı!");
+  } catch {
+    showToast("Paylaşım linki hazır: " + shareUrl.slice(0, 48) + "...");
+  }
+}
+
+function applyShareUrlIfPresent() {
+  try {
+    const sp = new URLSearchParams(window.location.search).get("share");
+    if (!sp) return;
+    const obj = JSON.parse(decodeURIComponent(escape(atob(sp))));
+    if (obj.c) activeTrCity = obj.c;
+    if (obj.f) setFuel(obj.f);
+    if (typeof obj.hh === "number") syncHouseholds(obj.hh, true);
+    if (typeof obj.km === "number") setVal("car_km_per_month", obj.km);
+    if (typeof obj.kw === "number") setVal("monthly_kwh", obj.kw);
+    if (typeof obj.ng === "number") setVal("natural_gas_m3_per_month", obj.ng);
+    if (obj.d) setDiet(obj.d);
+    showToast("Paylaşılan karbon profili URL'den yüklendi!");
+  } catch {
+    // ignore invalid share tokens
+  }
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   try {
     if (localStorage.getItem("karbontr_rail_collapsed") === "1") {
@@ -3224,6 +3539,7 @@ window.addEventListener("DOMContentLoaded", () => {
     }
   } catch {}
   restoreStudioStateIfAny();
+  applyShareUrlIfPresent();
   applyTheme();
   applyI18n();
   paintAllRanges();

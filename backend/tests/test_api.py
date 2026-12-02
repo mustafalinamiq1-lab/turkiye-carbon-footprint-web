@@ -519,6 +519,26 @@ def test_multipage_frontend_routes_return_200() -> None:
         assert "text/html" in (resp.headers.get("content-type") or "")
         assert 'href="/what-if"' in resp.text
 
+    r_pwa = _request("GET", "/manifest.webmanifest")
+    assert r_pwa.status_code == 200
+    assert "KarbonTR" in r_pwa.text
+
+
+def test_monte_carlo_and_ai_model_card_endpoints() -> None:
+    r_mc = _request("POST", "/api/v1/calculate/monte-carlo?iterations=2000", json=SAMPLE_PAYLOAD)
+    assert r_mc.status_code == 200
+    mc = r_mc.json()
+    assert mc["iterations"] == 2000
+    assert mc["p5_t"] <= mc["median_t"] <= mc["p95_t"]
+    assert len(mc["histogram"]) == 18
+
+    r_card = _request("GET", "/api/v1/ai/model-info")
+    assert r_card.status_code == 200
+    card = r_card.json()
+    assert card["provinces_covered"] == 81
+    assert card["cost_try"] == 0
+    assert card["loocv_accuracy_pct"] >= 80.0
+
 
 def test_live_climate_and_turkiye_national_endpoints() -> None:
     r_live = _request("GET", "/api/v1/live/climate?city=mardin")

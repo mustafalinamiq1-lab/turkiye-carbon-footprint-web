@@ -187,5 +187,13 @@ def _serve_frontend_app() -> Response:
     )
 
 
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def pwa_manifest() -> Response:
+    mf = STATIC_DIR / "manifest.webmanifest"
+    if mf.is_file():
+        return FileResponse(str(mf), media_type="application/manifest+json")
+    return JSONResponse({"name": settings.app_name})
+
+
 for _page_path in _FRONTEND_PAGE_PATHS:
     app.add_api_route(_page_path, _serve_frontend_app, methods=["GET"], include_in_schema=False)
