@@ -709,7 +709,7 @@ function switchView(v, updateUrl = true) {
   if (target === "karbonai") {
     window.Studio3D?.init();
     if (lastResult) window.Studio3D?.syncFromResult(lastResult);
-    const signedIn = Boolean(authToken && authUser);
+    const signedIn = Boolean(authToken);
     syncAiAuthGate(signedIn);
     if (signedIn && !aiHistory.length && !$("ai-studio-msgs")?.children.length) renderAiWelcome();
   }
@@ -3703,13 +3703,41 @@ function toggleAiPanel(forceState) {
   const panel = $("ai-panel");
   if (!panel) return;
   const open = typeof forceState === "boolean" ? forceState : !panel.classList.contains("open");
+  // Always close mobile sidebar drawer first so AI panel is never hidden behind it!
+  if (open && window.innerWidth <= 860) toggleSidebar(false);
   panel.classList.toggle("open", open);
-  const signedIn = Boolean(authToken && authUser);
+  document.body.classList.toggle("mobile-ai-open", open && window.innerWidth <= 860);
+  const signedIn = Boolean(authToken);
   syncAiAuthGate(signedIn);
   if (open && signedIn) {
     if (!aiHistory.length && !$("ai-msgs").children.length) renderAiWelcome();
-    setTimeout(() => $("ai-input")?.focus(), 80);
+    if (window.innerWidth > 860) {
+      setTimeout(() => $("ai-input")?.focus(), 80);
+    } else {
+      syncMobileAiViewport();
+    }
+  } else if (!open) {
+    panel.style.height = "";
+    panel.style.top = "";
   }
+}
+
+function syncMobileAiViewport() {
+  const panel = $("ai-panel");
+  if (!panel || !panel.classList.contains("open") || window.innerWidth > 860) return;
+  if (window.visualViewport) {
+    const vh = Math.max(260, Math.round(window.visualViewport.height - 16));
+    const topOff = Math.max(8, Math.round(window.visualViewport.offsetTop + 8));
+    panel.style.top = `${topOff}px`;
+    panel.style.height = `${vh}px`;
+    panel.style.bottom = "auto";
+    const msgs = $("ai-msgs");
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+  }
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncMobileAiViewport);
+  window.visualViewport.addEventListener("scroll", syncMobileAiViewport);
 }
 
 function renderAiWelcome() {

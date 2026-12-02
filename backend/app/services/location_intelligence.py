@@ -285,6 +285,160 @@ def _fetch_overpass_parks(lat: float, lon: float, province: str) -> list[dict[st
     return spots[:8]
 
 
+_UA = {"User-Agent": "KarbonTR-PRO/8.0 (https://karbontr-web.onrender.com)"}
+
+
+def _met_symbol_to_tr(sym: str) -> str:
+    s = (sym or "").lower()
+    if "thunder" in s:
+        return "Gök Gürültülü Sağanak"
+    if "heavysnow" in s:
+        return "Yoğun Karlı"
+    if "snow" in s:
+        return "Karlı"
+    if "sleet" in s:
+        return "Karla Karışık Yağmurlu"
+    if "heavyrain" in s:
+        return "Kuvvetli Yağmurlu"
+    if "lightrain" in s:
+        return "Hafif Yağmurlu"
+    if "rain" in s:
+        return "Yağmurlu"
+    if "fog" in s:
+        return "Sisli"
+    if "clearsky" in s:
+        return "Açık"
+    if "fair" in s:
+        return "Az Bulutlu"
+    if "partlycloudy" in s:
+        return "Parçalı Bulutlu"
+    if "cloudy" in s:
+        return "Çok Bulutlu"
+    return "Parçalı Bulutlu"
+
+
+def _calc_feels_like(temp_c: float, wind_kmh: float, humidity_pct: float) -> float:
+    if temp_c <= 10.0 and wind_kmh >= 4.8:
+        v = wind_kmh ** 0.16
+        return round(13.12 + 0.6215 * temp_c - 11.37 * v + 0.3965 * temp_c * v, 1)
+    if temp_c >= 27.0 and humidity_pct >= 40.0:
+        return round(temp_c + 0.05 * (humidity_pct - 40.0) * ((temp_c - 24.0) / 6.0), 1)
+    return round(temp_c, 1)
+
+
+def _fetch_live_weather_triple(lat: float, lon: float) -> dict[str, Any]:
+    """Fetch accurate real-time district weather with triple failover: MET Norway 2.0 -> Open-Meteo -> wttr.in."""
+    # 1. PRIMARY: MET Norway Locationforecast 2.0 (1km grid, never rate-limits Render cloud IPs!)
+    try:
+        with httpx.Client(headers=_UA, timeout=5.0) as client:
+            mr = client.get(
+                "https://api.met.no/weatherapi/locationforecast/2.0/compact",
+                params={"lat": round(lat, 4), "lon": round(lon, 4)},
+            )
+            if 200 <= mr.status_code < 300:
+                ts = mr.json().get("properties", {}).get("timeseries") or []
+                if ts:
+                    data = ts[0].get("data") or {}
+                    det = (data.get("instant") or {}).get("details") or {}
+                    nxt = data.get("next_1_hours") or data.get("next_6_hours") or {}
+                    sym = ((nxt.get("summary") or {}).get("symbol_code")) or "partlycloudy_day"
+                    precip = float(((nxt.get("details") or {}).get("precipitation_amount")) or 0.0)
+                    if det.get("air_temperature") is not None:
+                        t_c = round(float(det["air_temperature"]), 1)
+                        hum = int(round(float(det.get("relative_humidity", 65))))
+                        wind_kmh = round(float(det.get("wind_speed", 3.0)) * 3.6, 1)
+                        uv = round(float(det.get("ultraviolet_index_clear_sky") or 0.0), 1)
+                        return {
+                            "temp_c": t_c,
+                            "feels_like_c": _calc_feels_like(t_c, wind_kmh, hum),
+                            "humidity_pct": hum,
+                            "wind_kmh": wind_kmh,
+                            "precip_mm": round(precip, 1),
+                            "uv_index": uv,
+                            "condition_tr": _met_symbol_to_tr(sym),
+                            "is_day": 0 if "night" in sym else 1,
+                            "source": "MET Norway 2.0 Canlı",
+                            "is_live": True,
+                        }
+    except Exception:
+        pass
+
+    # 2. SECONDARY FAILOVER: Open-Meteo Forecast
+    try:
+        with httpx.Client(headers=_UA, timeout=4.5) as client:
+            wr = client.get(
+                "https://api.open-meteo.com/v1/forecast",
+                params={
+                    "latitude": round(lat, 4),
+                    "longitude": round(lon, 4),
+                    "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day",
+                    "hourly": "uv_index",
+                    "forecast_days": 1,
+                    "timezone": "Europe/Istanbul",
+                },
+            )
+            if wr.status_code == 200:
+                wj = wr.json()
+                cur = wj.get("current") or {}
+                if cur.get("temperature_2m") is not None:
+                    hr = wj.get("hourly") or {}
+                    uv_list = hr.get("uv_index") or []
+                    now_hr = min(max(0, datetime.now().hour), max(0, len(uv_list) - 1))
+                    wcode = int(cur.get("weather_code", 2))
+                    return {
+                        "temp_c": round(float(cur["temperature_2m"]), 1),
+                        "feels_like_c": round(float(cur.get("apparent_temperature", cur["temperature_2m"])), 1),
+                        "humidity_pct": int(round(float(cur.get("relative_humidity_2m", 60)))),
+                        "wind_kmh": round(float(cur.get("wind_speed_10m", 10.0)), 1),
+                        "precip_mm": round(float(cur.get("precipitation", 0.0)), 1),
+                        "uv_index": round(float(uv_list[now_hr]) if uv_list else 0.0, 1),
+                        "condition_tr": WMO_TR.get(wcode, "Parçalı Bulutlu"),
+                        "is_day": int(cur.get("is_day", 1)),
+                        "source": "Open-Meteo Canlı",
+                        "is_live": True,
+                    }
+    except Exception:
+        pass
+
+    # 3. TERTIARY FAILOVER: wttr.in JSON
+    try:
+        with httpx.Client(headers=_UA, timeout=4.5) as client:
+            wt = client.get(f"https://wttr.in/{lat:.4f},{lon:.4f}", params={"format": "j1"})
+            if wt.status_code == 200:
+                cc = (wt.json().get("current_condition") or [{}])[0]
+                if cc.get("temp_C") is not None:
+                    t_c = round(float(cc["temp_C"]), 1)
+                    hum = int(round(float(cc.get("humidity", 65))))
+                    wind_kmh = round(float(cc.get("windspeedKmph", 10.0)), 1)
+                    return {
+                        "temp_c": t_c,
+                        "feels_like_c": round(float(cc.get("FeelsLikeC", t_c)), 1),
+                        "humidity_pct": hum,
+                        "wind_kmh": wind_kmh,
+                        "precip_mm": round(float(cc.get("precipMM", 0.0)), 1),
+                        "uv_index": round(float(cc.get("uvIndex", 1.0)), 1),
+                        "condition_tr": "Parçalı Bulutlu",
+                        "is_day": 1,
+                        "source": "wttr.in Canlı",
+                        "is_live": True,
+                    }
+    except Exception:
+        pass
+
+    return {
+        "temp_c": 10.0,
+        "feels_like_c": 9.0,
+        "humidity_pct": 65,
+        "wind_kmh": 12.0,
+        "precip_mm": 0.0,
+        "uv_index": 1.0,
+        "condition_tr": "Veri Bekleniyor",
+        "is_day": 1,
+        "source": "Çevrimdışı",
+        "is_live": False,
+    }
+
+
 def get_location_intelligence(
     lat: float | None = None,
     lon: float | None = None,
@@ -327,51 +481,8 @@ def get_location_intelligence(
     else:
         geo = reverse_geocode_district(lat, lon)
 
-    # 1. Fetch exact point live weather + hourly UV/precip
-    weather: dict[str, Any] = {
-        "temp_c": 16.5,
-        "feels_like_c": 15.8,
-        "humidity_pct": 58,
-        "wind_kmh": 11.4,
-        "precip_mm": 0.0,
-        "uv_index": 2.4,
-        "condition_tr": "Parçalı Bulutlu",
-        "is_day": 1,
-        "source": "Fallback",
-    }
-    try:
-        with httpx.Client(timeout=4.5) as client:
-            wr = client.get(
-                "https://api.open-meteo.com/v1/forecast",
-                params={
-                    "latitude": round(lat, 4),
-                    "longitude": round(lon, 4),
-                    "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day",
-                    "hourly": "uv_index,precipitation_probability,temperature_2m",
-                    "forecast_days": 1,
-                    "timezone": "Europe/Istanbul",
-                },
-            )
-            if wr.status_code == 200:
-                wj = wr.json()
-                cur = wj.get("current") or {}
-                hr = wj.get("hourly") or {}
-                uv_list = hr.get("uv_index") or []
-                now_hr = min(max(0, datetime.now().hour), max(0, len(uv_list) - 1))
-                wcode = int(cur.get("weather_code", 2))
-                weather = {
-                    "temp_c": round(float(cur.get("temperature_2m", 16.5)), 1),
-                    "feels_like_c": round(float(cur.get("apparent_temperature", 15.8)), 1),
-                    "humidity_pct": int(round(float(cur.get("relative_humidity_2m", 58)))),
-                    "wind_kmh": round(float(cur.get("wind_speed_10m", 11.4)), 1),
-                    "precip_mm": round(float(cur.get("precipitation", 0.0)), 1),
-                    "uv_index": round(float(uv_list[now_hr]) if uv_list else 2.0, 1),
-                    "condition_tr": WMO_TR.get(wcode, "Parçalı Bulutlu"),
-                    "is_day": int(cur.get("is_day", 1)),
-                    "source": "Open-Meteo Canlı",
-                }
-    except Exception:
-        pass
+    # 1. Fetch exact point real-time weather (MET Norway 2.0 primary -> Open-Meteo -> wttr.in)
+    weather = _fetch_live_weather_triple(lat, lon)
 
     # 2. Candidate nearby parks & directional open-air zones + user's exact point (index 0)
     candidates = _fetch_overpass_parks(lat, lon, geo["province"])
@@ -503,7 +614,8 @@ def get_location_intelligence(
         "ai_recommendation": ai_rec,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
-    _CACHE[cache_key] = (now, result)
+    if weather.get("is_live"):
+        _CACHE[cache_key] = (now, result)
     return result
 
 

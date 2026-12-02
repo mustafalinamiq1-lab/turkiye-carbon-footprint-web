@@ -18,7 +18,7 @@ from .ai_nlp_model import TURKIYE_CITIES, fold_tr
 
 logger = logging.getLogger(__name__)
 
-_UA = {"User-Agent": "KarbonTR-ClimateStudio/1.0 (Istanbul Aydin University Thesis)"}
+_UA = {"User-Agent": "KarbonTR-PRO/8.0 (https://karbontr-web.onrender.com)"}
 
 
 def _eaqi_label(aqi: float | None, is_tr: bool = True) -> tuple[str, str]:
@@ -116,60 +116,62 @@ def get_city_live_climate(city_key: str = "ankara") -> dict[str, Any]:
         import httpx
 
         with httpx.Client(headers=_UA, timeout=6.0) as client:
-            # 1) Primary live weather + solar irradiance: Open-Meteo
+            # 1) Primary zero-key live weather: MET Norway Locationforecast 2.0 (never rate-limits Render IPs)
             try:
-                r_w = client.get(
-                    "https://api.open-meteo.com/v1/forecast",
-                    params={
-                        "latitude": city["lat"],
-                        "longitude": city["lon"],
-                        "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,shortwave_radiation,cloud_cover",
-                        "timezone": "Europe/Istanbul",
-                    },
+                r_met = client.get(
+                    "https://api.met.no/weatherapi/locationforecast/2.0/compact",
+                    params={"lat": round(city["lat"], 4), "lon": round(city["lon"], 4)},
                 )
-                if 200 <= r_w.status_code < 300:
-                    cur = r_w.json().get("current", {})
-                    if cur.get("temperature_2m") is not None:
-                        weather = {
-                            "temperature_c": cur.get("temperature_2m"),
-                            "apparent_c": cur.get("apparent_temperature"),
-                            "humidity_pct": cur.get("relative_humidity_2m"),
-                            "wind_kmh": cur.get("wind_speed_10m"),
-                            "shortwave_radiation_wm2": cur.get("shortwave_radiation"),
-                            "cloud_cover_pct": cur.get("cloud_cover"),
-                            "observed_at": cur.get("time"),
-                            "source": "Open-Meteo (Live)",
-                            "is_live": True,
-                        }
+                if 200 <= r_met.status_code < 300:
+                    ts = r_met.json().get("properties", {}).get("timeseries", [])
+                    if ts:
+                        det = ts[0].get("data", {}).get("instant", {}).get("details", {})
+                        if det.get("air_temperature") is not None:
+                            t_c = round(float(det["air_temperature"]), 1)
+                            wind_ms = det.get("wind_speed")
+                            wind_kmh = round(float(wind_ms) * 3.6, 1) if isinstance(wind_ms, (int, float)) else None
+                            weather = {
+                                "temperature_c": t_c,
+                                "apparent_c": t_c,
+                                "humidity_pct": det.get("relative_humidity"),
+                                "wind_kmh": wind_kmh,
+                                "shortwave_radiation_wm2": None,
+                                "cloud_cover_pct": det.get("cloud_area_fraction"),
+                                "observed_at": ts[0].get("time"),
+                                "source": "MET Norway (Live)",
+                                "is_live": True,
+                            }
             except Exception as exc:
-                logger.warning("Open-Meteo forecast fallback for %s: %s", city["key"], exc)
+                logger.warning("MET Norway primary weather fallback for %s: %s", city["key"], exc)
 
-            # 1B) Zero-key failover live weather: MET Norway Locationforecast 2.0 (never rate-limits Render IPs)
+            # 1B) Failover live weather + solar irradiance: Open-Meteo
             if not weather["is_live"]:
                 try:
-                    r_met = client.get(
-                        "https://api.met.no/weatherapi/locationforecast/2.0/compact",
-                        params={"lat": round(city["lat"], 4), "lon": round(city["lon"], 4)},
+                    r_w = client.get(
+                        "https://api.open-meteo.com/v1/forecast",
+                        params={
+                            "latitude": city["lat"],
+                            "longitude": city["lon"],
+                            "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,shortwave_radiation,cloud_cover",
+                            "timezone": "Europe/Istanbul",
+                        },
                     )
-                    if 200 <= r_met.status_code < 300:
-                        ts = r_met.json().get("properties", {}).get("timeseries", [])
-                        if ts:
-                            det = ts[0].get("data", {}).get("instant", {}).get("details", {})
-                            if det.get("air_temperature") is not None:
-                                wind_ms = det.get("wind_speed")
-                                weather = {
-                                    "temperature_c": det.get("air_temperature"),
-                                    "apparent_c": det.get("air_temperature"),
-                                    "humidity_pct": det.get("relative_humidity"),
-                                    "wind_kmh": round(float(wind_ms) * 3.6, 1) if isinstance(wind_ms, (int, float)) else None,
-                                    "shortwave_radiation_wm2": None,
-                                    "cloud_cover_pct": det.get("cloud_area_fraction"),
-                                    "observed_at": ts[0].get("time"),
-                                    "source": "MET Norway (Live)",
-                                    "is_live": True,
-                                }
+                    if 200 <= r_w.status_code < 300:
+                        cur = r_w.json().get("current", {})
+                        if cur.get("temperature_2m") is not None:
+                            weather = {
+                                "temperature_c": cur.get("temperature_2m"),
+                                "apparent_c": cur.get("apparent_temperature"),
+                                "humidity_pct": cur.get("relative_humidity_2m"),
+                                "wind_kmh": cur.get("wind_speed_10m"),
+                                "shortwave_radiation_wm2": cur.get("shortwave_radiation"),
+                                "cloud_cover_pct": cur.get("cloud_cover"),
+                                "observed_at": cur.get("time"),
+                                "source": "Open-Meteo (Live)",
+                                "is_live": True,
+                            }
                 except Exception as exc:
-                    logger.warning("MET Norway weather fallback for %s: %s", city["key"], exc)
+                    logger.warning("Open-Meteo forecast fallback for %s: %s", city["key"], exc)
 
             # 2) Live European AQI, PM2.5, PM10, NO2, CO, O3: Open-Meteo Air Quality
             try:

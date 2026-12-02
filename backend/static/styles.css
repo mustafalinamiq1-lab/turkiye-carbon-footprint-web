@@ -1329,7 +1329,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.22s ease;
-  z-index: 75;
+  z-index: 98;
 }
 .modal-backdrop.open { opacity: 1; pointer-events: auto; }
 .auth-modal {
@@ -3188,7 +3188,9 @@ button, a, input, select { touch-action: manipulation; }
   .drawer { width: min(400px, 95vw); z-index: 94; }
   .drawer-backdrop { z-index: 92; }
 
-  /* Mobile KarbonAI Sheet & Floating Buttons */
+  /* Mobile KarbonAI Full-Screen Native Sheet & Keyboard-Safe Input */
+  body.mobile-ai-open { overflow: hidden !important; }
+  body.mobile-ai-open .ai-fab { display: none !important; }
   .ai-fab {
     right: 12px;
     bottom: 14px;
@@ -3199,14 +3201,29 @@ button, a, input, select { touch-action: manipulation; }
   }
   .ai-panel,
   .ai-panel.wide {
-    left: 10px;
-    right: 10px;
-    bottom: 64px;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
     width: auto;
-    height: min(76dvh, 580px);
-    max-height: calc(100dvh - 76px);
+    height: auto;
+    max-height: calc(100dvh - 16px);
     border-radius: 16px;
-    z-index: 88;
+    z-index: 95;
+  }
+  .ai-lock-gate {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1;
+    min-height: 0 !important;
+  }
+  .ai-input-bar {
+    padding: 10px 10px max(12px, env(safe-area-inset-bottom));
+    flex-shrink: 0;
+  }
+  .ai-input {
+    font-size: 16px !important;
+    min-width: 0;
   }
   .back-to-top { right: 14px; bottom: 64px; width: 34px; height: 34px; }
   .toast { left: 12px; right: 12px; bottom: 66px; text-align: center; }

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202s" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202t" />
 </head>
 <body>
   <!-- VISIBLE GPU THEME TRANSITION RADIAL WAVE OVERLAY -->
@@ -157,7 +157,7 @@
         </div>
 
         <!-- KARBONAI QUICK DOCK LAUNCHER -->
-        <button type="button" class="side-ai-card" id="side-ai-launch" onclick="toggleAiPanel(true)" data-tip="KarbonAI v8 Neural Copilot">
+        <button type="button" class="side-ai-card" id="side-ai-launch" onclick="toggleSidebar(false); toggleAiPanel(true);" data-tip="KarbonAI v8 Neural Copilot">
           <div class="side-ai-orb" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="2.8"/><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-32 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(32 12 12)"/></svg>
           </div>
@@ -1976,15 +1976,15 @@
 
               <div class="ai-msgs ai-studio-msgs hidden" id="ai-studio-msgs" aria-live="polite"></div>
 
-              <div class="ai-input-bar hidden" id="ai-studio-input-bar">
+              <form class="ai-input-bar hidden" id="ai-studio-input-bar" onsubmit="event.preventDefault(); sendAiStudioInput();">
                 <button type="button" class="icon-btn ai-mic-btn" style="height:38px;width:38px;padding:0;justify-content:center;" onclick="toggleAiVoice()" title="Sesli Komut (TR/EN)">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
                 </button>
-                <input type="text" id="ai-studio-input" class="ai-input" placeholder="3D sahne, Togg EV ROI, SKDM vergisi, 81 il veya iklim sor..." onkeydown="if(event.key==='Enter') sendAiStudioInput()" />
-                <button type="button" class="btn-primary btn-emerald" style="height:38px;padding:0 14px;" onclick="sendAiStudioInput()" aria-label="Gönder">
+                <input type="text" id="ai-studio-input" class="ai-input" enterkeyhint="send" autocomplete="off" placeholder="3D sahne, temiz hava, yürüyüş, EV ROI veya iklim sor..." />
+                <button type="submit" class="btn-primary btn-emerald" style="height:38px;padding:0 14px;" aria-label="Gönder">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                 </button>
-              </div>
+              </form>
             </section>
           </div>
         </div>
@@ -2414,15 +2414,15 @@
       <button type="button" class="ai-chip" onclick="sendAiPrompt('Profilimi analiz et')">Profilimi analiz et</button>
     </div>
 
-    <div class="ai-input-bar hidden" id="ai-input-bar">
+    <form class="ai-input-bar hidden" id="ai-input-bar" onsubmit="event.preventDefault(); sendAiInput();">
       <button type="button" class="icon-btn ai-mic-btn" id="ai-mic-btn" style="height:38px;width:38px;padding:0;justify-content:center;" onclick="toggleAiVoice()" title="Sesli Komut (TR/EN)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
       </button>
-      <input type="text" id="ai-input" class="ai-input" placeholder="Hedef tonaj, TL fatura, 81 il veya iklim sor..." onkeydown="if(event.key==='Enter') sendAiInput()" />
-      <button type="button" class="btn-primary btn-emerald" style="height:38px;padding:0 13px;" onclick="sendAiInput()" aria-label="Gönder">
+      <input type="text" id="ai-input" class="ai-input" enterkeyhint="send" autocomplete="off" placeholder="Temiz hava, yürüyüş, fatura, 81 il veya iklim sor..." />
+      <button type="submit" class="btn-primary btn-emerald" style="height:38px;padding:0 13px;" aria-label="Gönder">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
       </button>
-    </div>
+    </form>
   </section>
 
   <!-- BACK TO TOP ORBITAL BUTTON -->
@@ -2548,9 +2548,9 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/studio3d.js?v=20261202s"></script>
-  <script src="/static/cinema_video.js?v=20261202s"></script>
-  <script src="/static/location_studio.js?v=20261202s"></script>
-  <script src="/static/app.js?v=20261202s"></script>
+  <script src="/static/studio3d.js?v=20261202t"></script>
+  <script src="/static/cinema_video.js?v=20261202t"></script>
+  <script src="/static/location_studio.js?v=20261202t"></script>
+  <script src="/static/app.js?v=20261202t"></script>
 </body>
 </html>
