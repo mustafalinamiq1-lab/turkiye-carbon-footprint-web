@@ -2,49 +2,49 @@
 
 const I18N = {
   tr: {
-    brandTag: "Doğa & Tasarruf", sideWorkspace: "Ana Menü",
-    navOverview: "Hesapla", navWhatIf: "Tasarruf Planı", navAudit: "Detaylı Döküm",
-    navRegistry: "Faktör Defteri", navPrivacy: "Geçmişim & Gizlilik", navAcademic: "Bilim & Metodoloji", navAbout: "Site Hakkında & Video", navKarbonAi: "Yapay Zekâ & 3D", navLocation: "Hava & Yürüyüş", cmdSearch: "Hızlı ara...",
+    brandTag: "Emisyon Stüdyosu", sideWorkspace: "Hesapla & Azalt",
+    navOverview: "Hesapla", navWhatIf: "Azaltım Simülatörü", navAudit: "Detaylı Döküm",
+    navRegistry: "Faktör Defteri", navPrivacy: "Geçmiş & KVKK", navAcademic: "Bilim & Metodoloji", navAbout: "Site Hakkında", navKarbonAi: "KarbonAI & 3D", navLocation: "Canlı Konum & Hava", cmdSearch: "Hızlı ara...",
     acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
-    eqTreesLbl: "Temizlemesi için gereken ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Araba yolculuğuna eşdeğer",
-    coachTitle: "SENİN İÇİN ÖZET", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
+    eqTreesLbl: "Dengelemek için yıllık yetişkin ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Benzinli otomobil sürüş eşdeğeri",
+    coachTitle: "AKILLI İKLİM KOÇU", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
     susTitle: "Canlı Kullanıcı Çalışması: SUS Kullanılabilirlik & C4 Öneri Faydası Anketi",
-    susSub: "Kullanılabilirlik anketi — %100 anonim olarak kaydedilir ve CSV olarak dışa aktarılır.",
-    liveLabel: "CANLI SONUÇ", themeDark: "Koyu Mod", themeLight: "Açık Mod",
+    susSub: "Proposal C4 (≥%70 fayda) ve C6 (SUS ≥ 68, n ≥ 15) kriterleri için %100 anonim Brooke (1996) anketi — doğrudan bulut PostgreSQL'e kaydedilir ve CSV olarak dışa aktarılır.",
+    liveLabel: "CANLI MODEL", themeDark: "Koyu Mod", themeLight: "Açık Mod",
     btnSaveShort: "Kaydet", btnLogout: "Çıkış Yap", btnCopy: "Paylaş", anonBadge: "Anonim Mod · KVKK 6698",
     pStudent: "İstanbul Öğrenci", pAnkara: "Ankara Aile", pIzmir: "İzmir Sık Uçan", pEco: "Düşük Karbon", pAnatolia: "Anadolu (LPG+Kömür)",
     kpiAnnual: "Yıllık Toplam Ayak İzi", kpiMonthly: "Aylık Ortalama & Mevsimsellik", kpiSeasonNote: "Oca–Ara tahmini mevsimsel eğri",
     kpiUnc: "Hata Payı Aralığı (RSS)", kpiUncNote: "Bilimsel güven aralığı (IPCC RSS)",
-    kpiPot: "İlk 3 Adımla Tasarruf", kpiSimBtn: "Planı Gör →",
-    catTransport: "Ulaşım", catElec: "Elektrik", catHeat: "Isınma", catDiet: "Beslenme", catWaste: "Ev Atığı",
-    hTransport: "Araba, Toplu Taşıma ve Uçak", nTransport: "Aylık ortalama yolculuklarını seç, sonucun sağda hemen güncellensin.",
-    carFuelLbl: "Arabanın Yakıt Tipi", fuelPetrol: "Benzin", fuelDiesel: "Dizel", fuelHybrid: "Hibrit", fuelEv: "Elektrikli", fuelNone: "Arabam Yok",
-    carKmLbl: "Aylık Araba Mesafesi", carOccLbl: "Arabada Ortalama Kaç Kişi?", unitPpl: "kişi",
+    kpiPot: "Azaltım Potansiyeli (İlk 3)", kpiSimBtn: "Simülatör →",
+    catTransport: "Ulaşım", catElec: "Elektrik", catHeat: "Isınma", catDiet: "Beslenme", catWaste: "Atık",
+    hTransport: "Bireysel ve Toplu Ulaşım Parametreleri", nTransport: "Kaydırma çubukları ve rota kısayolları ile anlık modelleme.",
+    carFuelLbl: "Otomobil Yakıt Tipi", fuelPetrol: "Benzin", fuelDiesel: "Dizel", fuelHybrid: "Hibrit", fuelEv: "Elektrikli (BEV)", fuelNone: "Araç Yok",
+    carKmLbl: "Otomobil Mesafesi", carOccLbl: "Araç Doluluğu", unitPpl: "kişi",
     metroLbl: "Metro / Marmaray", busLbl: "Otobüs / Metrobüs", dolmusLbl: "Minibüs / Dolmuş", yhtLbl: "Şehirlerarası Otobüs / YHT",
-    fltDomLbl: "Yıllık Uçak Yolculukların", fltHint: "Yılda toplam kaç km uçuyorsun? Alttaki kısa yollardan kolayca ekleyebilirsin.",
-    fltDomShort: "Yurt İçi", fltShortShort: "Avrupa / Yakın", fltLongShort: "Uzak / Kıtalararası", btnZeroFlt: "Uçuşları Sıfırla",
-    hElec: "Ev Elektriği", nElec: "Aylık elektrik tüketimini (veya doğrudan TL faturanı) gir; evdeki kişi sayısına otomatik bölünür.",
-    segKwh: "Sayaç (kWh)", segBill: "TL Fatura", elecKwhLbl: "Aylık Ev Elektrik Tüketimi", elecKwhHint: "Türkiye ev ortalaması ≈ 240 kWh/ay",
-    elecBillLbl: "Aylık Elektrik Faturan", hhLbl: "Evde Kaç Kişi Yaşıyor?", solarLbl: "Güneş Paneli (GES) Payı",
+    fltDomLbl: "Yurt İçi & Uluslararası Uçuşlar (Yıllık)", fltHint: "DESNZ 2024 yüksek irtifa ışınım zorlaması (RF) dahil",
+    fltDomShort: "Yurt İçi", fltShortShort: "Avrupa / Kısa", fltLongShort: "Kıtalararası Uzun Mesafe", btnZeroFlt: "Uçuşları Sıfırla",
+    hElec: "Konut Elektriği (EVÇED Şebeke Modeli)", nElec: "Hane tüketimi kişi sayısına bölünür. TL fatura modunda +%10 tarife belirsizliği eklenir.",
+    segKwh: "Sayaç (kWh)", segBill: "TL Fatura", elecKwhLbl: "Aylık Hane Elektrik Tüketimi", elecKwhHint: "Türkiye mesken ortalaması ≈ 240 kWh/ay",
+    elecBillLbl: "Aylık Elektrik Faturası", hhLbl: "Hane Kişi Sayısı", solarLbl: "Çatı GES / YEK-G Payı",
     gridModeLbl: "Şebeke Emisyon Faktörü Hesaplama Sınırı (Ablasyon)",
-    hHeat: "Ev Isınma ve Mutfak", nHeat: "Aylık ortalama doğalgaz faturanı (veya m³), tüp ya da kömür kullanıyorsan belirt.",
-    ngM3Lbl: "Doğalgaz (Yıllık Aylık Ort.)", ngBillLbl: "Doğalgaz Faturan (Aylık Ort.)", coalLbl: "Kömür / Linyit", woodLbl: "Yakacak Odun / Pelet",
-    hDiet: "Yemek ve Beslenme Düzenin", nDiet: "Haftalık et ve yemek alışkanlığına en yakın kartı tek dokunuşla seç.", segProf: "Hazır Seçim", segSrv: "Haftalık Porsiyon",
-    dHeavy: "Et Ağırlıklı", dMed: "Normal Karma", dLow: "Az Etli Akdeniz", dPesc: "Balık & Sebze", dVeg: "Vejetaryen", dVegan: "Vegan / Bitkisel",
+    hHeat: "Konut Isınma ve Mutfak Yakıtları", nHeat: "12 aylık ortalama doğalgaz, LPG tüp, kömür ve odun tüketimi.",
+    ngM3Lbl: "Doğalgaz (12 Aylık Ortalama)", ngBillLbl: "Doğalgaz Faturası (Aylık Ort.)", coalLbl: "Konut Kömürü / Linyit", woodLbl: "Yakacak Odun / Pelet",
+    hDiet: "Beslenme Alışkanlıkları", nDiet: "Poore & Nemecek (Science, 2018) LCA meta-analizi.", segProf: "Profil", segSrv: "Haftalık Porsiyon",
+    dHeavy: "Yoğun Et", dMed: "Ortalama Karma", dLow: "Az Etli Akdeniz", dPesc: "Pesketaryen", dVeg: "Vejetaryen", dVegan: "Vegan / Bitkisel",
     srvBeef: "Kırmızı Et (150g)", srvPoultry: "Tavuk / Hindi", srvFish: "Balık / Deniz Ürünü", srvDairy: "Süt / Yoğurt / Peynir", srvEggs: "Yumurta (2 adet)",
-    hWaste: "Ev Çöpü ve Geri Dönüşüm", nWaste: "Haftada kaç poşet çöp çıkıyor ve kağıt/plastik/cam ayrıştırıyor musun?",
-    wasteKgLbl: "Haftalık Ev Çöpü", recPctLbl: "Geri Dönüşüm Oranı", compPctLbl: "Organik Kompost",
-    vizBreakdown: "En Çok Nereden Geliyor?", vizHoverHint: "Detay görmek için dilimlere dokun",
-    vizBench: "Referans Kıyaslaması & RSS Aralığı", vizQuickRec: "En Kolay 3 Tasarruf Önerisi", vizQuickSub: "Küçük adımlarla hem doğayı hem bütçeni koru", btnAllRec: "Tüm Plan →",
-    wfTitle: "Seçtiklerinin Yıllık Etkisi", wfSub: "Alttaki önerilerden yapabileceklerini işaretle, hem karbonunun hem faturanın ne kadar düştüğünü hemen gör.",
-    simReset: "Sıfırla", simSummaryH: "Mevcut Durum vs Yeni Planın", simBase: "Şu Anki Halin", simAfter: "Önerilerden Sonra",
+    hWaste: "Evsel Atık ve Döngüsel Ayrıştırma", nWaste: "Düzenli depolama metan faktörü (0.52 kgCO₂e/kg) vs geri dönüşüm & kompost.",
+    wasteKgLbl: "Haftalık Hane Atığı", recPctLbl: "Geri Dönüşüm", compPctLbl: "Organik Kompost",
+    vizBreakdown: "Kategori Dağılımı", vizHoverHint: "Detay için dilimlerin üzerine gelin",
+    vizBench: "Referans Kıyaslaması & RSS Aralığı", vizQuickRec: "En Yüksek Etkili 3 Aksiyon", vizQuickSub: "Anlık What-If önizlemesi", btnAllRec: "Tümü →",
+    wfTitle: "Azaltım Şelalesi (What-If Waterfall Analizi)", wfSub: "Seçtiğiniz her aksiyonun yıllık ayak izinizi Paris 2050 hedefine (2.0 t) nasıl yaklaştırdığını görün.",
+    simReset: "Sıfırla", simSummaryH: "Senaryo Karşılaştırması", simBase: "Mevcut Durum", simAfter: "Simülasyon Sonrası",
     auditH: "Şeffaf Hesaplama Dökümü", auditHint: "Tam formül, atıf ve belirsizlik profilini incelemek için herhangi bir satıra tıklayın.",
     allCat: "Tüm Kategoriler", thItem: "Kalem", thFormula: "Formül", thAnnual: "Yıllık (kg)", thRange: "Düşük–Yüksek", thUnc: "Belirsizlik", thSrc: "Kaynak", thVal: "Değer", thYr: "Yıl",
     regH: "Türkiye Emisyon Faktörü Kayıt Defteri (40 Faktör · CC BY 4.0)", regSub: "JSON Schema doğrulamalı; detay çekmecesi için satıra tıklayın.",
-    bmTitle: "5 Türkiye Personası × 3 Hesaplayıcı Tutarlılık Matrisi", bmSub: "Carbon Footprint Ltd., CoolClimate/EPA ve WWF-UK kıyaslaması. Yüklemek için satıra tıklayın.",
-    kvkkH: "Hesap Geçmişim & Gizlilik (KVKK 6698)", kvkkSub: "Anonim modda sunucuya veri yazılmaz. Hesap açarsan geçmişini güvenle saklayabilir, istediğin an indirebilir veya silebilirsin.",
-    kvkkExport: "Verilerimi İndir (JSON)", kvkkDelete: "Tüm Kayıtları Sil", drawerTag: "Faktör & Kaynak İnceleyici",
-    noHist: "Henüz kaydedilmiş ölçümün yok. Üstteki Kaydet düğmesiyle kaydedebilirsin."
+    bmTitle: "5 Türkiye Personası × 3 Hesaplayıcı Tutarlılık Matrisi (Katkı C5)", bmSub: "Carbon Footprint Ltd. (MAD: 0.315 t), CoolClimate/EPA (MAD: 1.095 t) ve WWF-UK MRIO (MAD: 1.405 t). Yüklemek için satıra tıklayın.",
+    kvkkH: "6698 Sayılı KVKK Gizlilik Merkezi & Yerel Geçmiş", kvkkSub: "Varsayılan Anonim Modda sunucuya sıfır veri yazılır. Tarayıcı geçmişinizi JSON olarak dışa aktarabilir veya silebilirsiniz.",
+    kvkkExport: "KVKK JSON İndir", kvkkDelete: "Tüm Kayıtları Sil", drawerTag: "Faktör & Kaynak İnceleyici",
+    noHist: "Henüz kaydedilmiş anlık görüntü yok. Üst bardaki Kaydet düğmesiyle kaydedebilirsiniz."
   },
   en: {
     brandTag: "Emissions Studio", sideWorkspace: "Workspace",
@@ -538,27 +538,6 @@ function applyI18n() {
   if (allFactors.length) renderFactors();
   renderHistory();
 }
-/* SADE (EVERYDAY TURKISH) vs UZMAN (SCIENTIFIC EXPERT) UI MODE */
-let uiMode = localStorage.getItem("karbontr_ui_mode_v1") || "simple";
-
-function applyUiMode() {
-  const isSimple = uiMode !== "expert";
-  document.body.classList.toggle("mode-simple", isSimple);
-  document.querySelectorAll(".mode-btn-simple").forEach(b => b.classList.toggle("active", isSimple));
-  document.querySelectorAll(".mode-btn-expert").forEach(b => b.classList.toggle("active", !isSimple));
-}
-
-function setUiMode(mode) {
-  uiMode = mode === "expert" ? "expert" : "simple";
-  try { localStorage.setItem("karbontr_ui_mode_v1", uiMode); } catch {}
-  applyUiMode();
-  showToast(
-    uiMode === "simple"
-      ? "Sade Görünüm aktif — herkes için anlaşılır kolay arayüz."
-      : "Uzman Modu aktif — 81 il haritası, 40 faktör ve tüm bilimsel grafikler açık."
-  );
-}
-
 function toggleLang() {
   lang = lang === "tr" ? "en" : "tr";
   applyI18n();
@@ -3245,14 +3224,14 @@ function renderFlagshipHero(r) {
   const top3 = r.recommendations.slice(0, 3);
   const top3Sum = top3.reduce((s, x) => s + x.estimated_saving_t_co2e_year, 0);
   const topAction = top3[0];
-  if ($("coach-save-pill")) $("coach-save-pill").textContent = `-${top3Sum.toFixed(2)} t azaltılabilir`;
+  if ($("coach-save-pill")) $("coach-save-pill").textContent = `-${top3Sum.toFixed(2)} t potansiyel`;
   const coachEl = $("coach-body");
   if (coachEl && topCat) {
     const catName = t(CAT_KEYS[topCat.category] || topCat.category);
     const treesSaved = Math.round((top3Sum * 1000) / 22);
     const actTitle = topAction ? (lang === "tr" ? topAction.title_tr : topAction.title_en) : "";
     coachEl.innerHTML = lang === "tr"
-      ? `Ayak izinin en büyük kısmı <strong>${catName} (%${topCat.share_pct.toFixed(0)} · ${topCat.annual_t_co2e.toFixed(2)} t)</strong>. ${topAction ? `En kolay ilk adım: <strong>${actTitle}</strong> (-${topAction.estimated_saving_t_co2e_year.toFixed(2)} t/yıl). ` : ""}İlk 3 öneriyi uygularsan yılda <strong>${top3Sum.toFixed(2)} ton</strong> azaltıp yaklaşık <strong>${treesSaved} ağaç</strong> dikmiş kadar doğaya katkı sağlarsın.`
+      ? `En büyük emisyon sürücünüz <strong>${catName} (%${topCat.share_pct.toFixed(0)} · ${topCat.annual_t_co2e.toFixed(2)} t)</strong>. ${topAction ? `Öncelikli hamle: <strong>${actTitle}</strong> (-${topAction.estimated_saving_t_co2e_year.toFixed(2)} t/yıl). ` : ""}İlk 3 aksiyonla yıllık <strong>${top3Sum.toFixed(2)} t CO₂e</strong> (≈ ${treesSaved} yetişkin ağaç) tasarruf edebilirsiniz.`
       : `Your #1 hotspot is <strong>${catName} (${topCat.share_pct.toFixed(0)}% · ${topCat.annual_t_co2e.toFixed(2)} t)</strong>. ${topAction ? `Top lever: <strong>${actTitle}</strong> (-${topAction.estimated_saving_t_co2e_year.toFixed(2)} t/yr). ` : ""}Top 3 actions save <strong>${top3Sum.toFixed(2)} t CO₂e/yr</strong> (≈ ${treesSaved} trees).`;
   }
 }
@@ -3262,7 +3241,7 @@ function applyTop3WhatIf() {
   selectedActions = lastResult.recommendations.slice(0, 3).map(x => x.id);
   switchView("whatif");
   runWhatIf();
-  showToast("En etkili 3 tasarruf önerisi senin için uygulandı!");
+  showToast("En yüksek etkili 3 aksiyon What-If Şelalesine uygulandı!");
 }
 
 /* INTERACTIVE 2026-2050 TRAJECTORY & 12-MONTH SEASONALITY STUDIO */
@@ -4584,7 +4563,6 @@ window.addEventListener("DOMContentLoaded", () => {
   restoreStudioStateIfAny();
   applyShareUrlIfPresent();
   applyTheme();
-  applyUiMode();
   syncSoundBtnUi();
   applyI18n();
   paintAllRanges();
