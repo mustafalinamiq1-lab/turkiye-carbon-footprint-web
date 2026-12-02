@@ -16,7 +16,7 @@ const I18N = {
     kpiAnnual: "Yıllık Toplam Ayak İzi", kpiMonthly: "Aylık Ortalama & Mevsimsellik", kpiSeasonNote: "Oca–Ara tahmini mevsimsel eğri",
     kpiUnc: "Hata Payı Aralığı (RSS)", kpiUncNote: "Bilimsel güven aralığı (IPCC RSS)",
     kpiPot: "Azaltım Potansiyeli (İlk 3)", kpiSimBtn: "Simülatör →",
-    catTransport: "1. Ulaşım", catElec: "2. Elektrik", catHeat: "3. Isınma", catDiet: "4. Beslenme", catWaste: "5. Atık",
+    catTransport: "Ulaşım", catElec: "Elektrik", catHeat: "Isınma", catDiet: "Beslenme", catWaste: "Atık",
     hTransport: "Bireysel ve Toplu Ulaşım Parametreleri", nTransport: "Kaydırma çubukları ve rota kısayolları ile anlık modelleme.",
     carFuelLbl: "Otomobil Yakıt Tipi", fuelPetrol: "Benzin", fuelDiesel: "Dizel", fuelHybrid: "Hibrit", fuelEv: "Elektrikli (BEV)", fuelNone: "Araç Yok",
     carKmLbl: "Otomobil Mesafesi", carOccLbl: "Araç Doluluğu", unitPpl: "kişi",
