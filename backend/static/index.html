@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202j" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202k" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -108,24 +108,35 @@
                 <span class="side-lbl" data-i18n="navAbout">Site Hakkında</span>
               </span>
               <span class="side-right-meta">
-                <span class="nav-pill-muted mono">v7</span>
+                <span class="nav-pill-muted mono">v8</span>
                 <span class="kbd">7</span>
+              </span>
+            </a>
+
+            <a class="side-item" href="/karbon-ai" data-view="karbonai" data-tip="KarbonAI v8 &amp; 3D Stüdyo (8)" onclick="return handleNavLink(event, 'karbonai')">
+              <span class="side-item-l">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                <span class="side-lbl" data-i18n="navKarbonAi">KarbonAI &amp; 3D</span>
+              </span>
+              <span class="side-right-meta">
+                <span class="nav-pill-live mono">3D·AI</span>
+                <span class="kbd">8</span>
               </span>
             </a>
           </nav>
         </div>
 
         <!-- KARBONAI QUICK DOCK LAUNCHER -->
-        <button type="button" class="side-ai-card" id="side-ai-launch" onclick="toggleAiPanel(true)" data-tip="KarbonAI v6 Copilot">
+        <button type="button" class="side-ai-card" id="side-ai-launch" onclick="toggleAiPanel(true)" data-tip="KarbonAI v8 Neural Copilot">
           <div class="side-ai-orb" aria-hidden="true">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
           </div>
           <div class="side-ai-text">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-              <strong style="font-size:12.5px;color:var(--ink);">KarbonAI v6</strong>
-              <span class="nav-pill-live mono">81 İl</span>
+              <strong style="font-size:12.5px;color:var(--ink);">KarbonAI v8</strong>
+              <span class="nav-pill-live mono">3D·ML</span>
             </div>
-            <span style="font-size:10.5px;color:var(--ink-3);">BM25 ML · Hedef &amp; Sesli AI</span>
+            <span style="font-size:10.5px;color:var(--ink-3);">25 Niyet · 3D &amp; Sesli AI</span>
           </div>
         </button>
       </div>
@@ -1649,6 +1660,147 @@
           </div>
           <section id="custom-modules-about" class="custom-mod-grid hidden no-print"></section>
         </div>
+
+        <!-- VIEW 8: KARBONAI v8 NEURAL COPILOT & INTERACTIVE 3D BIOSPHERE STUDIO (/karbon-ai) -->
+        <div id="view-karbonai" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- TOP HEADER BANNER -->
+          <section class="acad-hero" style="padding:18px 20px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+                  <span class="tag tag-emerald mono">KarbonAI v8 Neural</span>
+                  <span class="tag mono">25 Niyet · 6 Uzman Motor · 0 TL</span>
+                  <span class="tag mono">Gerçek Zamanlı 3D Motor (60 FPS)</span>
+                </div>
+                <h2 style="margin:0;font-size:19px;font-weight:800;letter-spacing:-0.025em;">3D Biyosfer Stüdyosu &amp; KarbonAI v8 Nöral İklim Ajanı</h2>
+                <p style="margin:4px 0 0;font-size:12.5px;color:var(--ink-2);">
+                  3B sahneyi parmağınla veya farenle 360° döndür; KarbonAI ile EV/Isı Pompası ROI, orman dengeleme, beslenme protein takası, SKDM vergi hesabı ve 3B sahne komutlarını canlı çalıştır.
+                </p>
+              </div>
+              <div class="persona-pills-ai" id="ai-persona-pills" role="group" aria-label="AI Uzman Modu">
+                <button type="button" class="fpill-ai active" data-p="scientist" onclick="setAiPersona('scientist')">🔬 Bilim İnsanı</button>
+                <button type="button" class="fpill-ai" data-p="coach" onclick="setAiPersona('coach')">🌱 İklim Koçu</button>
+                <button type="button" class="fpill-ai" data-p="finance" onclick="setAiPersona('finance')">💰 Finansal Analist</button>
+                <button type="button" class="fpill-ai" data-p="jury" onclick="setAiPersona('jury')">🎓 Tez Jürisi</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- DUAL-PANE 3D STAGE + NEURAL CHAT STUDIO -->
+          <div class="ai-studio-grid">
+            <!-- LEFT: INTERACTIVE 3D CANVAS ENGINE -->
+            <section class="card stage-3d-card">
+              <div class="stage-3d-toolbar">
+                <div class="seg" role="tablist">
+                  <button type="button" id="s3d-mode-towers" class="active" onclick="Studio3D.setMode('towers')">🧊 3D Kuleler</button>
+                  <button type="button" id="s3d-mode-biosphere" onclick="Studio3D.setMode('biosphere')">🌍 3D Biyosfer</button>
+                  <button type="button" id="s3d-mode-forest" onclick="Studio3D.setMode('forest')">🌲 3D Orman</button>
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" id="s3d-orbit-btn" class="icon-btn active" style="height:30px;padding:0 9px;font-size:11px;" onclick="Studio3D.toggleOrbit()" title="Otomatik 360° Dönüş">↻ Oto</button>
+                  <button type="button" class="icon-btn" style="height:30px;padding:0 8px;font-size:12px;" onclick="Studio3D.zoomBy(0.15)" title="Yakınlaştır">+</button>
+                  <button type="button" class="icon-btn" style="height:30px;padding:0 8px;font-size:12px;" onclick="Studio3D.zoomBy(-0.15)" title="Uzaklaştır">−</button>
+                  <button type="button" class="icon-btn" style="height:30px;padding:0 9px;font-size:11px;" onclick="Studio3D.exportPng()" title="3D Sahneyi PNG İndir">📸 PNG</button>
+                </div>
+              </div>
+
+              <div class="stage-3d-viewport">
+                <canvas id="studio-3d-canvas" class="stage-3d-canvas" aria-label="Etkileşimli 3B Karbon Görselleştirme Sahnesi"></canvas>
+                <div class="s3d-hud">
+                  <div class="mono" style="font-size:18px;font-weight:800;color:var(--accent);" id="s3d-hud-total">4.89 t CO₂e/yıl</div>
+                  <div style="font-size:11px;color:#cbd5e1;" id="s3d-hud-sub">3D Karbon Kuleleri · 360° Döndürmek İçin Sürükle</div>
+                </div>
+                <div class="s3d-hint mono">⟲ 360° Sürükle · 60 FPS</div>
+              </div>
+
+              <!-- 3D SCENARIO MORPH CONTROLS -->
+              <div class="stage-3d-foot">
+                <span style="font-size:11.5px;font-weight:700;color:var(--ink-2);">Canlı 3D Senaryo Dönüşümü:</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" id="s3d-scen-current" class="q-btn active-scen" onclick="Studio3D.setScenario('current')">Mevcut Profil</button>
+                  <button type="button" id="s3d-scen-balanced" class="q-btn" onclick="Studio3D.setScenario('balanced')">Dengeli 2030 (-%32)</button>
+                  <button type="button" id="s3d-scen-paris" class="q-btn" onclick="Studio3D.setScenario('paris')">Paris 2050 (2.0 t)</button>
+                </div>
+              </div>
+
+              <!-- 6 ONE-CLICK AI MISSION LAUNCHERS -->
+              <div style="padding:12px 14px 14px;border-top:1px solid var(--border);">
+                <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-3);margin-bottom:8px;">⚡ Tek Tık AI Uzman Görevleri</div>
+                <div class="mission-grid">
+                  <button type="button" class="mission-card" onclick="sendAiPrompt('Togg elektrikli araç ve ısı pompası 10 yıllık ROI ve batarya başa baş km nedir?')">
+                    <strong>⚡ EV &amp; Isı Pompası ROI</strong>
+                    <span>10 yıl TL + batarya başa baş km</span>
+                  </button>
+                  <button type="button" class="mission-card" onclick="sendAiPrompt('Karbon ayak izimi dengelemek için kaç ağaç, hektar orman ve Gold Standard TL gerekir?')">
+                    <strong>🌲 Dengeleme &amp; Orman</strong>
+                    <span>Ağaç, hektar &amp; 1.5°C bütçe ömrü</span>
+                  </button>
+                  <button type="button" class="mission-card" onclick="sendAiPrompt('Protein kaybetmeden kırmızı et yerine 7 günlük düşük karbonlu beslenme planı öner')">
+                    <strong>🥗 Protein-Karbon Koçu</strong>
+                    <span>100g protein kıyası + 7 gün menü</span>
+                  </button>
+                  <button type="button" class="mission-card" onclick="sendAiPrompt('AB SKDM CBAM karbon vergisi profilime kaç euro ve TL yansır? 2053 takvimi nedir?')">
+                    <strong>🇪🇺 AB SKDM Vergi Analizi</strong>
+                    <span>€75/t fiyatlama &amp; 2053 Net Sıfır</span>
+                  </button>
+                  <button type="button" class="mission-card" onclick="sendAiPrompt('İstanbul Londra uçuşu Paris 2050 karbon bütçemin yüzde kaçını yer?')">
+                    <strong>✈️ Uçuş Karbon Bütçesi</strong>
+                    <span>DESNZ RF 1.9× &amp; YHT kıyası</span>
+                  </button>
+                  <button type="button" class="mission-card" onclick="sendAiPrompt('Hedefim 2.0 ton, nasıl inerim?')">
+                    <strong>🎯 Paris 2.0 t Çözücü</strong>
+                    <span>Otomatik optimum hamle zinciri</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- RIGHT: FULL-HEIGHT KARBONAI v8 NEURAL COMMAND CHAT -->
+            <section class="card ai-studio-chat-card">
+              <div class="ai-head">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <div class="ai-orb" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                  </div>
+                  <div style="min-width:0;">
+                    <div style="font-family:'Space Grotesk',sans-serif;font-size:14.5px;font-weight:700;line-height:1.1;">KarbonAI v8 Nöral Stüdyo</div>
+                    <div class="mono" style="font-size:10.5px;color:var(--accent);" id="ai-studio-persona-lbl">Mod: Bilim İnsanı · Sıfır Halüsinasyon</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:5px;">
+                  <button type="button" class="icon-btn" style="height:28px;padding:0 8px;font-size:11px;" onclick="exportAiChat()" title="Sohbeti Markdown İndir">📥 .md</button>
+                  <button type="button" class="icon-btn" style="height:28px;padding:0 8px;font-size:11px;" onclick="resetAiChat()">Temizle</button>
+                </div>
+              </div>
+
+              <!-- MEMBER LOCK GATE IN FULL STUDIO -->
+              <div class="ai-lock-gate" id="ai-studio-lock" style="min-height:420px;">
+                <div class="ai-lock-orb" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div>
+                  <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;">KarbonAI v8 Üyelere Özeldir</div>
+                  <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.55;">
+                    3D sahneyi ücretsiz inceleyebilirsin; KarbonAI v8 Nöral İklim Ajanı ile canlı sohbet, akıl yürütme zinciri ve sesli 3D komutlar için ücretsiz giriş yap.
+                  </p>
+                </div>
+                <button type="button" class="btn-primary btn-emerald" style="height:42px;padding:0 22px;font-size:13px;" onclick="openAuthView()">Giriş Yap / Ücretsiz Kayıt Ol →</button>
+              </div>
+
+              <div class="ai-msgs ai-studio-msgs hidden" id="ai-studio-msgs" aria-live="polite"></div>
+
+              <div class="ai-input-bar hidden" id="ai-studio-input-bar">
+                <button type="button" class="icon-btn ai-mic-btn" style="height:38px;width:38px;padding:0;justify-content:center;" onclick="toggleAiVoice()" title="Sesli Komut (TR/EN)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                </button>
+                <input type="text" id="ai-studio-input" class="ai-input" placeholder="3D sahne, Togg EV ROI, SKDM vergisi, 81 il veya iklim sor..." onkeydown="if(event.key==='Enter') sendAiStudioInput()" />
+                <button type="button" class="btn-primary btn-emerald" style="height:38px;padding:0 14px;" onclick="sendAiStudioInput()" aria-label="Gönder">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
       </main>
     </div>
   </div>
@@ -1864,11 +2016,12 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
         </div>
         <div style="min-width:0;">
-          <div style="font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;line-height:1.1;">KarbonAI v6 Copilot</div>
-          <div class="mono" style="font-size:10.5px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="ai-ctx-pill">BM25 ML · 81 İl · Canlı Veri</div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;line-height:1.1;">KarbonAI v8 Neural</div>
+          <div class="mono" style="font-size:10.5px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="ai-ctx-pill">25 Niyet · 3D · 81 İl Canlı</div>
         </div>
       </div>
       <div style="display:flex;gap:4px;">
+        <button type="button" class="icon-btn" style="height:28px;padding:0 7px;font-size:11px;color:var(--accent);border-color:var(--accent-border);" onclick="toggleAiPanel(false); switchView('karbonai');" title="Tam Ekran KarbonAI &amp; 3D Stüdyo">🧊 3D</button>
         <button type="button" class="icon-btn hidden" id="ai-export-btn" style="height:28px;padding:0 7px;font-size:11px;" onclick="exportAiChat()" title="Sohbeti Markdown (.md) İndir">📥</button>
         <button type="button" class="icon-btn" id="ai-wide-btn" style="height:28px;padding:0 7px;font-size:11px;" onclick="toggleAiWide()" title="Geniş / Kompakt Görünüm">⛶</button>
         <button type="button" class="icon-btn hidden" id="ai-clear-btn" style="height:28px;padding:0 8px;font-size:11px;" onclick="resetAiChat()" title="Sohbeti Temizle">Temizle</button>
@@ -1926,6 +2079,7 @@
   </button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261202j"></script>
+  <script src="/static/studio3d.js?v=20261202k"></script>
+  <script src="/static/app.js?v=20261202k"></script>
 </body>
 </html>

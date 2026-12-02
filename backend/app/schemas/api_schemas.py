@@ -223,6 +223,7 @@ class AiChatRequest(BaseModel):
     calculation: CalculationRequest
     history: list[AiChatMessage] = Field(default_factory=list, max_length=12)
     language: Literal["tr", "en"] = "tr"
+    persona: Literal["scientist", "coach", "finance", "jury"] = "scientist"
 
 
 class AdminFlagsUpdateRequest(BaseModel):

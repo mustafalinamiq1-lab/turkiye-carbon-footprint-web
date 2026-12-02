@@ -2471,6 +2471,183 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .adm-flags-grid { grid-template-columns: 1fr; }
 }
 
+/* KARBONAI v8 NEURAL & INTERACTIVE 3D BIOSPHERE STUDIO (/karbon-ai) */
+.persona-pills-ai {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fpill-ai {
+  height: 31px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.fpill-ai:hover { border-color: var(--accent-border); color: var(--ink); }
+.fpill-ai.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.16));
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 4px 14px -6px rgba(16, 185, 129, 0.6);
+}
+
+.ai-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 16px;
+  align-items: start;
+}
+.stage-3d-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.stage-3d-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.stage-3d-viewport {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  background: #050911;
+  overflow: hidden;
+}
+.stage-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.stage-3d-canvas:active { cursor: grabbing; }
+.s3d-hud {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: rgba(6, 11, 20, 0.72);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  pointer-events: none;
+  max-width: calc(100% - 28px);
+}
+.s3d-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(203, 213, 225, 0.78);
+  background: rgba(6, 11, 20, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  padding: 3px 8px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.stage-3d-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.q-btn.active-scen {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mission-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mission-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
+}
+.mission-card:hover {
+  border-color: var(--accent-border);
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+}
+.mission-card strong { font-size: 11.5px; color: var(--ink); }
+.mission-card span { font-size: 10.5px; color: var(--ink-3); line-height: 1.3; }
+
+.ai-studio-chat-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 620px;
+  max-height: 760px;
+}
+.ai-studio-msgs {
+  flex: 1;
+  min-height: 360px;
+  overflow-y: auto;
+}
+
+.ai-reasoning-box {
+  margin-top: 7px;
+  border: 1px solid rgba(6, 182, 212, 0.26);
+  background: rgba(6, 182, 212, 0.06);
+  border-radius: 9px;
+  padding: 5px 9px;
+  font-size: 10.5px;
+}
+.ai-reasoning-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--cyan);
+  list-style: none;
+}
+.ai-reasoning-box summary::-webkit-details-marker { display: none; }
+.ai-reasoning-box ul {
+  margin: 6px 0 2px;
+  padding-left: 16px;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+@media (max-width: 1080px) {
+  .ai-studio-grid { grid-template-columns: 1fr; }
+  .mission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .stage-3d-viewport { height: 290px; }
+  .ai-studio-chat-card { min-height: 460px; max-height: 620px; }
+  .mission-grid { grid-template-columns: 1fr; }
+}
+
 .hidden { display: none !important; }
 
 /* PREVENT HORIZONTAL OVERFLOW ON FLEX/GRID CHILDREN */

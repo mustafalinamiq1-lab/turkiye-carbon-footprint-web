@@ -183,6 +183,34 @@ INTENT_TRAINING_CORPUS: list[tuple[str, str]] = [
     ("su anki profilimi hesaplama sonucumu detayli analiz et", "profile_diag"),
     ("benim profilim karbon notum neden boyle cikti yorumla", "profile_diag"),
     ("analyze my live carbon footprint profile and top hotspots", "profile_diag"),
+    # 20. EV & Heat Pump 10-year ROI & payback advisor
+    ("togg veya elektrikli arac 10 yillik amortisman batarya basa bas km", "ev_heatpump_roi"),
+    ("isi pompasi ile dogalgaz kombi karsilastirmasi yillik tl farki", "ev_heatpump_roi"),
+    ("elektrikli arac batarya uretim karbonu kac km de kendini amorti eder", "ev_heatpump_roi"),
+    ("ev heat pump cop payback break even km battery lifecycle roi", "ev_heatpump_roi"),
+    # 21. Carbon offset, forest & 1.5C lifetime budget
+    ("karbon ayak izimi dengelemek icin kac agac hektar orman lazim", "offset_budget"),
+    ("gold standard karbon dengeleme sertifikasi kac tl tutar", "offset_budget"),
+    ("2050 kisisel karbon butcem kac yilda tukenir orman dengeleme", "offset_budget"),
+    ("how many trees hectares forest to offset my carbon footprint cost", "offset_budget"),
+    # 22. Smart nutrition & protein-carbon diet optimizer
+    ("protein kaybetmeden et yerine dusuk karbonlu beslenme plani", "diet_optimizer"),
+    ("dana eti tavuk mercimek protein basina karbon ayak izi kiyasla", "diet_optimizer"),
+    ("7 gunluk turkiye akdeniz dusuk karbonlu beslenme menusu oner", "diet_optimizer"),
+    ("low carbon high protein diet swap meal plan beef vs lentils", "diet_optimizer"),
+    # 23. EU CBAM / SKDM & Türkiye 2053 Net Zero policy analyst
+    ("ab skdm cbam karbon vergisi profilime kac euro tl yansir", "cbam_policy"),
+    ("turkiye 2053 net sifir hedefi ve skdm sinirda karbon duzenlemesi", "cbam_policy"),
+    ("eu ets cbam carbon tax price per ton exposure turkiye 2053", "cbam_policy"),
+    # 24. Aviation & holiday carbon budget calculator
+    ("istanbul londra veya new york ucusu kac kg co2 paris butcesi", "flight_budget"),
+    ("tek bir yurtdisi ucus yillik karbon butcemin yuzde kacini yer", "flight_budget"),
+    ("round trip flight emissions radiative forcing holiday carbon budget", "flight_budget"),
+    # 25. 3D Biosphere & Visual Studio voice/chat commander
+    ("3d sahneyi ac 3d karbon kulelerini goster", "studio_3d_cmd"),
+    ("3d biyosfer gezegenini ve 3d dengeleme ormanini goster", "studio_3d_cmd"),
+    ("3d gorunumde paris 2050 moduna gec kuleleri kiyasla", "studio_3d_cmd"),
+    ("open 3d studio show 3d biosphere planet and carbon towers", "studio_3d_cmd"),
 ]
 
 

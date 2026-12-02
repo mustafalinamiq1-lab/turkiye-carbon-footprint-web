@@ -4,7 +4,7 @@ const I18N = {
   tr: {
     brandTag: "Emisyon Stüdyosu", sideWorkspace: "Çalışma Alanı",
     navOverview: "Genel Bakış", navWhatIf: "What-If Simülatör", navAudit: "Hesaplama Dökümü",
-    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", navAbout: "Site Hakkında", cmdSearch: "Hızlı ara...",
+    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", navAbout: "Site Hakkında", navKarbonAi: "KarbonAI & 3D", cmdSearch: "Hızlı ara...",
     acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
     eqTreesLbl: "Dengelemek için yıllık yetişkin ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Benzinli otomobil sürüş eşdeğeri",
     coachTitle: "AKILLI İKLİM KOÇU", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
@@ -49,7 +49,7 @@ const I18N = {
   en: {
     brandTag: "Emissions Studio", sideWorkspace: "Workspace",
     navOverview: "Overview", navWhatIf: "What-If Lab", navAudit: "Audit Ledger",
-    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", navAbout: "About Site", cmdSearch: "Quick search...",
+    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", navAbout: "About Site", navKarbonAi: "KarbonAI & 3D", cmdSearch: "Quick search...",
     acadTitle: "Personal Carbon Footprint Calculation System for Türkiye-Specific Lifestyle Emissions",
     eqTreesLbl: "Mature trees needed per year to offset", eqIceLbl: "Annual Arctic sea-ice loss equivalent", eqKmLbl: "Petrol passenger car distance equivalent",
     coachTitle: "SMART CLIMATE COACH", mapTitle: "Interactive Türkiye Regional Climate & Energy Map",
@@ -101,7 +101,7 @@ const CAT_COLORS = {
   waste: "#8b5cf6"
 };
 const CAT_KEYS = { transport: "catTransport", electricity: "catElec", heating: "catHeat", diet: "catDiet", waste: "catWaste" };
-const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic", about: "navAbout" };
+const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic", about: "navAbout", karbonai: "navKarbonAi" };
 
 const PERSONAS = {
   student: {
@@ -225,7 +225,8 @@ const VIEW_ROUTES = {
   registry: "/faktor-defteri",
   privacy: "/kiyaslama-kvkk",
   academic: "/tez-metodoloji",
-  about: "/hakkinda"
+  about: "/hakkinda",
+  karbonai: "/karbon-ai"
 };
 const ROUTE_TO_VIEW = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([k, p]) => [p, k]));
 
@@ -364,6 +365,13 @@ function switchView(v, updateUrl = true) {
   if (target === "audit" && lastResult) renderAuditTable();
   if (target === "academic") renderAcademicView();
   if (target === "about") renderAboutView();
+  if (target === "karbonai") {
+    window.Studio3D?.init();
+    if (lastResult) window.Studio3D?.syncFromResult(lastResult);
+    const signedIn = Boolean(authToken && authUser);
+    syncAiAuthGate(signedIn);
+    if (signedIn && !aiHistory.length && !$("ai-studio-msgs")?.children.length) renderAiWelcome();
+  }
 }
 
 window.addEventListener("popstate", () => {
@@ -618,6 +626,7 @@ function animateTotal(target) {
 
 function renderAll(r, wif) {
   animateTotal(r.total_annual_t_co2e);
+  window.Studio3D?.syncFromResult(r);
   $("side-ver").textContent = r.registry_version;
   const tier = r.total_annual_t_co2e <= 3.5 ? "eco" : (r.total_annual_t_co2e <= 6.4 ? "mid" : "high");
   document.body.setAttribute("data-tier", tier);
@@ -2000,6 +2009,7 @@ function getCmdActions() {
     { group: "Görünümler", title: "Kıyaslama Matrisi & KVKK Merkezi", sub: "5 persona, geçmiş ve gizlilik", kbd: "5", run: () => switchView("privacy") },
     { group: "Görünümler", title: "Tez & Akademik Metodoloji Sunumu", sub: "Canlı EVÇED ablasyonu, Monte Carlo & SUS", kbd: "6", run: () => switchView("academic") },
     { group: "Görünümler", title: "Site Hakkında & Sistem Mimarisi", sub: "4 katmanlı mimari, sürüm geçmişi & SSS", kbd: "7", run: () => switchView("about") },
+    { group: "Görünümler", title: "KarbonAI v8 & 3D Biyosfer Stüdyosu", sub: "3D Kuleler, 3D Gezegen, 3D Orman & 25 Niyet AI", kbd: "8", run: () => switchView("karbonai") },
     { group: "Görünümler", title: "SUS Kullanılabilirlik Anketi (C4 & C6)", sub: "Anonim 60 sn anketi → PostgreSQL", kbd: "SUS", run: () => { switchView("academic"); openSusForm(); } },
     { group: "Türkiye Personaları", title: "İstanbul Öğrenci Profili", sub: "Toplu taşıma ağırlıklı · 3.54 t", kbd: "İS", run: () => loadPersona("student", true) },
     { group: "Türkiye Personaları", title: "Ankara Aile Profili", sub: "Otomobil + Doğalgaz · 4.89 t", kbd: "AN", run: () => loadPersona("ankara", true) },
@@ -2100,7 +2110,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeDrawer(); closeAuthModal(); toggleAiPanel(false); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
   if (e.key === "[") { toggleSidebarCollapse(); return; }
-  const views = ["overview", "whatif", "audit", "registry", "privacy", "academic", "about"];
+  const views = ["overview", "whatif", "audit", "registry", "privacy", "academic", "about", "karbonai"];
   const idx = Number(e.key) - 1;
   if (idx >= 0 && idx < views.length) switchView(views[idx]);
 });
@@ -3196,15 +3206,32 @@ async function submitSusSurvey() {
   }
 }
 
-/* KARBONAI AGENTIC CLIMATE COPILOT (LIVE SIMULATOR + NLP PROFILE + VOICE + XSS-SAFE) */
+/* KARBONAI v8 NEURAL CLIMATE COPILOT (3D STUDIO SYNC + 4 PERSONAS + REASONING TRACE + VOICE) */
 let aiHistory = [];
 let aiActionStore = [];
 let aiTextStore = [];
 let aiSpeechRec = null;
+let aiPersona = "scientist";
+
+const AI_PERSONA_LABELS = {
+  scientist: "Mod: Bilim İnsanı · Sıfır Halüsinasyon",
+  coach: "Mod: İklim Koçu · Aksiyon Odaklı",
+  finance: "Mod: Finansal Analist · TL & SKDM ROI",
+  jury: "Mod: Tez Jürisi · Akademik Kanıt & LOOCV"
+};
+
+function setAiPersona(p) {
+  if (!AI_PERSONA_LABELS[p]) return;
+  aiPersona = p;
+  document.querySelectorAll("#ai-persona-pills .fpill-ai").forEach(b => b.classList.toggle("active", b.dataset.p === p));
+  if ($("ai-studio-persona-lbl")) $("ai-studio-persona-lbl").textContent = AI_PERSONA_LABELS[p];
+  showToast(`KarbonAI v8 uzman modu: ${AI_PERSONA_LABELS[p]}`);
+}
 
 function formatAiMarkdown(raw) {
   let safe = escHtml(raw || "");
   safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  safe = safe.replace(/\*([^*]+)\*/g, "<em>$1</em>");
   safe = safe.replace(/`([^`]+)`/g, '<code class="mono" style="font-size:11.5px;padding:1px 5px;border-radius:5px;background:var(--bg-surface-solid);border:1px solid var(--border);">$1</code>');
   safe = safe.replace(/\n/g, "<br/>");
   return safe;
@@ -3217,15 +3244,15 @@ function toggleAiWide() {
 function exportAiChat() {
   if (!aiHistory.length) { showToast("Henüz dışa aktarılacak sohbet mesajı yok."); return; }
   const md = [
-    "# KarbonAI v6 Sohbet Dökümü",
+    "# KarbonAI v8 Neural Sohbet Dökümü",
     `Tarih: ${new Date().toLocaleString("tr-TR")}`,
     "",
-    ...aiHistory.map(m => `### ${m.role === "user" ? "Kullanıcı" : "KarbonAI v6"}\n${m.content}\n`)
+    ...aiHistory.map(m => `### ${m.role === "user" ? "Kullanıcı" : "KarbonAI v8"}\n${m.content}\n`)
   ].join("\n");
   const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = "karbonai-sohbet.md"; a.click();
+  a.href = url; a.download = "karbonai-v8-sohbet.md"; a.click();
   URL.revokeObjectURL(url);
   showToast("KarbonAI sohbeti Markdown (.md) olarak indirildi!");
 }
@@ -3265,11 +3292,15 @@ function syncAiAuthGate(signedIn) {
   $("ai-input-bar")?.classList.toggle("hidden", !signedIn);
   $("ai-clear-btn")?.classList.toggle("hidden", !signedIn);
   $("ai-export-btn")?.classList.toggle("hidden", !signedIn);
+  $("ai-studio-lock")?.classList.toggle("hidden", signedIn);
+  $("ai-studio-msgs")?.classList.toggle("hidden", !signedIn);
+  $("ai-studio-input-bar")?.classList.toggle("hidden", !signedIn);
   if (!signedIn) {
     aiHistory = [];
     aiActionStore = [];
     aiTextStore = [];
     if ($("ai-msgs")) $("ai-msgs").innerHTML = "";
+    if ($("ai-studio-msgs")) $("ai-studio-msgs").innerHTML = "";
   }
 }
 
@@ -3287,16 +3318,16 @@ function toggleAiPanel(forceState) {
 }
 
 function renderAiWelcome() {
-  const box = $("ai-msgs");
-  if (!box) return;
   const name = (authUser?.display_name || authUser?.email?.split("@")[0] || "").split(" ")[0];
   const hello = name ? `Merhaba **${name}**!` : "Merhaba!";
   const totalStr = lastResult ? `${lastResult.total_annual_t_co2e.toFixed(2)} t CO₂e/yıl` : "canlı profiliniz";
-  box.innerHTML = `
+  const welcomeHtml = `
     <div class="ai-bubble assistant">
-      ${formatAiMarkdown(`${hello} Ben **KarbonAI v6**, **%89 LOOCV** doğruluklu BM25 ML + 81 İl canlı telemetri motoruna bağlı kişisel iklim asistanınım.\n• Ekrandaki **${totalStr}** profilini, 81 il canlı hava/AQI akışını ve bulut geçmişini anlık görebiliyorum.\n• *"Hedefim 2.5 ton, nasıl inerim?"*, *"Aylık 2000 TL elektrik faturası kaç kg CO₂?"*, *"Mardin"* veya *"En güneşli 5 il?"* sorabilir; yanıtları tek tıkla **sesli dinleyebilir** veya **panelde uygulatabilirsin**!`)}
+      ${formatAiMarkdown(`${hello} Ben **KarbonAI v8 Neural**, **25 niyetli BM25 ML + 6 uzman analiz motoru + 3D Biyosfer Komuta Ajanı** ile çalışan kişisel iklim zekânım.\n• Ekrandaki **${totalStr}** profilini ve 81 il canlı verilerini anlık okuyorum.\n• **Togg EV & Isı Pompası 10 yıl ROI**, **Orman Dengeleme**, **Protein-Karbon Beslenme**, **AB SKDM Vergi**, **Uçuş Bütçesi** veya **"3D Biyosfer gezegenini göster"** diyebilirsin!`)}
     </div>
   `;
+  if ($("ai-msgs")) $("ai-msgs").innerHTML = welcomeHtml;
+  if ($("ai-studio-msgs")) $("ai-studio-msgs").innerHTML = welcomeHtml;
 }
 
 function resetAiChat() {
@@ -3308,10 +3339,8 @@ function resetAiChat() {
 }
 
 function appendAiBubble(role, text, extras = null) {
-  const box = $("ai-msgs");
-  if (!box) return;
-  const div = document.createElement("div");
-  div.className = `ai-bubble ${role}`;
+  const targets = [$("ai-msgs"), $("ai-studio-msgs")].filter(Boolean);
+  if (!targets.length) return;
   let html = formatAiMarkdown(text);
 
   if (extras && Array.isArray(extras.bars) && extras.bars.length) {
@@ -3332,22 +3361,33 @@ function appendAiBubble(role, text, extras = null) {
       return `<button type="button" class="btn-primary btn-emerald" style="height:30px;font-size:11px;padding:0 11px;" onclick="executeAiAction(${idx})">${escHtml(act.label)}</button>`;
     }).join("")}</div>`;
   }
+  if (extras && Array.isArray(extras.reasoning) && extras.reasoning.length) {
+    html += `
+      <details class="ai-reasoning-box">
+        <summary>🧠 AI Akıl Yürütme Zinciri (${extras.reasoning.length} doğrulama adımı) ▾</summary>
+        <ul>${extras.reasoning.map(step => `<li>${formatAiMarkdown(step)}</li>`).join("")}</ul>
+      </details>`;
+  }
   if (role === "assistant") {
     const tIdx = aiTextStore.push(text || "") - 1;
-    const eng = extras?.engine ? extras.engine.replace("karbonai-", "") : "v6";
+    const eng = extras?.engine ? extras.engine.replace("karbonai-", "") : "v8";
     const conf = typeof extras?.confidence === "number" ? ` · %${Math.round(extras.confidence * 100)}` : "";
     html += `
       <div class="ai-bubble-meta">
-        <span class="mono">KarbonAI · ${escHtml(eng)}${conf}</span>
+        <span class="mono">KarbonAI v8 · ${escHtml(eng)}${conf}</span>
         <span class="ai-meta-btns">
           <button type="button" class="ai-mini-btn" onclick="copyAiText(${tIdx})" title="Yanıtı Kopyala">Kopyala</button>
           <button type="button" class="ai-mini-btn" onclick="speakAiText(${tIdx})" title="Türkçe Sesli Dinle / Durdur">🔊 Dinle</button>
         </span>
       </div>`;
   }
-  div.innerHTML = html;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
+  targets.forEach(box => {
+    const div = document.createElement("div");
+    div.className = `ai-bubble ${role}`;
+    div.innerHTML = html;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  });
 }
 
 function updateAiSuggestions(list) {
@@ -3362,7 +3402,16 @@ function updateAiSuggestions(list) {
 function executeAiAction(idx) {
   const act = aiActionStore[idx];
   if (!act) return;
-  if (act.type === "apply_whatif" && Array.isArray(act.action_ids)) {
+  if (act.type === "open_3d_studio") {
+    toggleAiPanel(false);
+    switchView("karbonai");
+    setTimeout(() => {
+      window.Studio3D?.init();
+      if (act.mode) window.Studio3D?.setMode(act.mode);
+      if (act.scenario) window.Studio3D?.setScenario(act.scenario);
+    }, 60);
+    showToast("KarbonAI: 3D Biyosfer Stüdyosu güncellendi!");
+  } else if (act.type === "apply_whatif" && Array.isArray(act.action_ids)) {
     selectedActions = act.action_ids;
     switchView("whatif");
     runWhatIf();
@@ -3403,19 +3452,23 @@ async function sendAiPrompt(text) {
   const clean = (text || "").trim();
   if (!clean) return;
   if (!authToken) {
-    toggleAiPanel(true);
-    showToast("KarbonAI kullanmak için önce giriş yapmalısınız.");
+    if (currentView !== "karbonai") toggleAiPanel(true);
+    else openAuthView();
+    showToast("KarbonAI v8 kullanmak için önce giriş yapmalısınız.");
     return;
   }
-  const box = $("ai-msgs");
-  if (!$("ai-panel")?.classList.contains("open")) toggleAiPanel(true);
+  if (currentView !== "karbonai" && !$("ai-panel")?.classList.contains("open")) toggleAiPanel(true);
   appendAiBubble("user", clean);
 
-  const typing = document.createElement("div");
-  typing.className = "ai-bubble assistant";
-  typing.innerHTML = `<div class="ai-typing"><span></span><span></span><span></span></div>`;
-  box.appendChild(typing);
-  box.scrollTop = box.scrollHeight;
+  const typingEls = [];
+  [$("ai-msgs"), $("ai-studio-msgs")].filter(Boolean).forEach(box => {
+    const typing = document.createElement("div");
+    typing.className = "ai-bubble assistant";
+    typing.innerHTML = `<div class="ai-typing"><span></span><span></span><span></span></div>`;
+    box.appendChild(typing);
+    box.scrollTop = box.scrollHeight;
+    typingEls.push(typing);
+  });
 
   try {
     const payload = lastPayload || buildPayload();
@@ -3426,14 +3479,15 @@ async function sendAiPrompt(text) {
         message: clean,
         calculation: payload,
         history: aiHistory.slice(-8),
-        language: lang
+        language: lang,
+        persona: aiPersona
       })
     });
     const data = await res.json();
-    typing.remove();
+    typingEls.forEach(el => el.remove());
     if (res.status === 401) {
       logoutUser();
-      toggleAiPanel(true);
+      if (currentView !== "karbonai") toggleAiPanel(true);
       showToast("Oturum süreniz doldu; KarbonAI için tekrar giriş yapın.");
       return;
     }
@@ -3447,14 +3501,32 @@ async function sendAiPrompt(text) {
       metrics: data.metrics,
       actions: data.actions,
       bars: data.bars,
+      reasoning: data.reasoning,
       engine: data.engine,
       confidence: data.confidence
     });
+    // Auto-morph 3D studio live if the AI returned a 3D command while user is already in 3D studio!
+    if (currentView === "karbonai" && Array.isArray(data.actions)) {
+      const cmd3d = data.actions.find(a => a.type === "open_3d_studio");
+      if (cmd3d) {
+        if (cmd3d.mode) window.Studio3D?.setMode(cmd3d.mode);
+        if (cmd3d.scenario) window.Studio3D?.setScenario(cmd3d.scenario);
+      }
+    }
     if (data.suggestions) updateAiSuggestions(data.suggestions);
   } catch {
-    typing.remove();
+    typingEls.forEach(el => el.remove());
     appendAiBubble("assistant", "Sunucuya bağlanılamadı. Lütfen tekrar deneyin.");
   }
+}
+
+function sendAiStudioInput() {
+  const inp = $("ai-studio-input");
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  sendAiPrompt(text);
 }
 
 function sendAiInput() {

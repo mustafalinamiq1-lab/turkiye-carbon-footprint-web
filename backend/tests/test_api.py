@@ -528,12 +528,70 @@ def test_karbonai_copilot_capabilities() -> None:
     assert r_bill.status_code == 200
     assert r_bill.json()["engine"] == "karbonai-bill-converter"
 
+    # 10. KarbonAI v8 Neural: 6 New Expert Engines + 3D Commander + Reasoning Trace + Personas
+    r_3d = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "3D biyosfer gezegenini Paris 2050 modunda göster", "calculation": SAMPLE_PAYLOAD, "language": "tr", "persona": "coach"},
+    )
+    assert r_3d.status_code == 200
+    assert r_3d.json()["engine"] == "karbonai-3d-commander"
+    assert len(r_3d.json().get("reasoning", [])) >= 3
+    assert any(a["type"] == "open_3d_studio" and a["mode"] == "biosphere" for a in r_3d.json()["actions"])
+
+    r_evhp = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Togg elektrikli araç ve ısı pompası 10 yıllık ROI ve batarya başa baş km nedir?", "calculation": SAMPLE_PAYLOAD, "language": "tr", "persona": "finance"},
+    )
+    assert r_evhp.status_code == 200
+    assert r_evhp.json()["engine"] == "karbonai-ev-heatpump-advisor"
+    assert len(r_evhp.json().get("bars", [])) == 4
+
+    r_off = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Karbon ayak izimi dengelemek için kaç ağaç ve hektar orman lazım?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_off.status_code == 200
+    assert r_off.json()["engine"] == "karbonai-offset-calculator"
+
+    r_diet = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Protein kaybetmeden kırmızı et yerine 7 günlük düşük karbonlu beslenme planı öner", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_diet.status_code == 200
+    assert r_diet.json()["engine"] == "karbonai-diet-nutrition-coach"
+
+    r_cbam = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "AB SKDM CBAM karbon vergisi profilime kaç euro ve TL yansır?", "calculation": SAMPLE_PAYLOAD, "language": "tr", "persona": "jury"},
+    )
+    assert r_cbam.status_code == 200
+    assert r_cbam.json()["engine"] == "karbonai-cbam-policy-analyst"
+
+    r_flt = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "İstanbul Londra uçuşu Paris 2050 karbon bütçemin yüzde kaçını yer?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_flt.status_code == 200
+    assert r_flt.json()["engine"] == "karbonai-flight-budget-planner"
+
     # Clean up test user
     _request("DELETE", "/api/v1/privacy/account", headers=headers)
 
 
 def test_multipage_frontend_routes_return_200() -> None:
-    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda"):
+    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda", "/karbon-ai"):
         resp = _request("GET", path)
         assert resp.status_code == 200, f"Route {path} failed with {resp.status_code}"
         assert "text/html" in (resp.headers.get("content-type") or "")

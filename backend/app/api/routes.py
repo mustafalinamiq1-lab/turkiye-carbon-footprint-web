@@ -993,6 +993,7 @@ def ai_copilot_chat(
             language=req.language,
             user_name=user.display_name or user.email.split("@")[0],
             saved_history=history_snapshots,
+            persona=req.persona,
         )
     except (FileNotFoundError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1001,10 +1002,10 @@ def ai_copilot_chat(
 
 @router.get("/ai/model-info", tags=["KarbonAI Copilot"])
 def ai_model_card() -> dict[str, Any]:
-    """Transparent academic Model Card for KarbonAI v5 (0 TL open-source BM25 Ensemble + RAG)."""
+    """Transparent academic Model Card for KarbonAI v8 Neural + 3D Studio (0 TL open-source)."""
     return {
-        "model_name": "KarbonAI v5 — BM25 Hybrid Ensemble + Semantic RAG",
-        "architecture": "BM25 Word/Bigram/Char(3-4) Top-3 k-NN + Class Centroid + 40-Factor RAG + Live Telemetry",
+        "model_name": "KarbonAI v8 Neural — BM25 Ensemble + 6 Uzman Motor + 3D Komuta",
+        "architecture": "BM25 Word/Bigram/Char(3-4) Top-3 k-NN + Centroid + 40-Faktör RAG + 3D Biyosfer Ajanı",
         "cost_try": 0,
         "provinces_covered": len(TURKIYE_PROVINCES_LIST),
         "rag_factors": 40,

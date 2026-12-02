@@ -171,6 +171,7 @@ _FRONTEND_PAGE_PATHS = (
     "/kiyaslama-kvkk",
     "/tez-metodoloji",
     "/hakkinda",
+    "/karbon-ai",
 )
 
 
