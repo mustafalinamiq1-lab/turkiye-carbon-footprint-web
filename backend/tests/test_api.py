@@ -468,8 +468,56 @@ def test_karbonai_copilot_capabilities() -> None:
     assert r_nat_ai.json()["engine"] == "karbonai-national-analyst"
     assert any(a["type"] == "open_national" for a in r_nat_ai.json()["actions"])
 
+    # 8. KarbonAI v5: Fuzzy typo recovery, 81-il national rankings, regional analytics & thesis defense coach
+    r_fuzzy = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Erzrum", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_fuzzy.status_code == 200
+    assert r_fuzzy.json()["engine"] == "karbonai-81il-dossier"
+    assert "Erzurum" in r_fuzzy.json()["reply"]
+
+    r_rank = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Türkiye'nin en güneşli illeri hangileri?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_rank.status_code == 200
+    assert r_rank.json()["engine"] == "karbonai-81il-ranking"
+    assert "Şanlıurfa" in r_rank.json()["reply"]
+
+    r_reg_ai = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Karadeniz bölgesi analizi", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_reg_ai.status_code == 200
+    assert r_reg_ai.json()["engine"] == "karbonai-81il-ranking"
+
+    r_thesis = _request(
+        "POST",
+        "/api/v1/ai/chat",
+        headers=headers,
+        json={"message": "Yapay zeka modelin nasıl eğitildi doğruluk oranı kaç?", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
+    )
+    assert r_thesis.status_code == 200
+    assert r_thesis.json()["engine"] == "karbonai-thesis-coach"
+    assert "LOOCV" in r_thesis.json()["reply"]
+
     # Clean up test user
     _request("DELETE", "/api/v1/privacy/account", headers=headers)
+
+
+def test_multipage_frontend_routes_return_200() -> None:
+    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji"):
+        resp = _request("GET", path)
+        assert resp.status_code == 200, f"Route {path} failed with {resp.status_code}"
+        assert "text/html" in (resp.headers.get("content-type") or "")
+        assert 'href="/what-if"' in resp.text
 
 
 def test_live_climate_and_turkiye_national_endpoints() -> None:

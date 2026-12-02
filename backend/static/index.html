@@ -7,14 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202b" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202c" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
     <!-- PERSISTENT COLLAPSIBLE LEFT SIDEBAR -->
     <aside class="sidebar no-print" id="sidebar">
       <div class="brand-box">
-        <div class="brand-left">
+        <a href="/" class="brand-left" onclick="return handleNavLink(event, 'overview')" style="text-decoration:none;color:inherit;">
           <div class="brand-icon" aria-hidden="true">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
@@ -24,7 +24,7 @@
             <div class="brand-name">KarbonTR <span class="brand-pro">PRO</span></div>
             <div class="brand-tag" data-i18n="brandTag">Türkiye İklim Stüdyosu</div>
           </div>
-        </div>
+        </a>
         <button type="button" class="side-collapse-btn" id="side-collapse-btn" onclick="toggleSidebarCollapse()" title="Kenar Çubuğunu Daralt / Genişlet ([)" aria-label="Kenar çubuğunu daralt">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
         </button>
@@ -34,15 +34,15 @@
         <div class="side-section">
           <div class="side-group-lbl" data-i18n="sideWorkspace">Analiz Stüdyosu</div>
           <nav class="side-nav" aria-label="Workspace navigation">
-            <button class="side-item active" data-view="overview" data-tip="Genel Bakış (1)" onclick="switchView('overview')">
+            <a class="side-item active" href="/" data-view="overview" data-tip="Genel Bakış (1)" onclick="return handleNavLink(event, 'overview')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
                 <span class="side-lbl" data-i18n="navOverview">Genel Bakış</span>
               </span>
               <span class="side-right-meta"><span class="kbd">1</span></span>
-            </button>
+            </a>
 
-            <button class="side-item" data-view="whatif" data-tip="What-If Simülatör (2)" onclick="switchView('whatif')">
+            <a class="side-item" href="/what-if" data-view="whatif" data-tip="What-If Simülatör (2)" onclick="return handleNavLink(event, 'whatif')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
                 <span class="side-lbl" data-i18n="navWhatIf">What-If Simülatör</span>
@@ -51,22 +51,22 @@
                 <span class="nav-pill-live mono" id="nav-whatif-pill">-1.9t</span>
                 <span class="kbd">2</span>
               </span>
-            </button>
+            </a>
 
-            <button class="side-item" data-view="audit" data-tip="Hesaplama Dökümü (3)" onclick="switchView('audit')">
+            <a class="side-item" href="/hesaplama-dokumu" data-view="audit" data-tip="Hesaplama Dökümü (3)" onclick="return handleNavLink(event, 'audit')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
                 <span class="side-lbl" data-i18n="navAudit">Hesaplama Dökümü</span>
               </span>
               <span class="side-right-meta"><span class="kbd">3</span></span>
-            </button>
+            </a>
           </nav>
         </div>
 
         <div class="side-section">
           <div class="side-group-lbl">Bilim &amp; Veri</div>
           <nav class="side-nav" aria-label="Science and governance navigation">
-            <button class="side-item" data-view="registry" data-tip="Faktör Defteri (4)" onclick="switchView('registry')">
+            <a class="side-item" href="/faktor-defteri" data-view="registry" data-tip="Faktör Defteri (4)" onclick="return handleNavLink(event, 'registry')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
                 <span class="side-lbl" data-i18n="navRegistry">Faktör Defteri</span>
@@ -75,17 +75,17 @@
                 <span class="nav-pill-muted mono">40</span>
                 <span class="kbd">4</span>
               </span>
-            </button>
+            </a>
 
-            <button class="side-item" data-view="privacy" data-tip="Kıyaslama &amp; KVKK (5)" onclick="switchView('privacy')">
+            <a class="side-item" href="/kiyaslama-kvkk" data-view="privacy" data-tip="Kıyaslama &amp; KVKK (5)" onclick="return handleNavLink(event, 'privacy')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 <span class="side-lbl" data-i18n="navPrivacy">Kıyaslama &amp; KVKK</span>
               </span>
               <span class="side-right-meta"><span class="kbd">5</span></span>
-            </button>
+            </a>
 
-            <button class="side-item" data-view="academic" data-tip="Tez &amp; Metodoloji (6)" onclick="switchView('academic')">
+            <a class="side-item" href="/tez-metodoloji" data-view="academic" data-tip="Tez &amp; Metodoloji (6)" onclick="return handleNavLink(event, 'academic')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                 <span class="side-lbl" data-i18n="navAcademic">Tez &amp; Metodoloji</span>
@@ -94,21 +94,21 @@
                 <span class="nav-pill-cyan mono">SUS</span>
                 <span class="kbd">6</span>
               </span>
-            </button>
+            </a>
           </nav>
         </div>
 
         <!-- KARBONAI QUICK DOCK LAUNCHER -->
-        <button type="button" class="side-ai-card" id="side-ai-launch" onclick="toggleAiPanel(true)" data-tip="KarbonAI v4 Copilot">
+        <button type="button" class="side-ai-card" id="side-ai-launch" onclick="toggleAiPanel(true)" data-tip="KarbonAI v5 Copilot">
           <div class="side-ai-orb" aria-hidden="true">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
           </div>
           <div class="side-ai-text">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-              <strong style="font-size:12.5px;color:var(--ink);">KarbonAI v4</strong>
+              <strong style="font-size:12.5px;color:var(--ink);">KarbonAI v5</strong>
               <span class="nav-pill-live mono">81 İl</span>
             </div>
-            <span style="font-size:10.5px;color:var(--ink-3);">Canlı İklim &amp; Veri Asistanı</span>
+            <span style="font-size:10.5px;color:var(--ink-3);">Eğitilmiş İklim &amp; Veri AI</span>
           </div>
         </button>
       </div>
@@ -203,9 +203,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span id="top-auth-lbl">Giriş / Kayıt</span>
           </button>
-          <button class="icon-btn hidden" id="top-logout-btn" onclick="logoutUser()" title="Hesaptan Çıkış Yap">
+          <button class="icon-btn top-logout-compact hidden" id="top-logout-btn" onclick="logoutUser()" title="Hesaptan Çıkış Yap" aria-label="Hesaptan Çıkış Yap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-            <span data-i18n="btnLogout">Çıkış</span>
           </button>
           <button class="btn-primary btn-emerald btn-shimmer" onclick="saveSnapshot()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
@@ -311,9 +310,9 @@
                 <button type="button" class="btn-primary btn-emerald" style="height:32px;font-size:11.5px;" onclick="applyTop3WhatIf()">
                   <span>İlk 3 Aksiyonu Simüle Et →</span>
                 </button>
-                <button type="button" class="icon-btn" style="height:32px;font-size:11.5px;" onclick="switchView('academic')">
+                <a href="/tez-metodoloji" class="icon-btn" style="height:32px;font-size:11.5px;text-decoration:none;" onclick="return handleNavLink(event, 'academic')">
                   <span>EVÇED Ablasyonu</span>
-                </button>
+                </a>
               </div>
             </div>
           </section>
@@ -383,7 +382,7 @@
               </div>
               <div class="kpi-main">
                 <div><span class="kpi-num tnum" style="color:var(--accent);" id="kpi-pot-t">-0.00</span><span class="kpi-unit">t/yıl</span></div>
-                <button class="icon-btn" style="height:26px;font-size:11px;padding:0 8px;" onclick="switchView('whatif')" data-i18n="kpiSimBtn">Simülatör →</button>
+                <a href="/what-if" class="icon-btn" style="height:26px;font-size:11px;padding:0 8px;text-decoration:none;" onclick="return handleNavLink(event, 'whatif')" data-i18n="kpiSimBtn">Simülatör →</a>
               </div>
               <div class="kpi-foot">
                 <span id="kpi-top-action" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</span>
@@ -1648,6 +1647,6 @@
   </button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261202a"></script>
+  <script src="/static/app.js?v=20261202c"></script>
 </body>
 </html>

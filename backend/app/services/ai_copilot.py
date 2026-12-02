@@ -26,6 +26,7 @@ from ..engine.recommendations import apply_what_if
 from ..engine.registry import FactorRegistry, get_registry
 from .ai_nlp_model import (
     INTENT_MODEL,
+    MODEL_STATS,
     TURKIYE_CITIES,
     haversine_road_km,
     retrieve_matching_factors,
@@ -606,6 +607,123 @@ def run_ai_copilot(
     # 2D-0. LIVE WEATHER, SOLAR RADIATION, AIR QUALITY (OPEN-METEO/MET NORWAY) & GLOBAL NOAA CO2 PPM
     mentioned_cities = find_provinces_in_text(message)
     remembered_city = _last_province_from_history(history) if not mentioned_cities else None
+
+    # 2D-01. 81-PROVINCE NATIONAL RANKINGS & 7-REGION ANALYTICS ("En güneşli iller?", "En soğuk 5 il?", "Karadeniz bölgesi")
+    region_aliases = {
+        "marmara": "Marmara",
+        "ege": "Ege",
+        "akdeniz": "Akdeniz",
+        "ic anadolu": "İç Anadolu",
+        "karadeniz": "Karadeniz",
+        "dogu anadolu": "Doğu Anadolu",
+        "guneydogu": "Güneydoğu Anadolu",
+    }
+    asked_region = next((r_name for k, r_name in region_aliases.items() if k in norm), None)
+    is_ranking_q = pred_intent == "province_ranking" or any(
+        w in norm
+        for w in (
+            "en gunesli", "en verimli", "en soguk", "en iliman", "en sicak",
+            "en yuksek hdd", "en dusuk hdd", "81 il", "top 5", "sunniest", "coldest",
+        )
+    )
+    if (is_ranking_q or (asked_region and not mentioned_cities)) and len(mentioned_cities) < 2:
+        evced_lv = reg.get("electricity_tr_consumption_lv").value
+        if asked_region:
+            reg_provs = [p for p in TURKIYE_PROVINCES_LIST if p["region"] == asked_region]
+            avg_hdd = round(sum(p["hdd"] for p in reg_provs) / max(len(reg_provs), 1))
+            avg_sol = round(sum(p["solar_kwh_m2"] for p in reg_provs) / max(len(reg_provs), 1))
+            sunniest = max(reg_provs, key=lambda x: x["solar_kwh_m2"])
+            coldest = max(reg_provs, key=lambda x: x["hdd"])
+            reply = (
+                f"**{asked_region} Bölgesi — Kapsamlı İklim & GEPA Güneş Analizi ({len(reg_provs)} İl)**\n\n"
+                f"• **Bölge Ortalamaları:** Isıtma Yükü `{avg_hdd:,} HDD` · GEPA Güneş `{avg_sol:,} kWh/m²/yıl`\n"
+                f"• **En Yüksek Güneş Potansiyeli:** **{sunniest['name']}** (`{sunniest['solar_kwh_m2']:,} kWh/m²/yıl`)\n"
+                f"• **En Yüksek Kış Isıtma Yükü:** **{coldest['name']}** (`{coldest['hdd']:,} HDD`)\n"
+                f"• **Bölgedeki İller:** {', '.join(p['name'] for p in reg_provs[:10])}{'...' if len(reg_provs) > 10 else ''}\n\n"
+                f"*Herhangi bir ilin adını yazarak anlık canlı hava durumu, EAQI ve 3 kWp çatı GES dosyasını çıkarabilirsin.*"
+            )
+            return {
+                "reply": reply,
+                "engine": "karbonai-81il-ranking",
+                "confidence": 0.97,
+                "metrics": [
+                    {"label": "İl Sayısı", "value": f"{len(reg_provs)} / 81"},
+                    {"label": "Ort. HDD", "value": f"{avg_hdd:,}"},
+                    {"label": "Ort. GEPA", "value": f"{avg_sol:,} kWh/m²"},
+                ],
+                "actions": [{"type": "apply_patch", "label": f"{sunniest['name']} Profilini Yükle →", "patch": {"city": sunniest["key"]}}],
+                "suggestions": [f"{sunniest['name']}", f"{coldest['name']}", "Türkiye'nin en güneşli 5 ili hangileri?", "Profilimi analiz et"],
+            }
+
+        if any(w in norm for w in ("soguk", "hdd", "dogalgaz", "isinma", "cold")):
+            top5 = sorted(TURKIYE_PROVINCES_LIST, key=lambda x: x["hdd"], reverse=True)[:5]
+            lines = ["**Türkiye'nin Isıtma Yükü (HDD) En Yüksek 5 İli (81 İl Sıralaması):**"]
+            for idx, p in enumerate(top5, 1):
+                lines.append(f"{idx}. **{p['name']} ({p['plate']} · {p['region']}):** `{p['hdd']:,} HDD` · Referans doğalgaz `{p['ng']} m³/ay`")
+            lines.append("\n*Yüksek HDD illerinde dış cephe mantolama + akıllı termostat tek başına yıllık 0,6–1,1 t CO₂e tasarruf sağlar.*")
+            best_p = top5[0]
+        elif any(w in norm for w in ("iliman", "sicak", "en dusuk", "en az isinma")):
+            top5 = sorted(TURKIYE_PROVINCES_LIST, key=lambda x: x["hdd"])[:5]
+            lines = ["**Türkiye'nin En Ilıman (En Düşük Isıtma Yükü) 5 İli (81 İl Sıralaması):**"]
+            for idx, p in enumerate(top5, 1):
+                lines.append(f"{idx}. **{p['name']} ({p['plate']} · {p['region']}):** `{p['hdd']:,} HDD` · GEPA `{p['solar_kwh_m2']:,} kWh/m²/yıl`")
+            lines.append("\n*Bu illerde kış ısınma emisyonu düşük olsa da yaz klima yükünü çatı GES ile dengelemek en etkili stratejidir.*")
+            best_p = top5[0]
+        else:
+            top5 = sorted(TURKIYE_PROVINCES_LIST, key=lambda x: x["solar_kwh_m2"], reverse=True)[:5]
+            lines = ["**Türkiye'nin GEPA Güneş (GES) Potansiyeli En Yüksek 5 İli (81 İl Sıralaması):**"]
+            for idx, p in enumerate(top5, 1):
+                kwh_yr = round(3.0 * p["solar_kwh_m2"] * 0.78)
+                t_save = round((kwh_yr * evced_lv) / 1000.0, 2)
+                lines.append(f"{idx}. **{p['name']} ({p['plate']}):** `{p['solar_kwh_m2']:,} kWh/m²/yıl` · 3 kWp GES → `{kwh_yr:,} kWh/yıl` (**-{t_save:.2f} t CO₂e**)")
+            best_p = top5[0]
+
+        return {
+            "reply": "\n".join(lines),
+            "engine": "karbonai-81il-ranking",
+            "confidence": 0.98,
+            "metrics": [
+                {"label": "Kapsam", "value": "81 / 81 İl"},
+                {"label": "1. Sıra", "value": best_p["name"]},
+                {"label": "Eğitim Doğruluğu", "value": f"%{MODEL_STATS['loocv_accuracy_pct']}"},
+            ],
+            "actions": [
+                {"type": "apply_patch", "label": f"{best_p['name']} Profilini Haritada Aç →", "patch": {"city": best_p["key"]}},
+                {"type": "map_mode", "label": "81 İl Güneş (GES) Katmanı", "mode": "solar"},
+            ],
+            "suggestions": [f"{best_p['name']}", "En soğuk 5 il hangileri?", "Karadeniz bölgesi analizi", "Türkiye'nin yıllık emisyon verileri nedir?"],
+        }
+
+    # 2D-02. ACADEMIC THESIS, ML TRAINING METRICS & JURY DEFENSE COACH
+    if pred_intent == "thesis_defense" or any(
+        w in norm for w in ("juri", "savunma", "tez ", "bitirme projesi", "nasil egitildi", "dogruluk orani", "loocv", "bilimsel katki")
+    ):
+        reply = (
+            f"**KarbonTR Bitirme Tezi & KarbonAI v5 Akademik Savunma Özeti**\n\n"
+            f"**1. KarbonAI v5 Açık Kaynak ML Modeli (0 TL):**\n"
+            f"• **Mimari:** BM25 ağırlıklı Kelime + Bigram + Karakter(3–4)-gram **Top-3 k-NN + Centroid Topluluk (Ensemble)** + 40 Faktörlü Semantic RAG\n"
+            f"• **Eğitim & Doğrulama:** `{MODEL_STATS['corpus_size']}` etiketli TR/EN örnek · `{MODEL_STATS['intent_count']}` niyet sınıfı · `{MODEL_STATS['vocab_size']:,}` özellik · **LOOCV Çapraz Doğrulama: `%{MODEL_STATS['loocv_accuracy_pct']}`**\n\n"
+            f"**2. Jüriye Sunulacak 4 Somut Bilimsel Kanıt:**\n"
+            f"• **EVÇED Ablasyonu:** AB-27 (`0.251`) kullanımı Türkiye mesken elektriğini **-%47,05 eksik** ölçer (`0.474` EVÇED LV).\n"
+            f"• **Çapraz Kıyaslama (Benchmark):** Carbon Footprint Ltd. karşısında **MAD = `0.315 t CO₂e`**.\n"
+            f"• **Performans & Test:** Yük testinde `0/1.090` hata, `p50 = 28.7 ms`, `325 RPS`, hesaplama motoru test kapsamı **`%91.39`**.\n"
+            f"• **Canlı 81 İl & KVKK 6698:** 81 ilin tamamı için canlı Open-Meteo/MET Norway/NOAA/World Bank akışı ve KVKK Madde 7 & 11 uyumu."
+        )
+        return {
+            "reply": reply,
+            "engine": "karbonai-thesis-coach",
+            "confidence": 0.99,
+            "metrics": [
+                {"label": "ML Eğitim Seti", "value": f"{MODEL_STATS['corpus_size']} örnek"},
+                {"label": "LOOCV Doğruluk", "value": f"%{MODEL_STATS['loocv_accuracy_pct']}"},
+                {"label": "EVÇED Sapma", "value": "-%47.05"},
+                {"label": "Motor Kapsamı", "value": "%91.39"},
+            ],
+            "actions": [
+                {"type": "switch_view", "label": "Tez & Metodoloji Ekranını Aç →", "view": "academic"},
+            ],
+            "suggestions": ["EVÇED vs AB-27 farkı nedir?", "Türkiye'nin en güneşli 5 ili hangileri?", "Profilimi analiz et"],
+        }
 
     # 2D-00. TÜRKİYE NATIONAL DAILY / MONTHLY / ANNUAL EMISSIONS ANALYST (WORLD BANK + LIVE ARCHIVE)
     is_tr_national_q = (

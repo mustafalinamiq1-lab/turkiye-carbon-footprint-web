@@ -163,8 +163,17 @@ if STATIC_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-@app.get("/", include_in_schema=False)
-def root() -> Response:
+_FRONTEND_PAGE_PATHS = (
+    "/",
+    "/what-if",
+    "/hesaplama-dokumu",
+    "/faktor-defteri",
+    "/kiyaslama-kvkk",
+    "/tez-metodoloji",
+)
+
+
+def _serve_frontend_app() -> Response:
     index_file = STATIC_DIR / "index.html"
     if index_file.is_file():
         return FileResponse(str(index_file), headers={"Cache-Control": "no-store"})
@@ -176,3 +185,7 @@ def root() -> Response:
             "health": "/api/v1/health",
         }
     )
+
+
+for _page_path in _FRONTEND_PAGE_PATHS:
+    app.add_api_route(_page_path, _serve_frontend_app, methods=["GET"], include_in_schema=False)

@@ -217,7 +217,88 @@ function toggleLang() {
   applyI18n();
 }
 
-/* NAVIGATION & COLLAPSIBLE RAIL */
+/* NAVIGATION, MULTI-PAGE URL ROUTING (MIDDLE-CLICK / NEW TAB / BACK-FORWARD) & COLLAPSIBLE RAIL */
+const VIEW_ROUTES = {
+  overview: "/",
+  whatif: "/what-if",
+  audit: "/hesaplama-dokumu",
+  registry: "/faktor-defteri",
+  privacy: "/kiyaslama-kvkk",
+  academic: "/tez-metodoloji"
+};
+const ROUTE_TO_VIEW = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([k, p]) => [p, k]));
+
+function resolveViewFromPath(pathname) {
+  const clean = (pathname || "/").replace(/\/+$/, "") || "/";
+  return ROUTE_TO_VIEW[clean] || "overview";
+}
+
+function handleNavLink(event, view) {
+  // Allow native browser new-tab behavior for middle-click, Ctrl/Cmd/Shift/Alt-click
+  if (event && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) {
+    persistStudioState();
+    return true;
+  }
+  if (event) event.preventDefault();
+  switchView(view, true);
+  return false;
+}
+
+function persistStudioState() {
+  try {
+    localStorage.setItem("karbontr_active_city_v1", activeTrCity || "ankara");
+    localStorage.setItem("karbontr_studio_payload_v1", JSON.stringify(buildPayload()));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function restoreStudioStateIfAny() {
+  try {
+    const savedCity = localStorage.getItem("karbontr_active_city_v1");
+    if (savedCity) activeTrCity = savedCity;
+    const raw = localStorage.getItem("karbontr_studio_payload_v1");
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p?.transport) {
+      if (p.transport.car_fuel_type) {
+        state.fuel = p.transport.car_fuel_type;
+        document.querySelectorAll("#fuel-choices .opt-card").forEach(b => b.classList.toggle("active", b.dataset.val === state.fuel));
+      }
+      ["car_km_per_month", "car_occupancy", "motorcycle_km_per_month", "bus_km_per_month",
+        "minibus_dolmus_km_per_month", "metro_tram_km_per_month", "rail_yht_km_per_month",
+        "intercity_coach_km_per_month", "ferry_km_per_month", "flight_domestic_km_per_year",
+        "flight_short_haul_km_per_year", "flight_long_haul_km_per_year"].forEach(f => {
+        if ($(f) && typeof p.transport[f] === "number") {
+          $(f).value = p.transport[f];
+          if ($(`r_${f}`)) $(`r_${f}`).value = Math.min(Number($(`r_${f}`).max), p.transport[f]);
+        }
+      });
+    }
+    if (p?.electricity) {
+      if (typeof p.electricity.household_size === "number") syncHouseholds(p.electricity.household_size, true);
+      if (typeof p.electricity.monthly_kwh === "number" && $("monthly_kwh")) {
+        $("monthly_kwh").value = p.electricity.monthly_kwh;
+        if ($("r_monthly_kwh")) $("r_monthly_kwh").value = Math.min(Number($("r_monthly_kwh").max), p.electricity.monthly_kwh);
+      }
+      if (typeof p.electricity.renewable_share_pct === "number" && $("renewable_share_pct")) {
+        $("renewable_share_pct").value = p.electricity.renewable_share_pct;
+        if ($("r_renewable_share_pct")) $("r_renewable_share_pct").value = p.electricity.renewable_share_pct;
+      }
+    }
+    if (p?.heating && typeof p.heating.natural_gas_m3_per_month === "number" && $("natural_gas_m3_per_month")) {
+      $("natural_gas_m3_per_month").value = p.heating.natural_gas_m3_per_month;
+      if ($("r_natural_gas_m3_per_month")) $("r_natural_gas_m3_per_month").value = Math.min(Number($("r_natural_gas_m3_per_month").max), p.heating.natural_gas_m3_per_month);
+    }
+    if (p?.diet?.diet_profile) {
+      state.dietProfile = p.diet.diet_profile;
+      document.querySelectorAll("#box-diet-profile .opt-card").forEach(b => b.classList.toggle("active", b.dataset.diet === state.dietProfile));
+    }
+  } catch {
+    // ignore malformed storage
+  }
+}
+
 function toggleSidebar() { $("sidebar").classList.toggle("open"); }
 function toggleSidebarCollapse(forceState) {
   const collapsed = typeof forceState === "boolean"
@@ -227,23 +308,39 @@ function toggleSidebarCollapse(forceState) {
   try { localStorage.setItem("karbontr_rail_collapsed", collapsed ? "1" : "0"); } catch {}
 }
 function jumpToLiveMap() {
-  switchView("overview");
+  switchView("overview", true);
   setTimeout(() => document.querySelector(".tr-map-wrap")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
 }
-function switchView(v) {
-  currentView = v;
-  $("sidebar").classList.remove("open");
+function switchView(v, updateUrl = true) {
+  const target = VIEW_KEYS[v] ? v : "overview";
+  currentView = target;
+  $("sidebar")?.classList.remove("open");
   Object.keys(VIEW_KEYS).forEach(k => {
-    $(`view-${k}`).classList.toggle("hidden", k !== v);
-    document.querySelector(`.side-item[data-view="${k}"]`).classList.toggle("active", k === v);
+    $(`view-${k}`)?.classList.toggle("hidden", k !== target);
+    document.querySelector(`.side-item[data-view="${k}"]`)?.classList.toggle("active", k === target);
   });
-  $("crumb-title").textContent = t(VIEW_KEYS[v]);
-  if (v === "registry" && !allFactors.length) loadFactors();
-  if (v === "privacy") { renderBenchmarkMatrix(); renderHistory(); }
-  if (v === "whatif" && lastResult) { renderWaterfall(lastResult, lastWhatIf); loadMultiScenarios(); }
-  if (v === "audit" && lastResult) renderAuditTable();
-  if (v === "academic") renderAcademicView();
+  const viewTitle = t(VIEW_KEYS[target]);
+  if ($("crumb-title")) $("crumb-title").textContent = viewTitle;
+  document.title = target === "overview"
+    ? "KarbonTR — Türkiye İklim Zekâsı & Karbon Ayak İzi Stüdyosu"
+    : `${viewTitle} — KarbonTR`;
+  if (updateUrl && window.history && VIEW_ROUTES[target]) {
+    const nextPath = VIEW_ROUTES[target];
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({ view: target }, "", nextPath);
+    }
+  }
+  window.scrollTo({ top: 0, behavior: "instant" });
+  if (target === "registry" && !allFactors.length) loadFactors();
+  if (target === "privacy") { renderBenchmarkMatrix(); renderHistory(); }
+  if (target === "whatif" && lastResult) { renderWaterfall(lastResult, lastWhatIf); loadMultiScenarios(); }
+  if (target === "audit" && lastResult) renderAuditTable();
+  if (target === "academic") renderAcademicView();
 }
+
+window.addEventListener("popstate", () => {
+  switchView(resolveViewFromPath(window.location.pathname), false);
+});
 
 function setStep(idx) {
   currentStep = idx;
@@ -441,6 +538,7 @@ async function runCalculation() {
   const data = await res.json();
   lastPayload = payload;
   lastResult = data;
+  persistStudioState();
   const valid = new Set(data.recommendations.map(r => r.id));
   selectedActions = selectedActions.filter(id => valid.has(id));
   if (selectedActions.length) await runWhatIf();
@@ -3125,9 +3223,12 @@ window.addEventListener("DOMContentLoaded", () => {
       document.body.classList.add("sidebar-collapsed");
     }
   } catch {}
+  restoreStudioStateIfAny();
   applyTheme();
   applyI18n();
   paintAllRanges();
+  const initialView = resolveViewFromPath(window.location.pathname);
+  if (initialView !== "overview") switchView(initialView, false);
   loadAll81Provinces();
   renderTurkiyeMap();
   initCarbonGlobe();

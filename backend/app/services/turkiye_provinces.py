@@ -178,23 +178,45 @@ _TR_SUFFIX = r"(?:da|de|ta|te|dan|den|tan|ten|ya|ye|a|e|i|u|in|un|nin|nun|li|lu|
 _STRICT_KEYS = {"van", "mus", "bolu", "ordu", "kars", "agri", "rize", "usak", "siirt", "nigde"}
 
 
+def _levenshtein(a: str, b: str) -> int:
+    if a == b:
+        return 0
+    if abs(len(a) - len(b)) > 2:
+        return 3
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        curr = [i]
+        for j, cb in enumerate(b, 1):
+            cost = 0 if ca == cb else 1
+            curr.append(min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost))
+        prev = curr
+    return prev[-1]
+
+
+# Common Turkish words that should never fuzzy-match a province name
+_FUZZY_STOPWORDS = {
+    "karbon", "iklim", "enerji", "gunes", "elektrik", "dogalgaz", "ulasim", "beslenme",
+    "senaryo", "analiz", "profil", "turkiye", "durum", "durumu", "hakkinda", "nasil",
+    "nedir", "kadar", "duser", "yillik", "aylik", "gunluk", "sehir", "bolge", "havada",
+    "kalite", "kalitesi", "fatura", "tasarruf", "yalitim", "kombi", "araba", "aracim",
+    "metro", "otobus", "havayolu", "ucakla", "trenle", "panel", "amorti", "verisi",
+    "emisyon", "faktor", "metan", "karbonai", "merhaba", "selam", "yardim", "tesekkur",
+    "soguk", "sicak", "iliman", "gunesli", "enleri", "hangisi", "hangi", "iller", "illeri",
+    "bursa", "karsilastir", "kiyasla", "milyon", "toplam", "ortalama", "hedefi", "paris",
+}
+
+
 def find_provinces_in_text(raw_text: str) -> list[dict[str, Any]]:
-    """Detect all mentioned Turkish provinces (out of all 81) in order of appearance."""
+    """Detect all mentioned Turkish provinces (out of all 81) with suffix & fuzzy typo support."""
     folded = _fold_tr(raw_text)
     raw_lower = raw_text.lower()
     hits: list[tuple[int, dict[str, Any]]] = []
     seen_keys: set[str] = set()
 
-    # Check direct 81 province keys
+    # 1. Exact & Turkish case-suffix matching across all 81 provinces
     for key, info in TURKIYE_PROVINCES.items():
         if key == "mus":
-            # Avoid matching Turkish verb suffix "-muş" unless written as "muş" or standalone "mus"
             m = re.search(r"\bmu[sş](?:ta|tan|a|un|lu)?\b", raw_lower)
-            if not m:
-                continue
-            pos = m.start()
-        elif key in _STRICT_KEYS:
-            m = re.search(rf"\b{key}{_TR_SUFFIX}\b", folded)
             if not m:
                 continue
             pos = m.start()
@@ -207,7 +229,7 @@ def find_provinces_in_text(raw_text: str) -> list[dict[str, Any]]:
             seen_keys.add(key)
             hits.append((pos, info))
 
-    # Check common aliases (Urfa, Antep, Maraş, Afyon, İzmit, Adapazarı, İçel, Antakya)
+    # 2. Check common aliases (Urfa, Antep, Maraş, Afyon, İzmit, Adapazarı, İçel, Antakya)
     for alias, target_key in PROVINCE_ALIASES.items():
         if target_key in seen_keys:
             continue
@@ -215,6 +237,27 @@ def find_provinces_in_text(raw_text: str) -> list[dict[str, Any]]:
         if m:
             seen_keys.add(target_key)
             hits.append((m.start(), TURKIYE_PROVINCES[target_key]))
+
+    # 3. Fuzzy typo recovery ("istambul", "erzrum", "trabzn", "diyarbakr", "antaly", "sanliurf")
+    # Require >= 6 chars so common 5-letter words ("borsa" vs "bursa", "yarin" vs "aydin") never false-match
+    if not hits:
+        for m_tok in re.finditer(r"\b[a-z]{6,15}\b", folded):
+            tok = m_tok.group(0)
+            if tok in _FUZZY_STOPWORDS:
+                continue
+            max_dist = 1 if len(tok) <= 7 else 2
+            best_key = None
+            best_d = 99
+            for key in TURKIYE_PROVINCES:
+                if len(key) < 6 or key[0] != tok[0]:
+                    continue
+                d = _levenshtein(tok, key)
+                if d <= max_dist and d < best_d:
+                    best_d = d
+                    best_key = key
+            if best_key and best_key not in seen_keys:
+                seen_keys.add(best_key)
+                hits.append((m_tok.start(), TURKIYE_PROVINCES[best_key]))
 
     hits.sort(key=lambda x: x[0])
     return [info for _, info in hits]
