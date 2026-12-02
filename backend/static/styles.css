@@ -431,11 +431,11 @@ body.sidebar-collapsed [data-tip]:hover::after {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border);
-  padding: 0 22px;
+  padding: 0 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   transition: box-shadow 0.22s ease, border-color 0.22s ease;
 }
 .topbar.scrolled {
@@ -1515,7 +1515,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 /* COMMAND PALETTE (Ctrl+K) */
 .cmd-trigger {
   height: 33px;
-  padding: 0 11px;
+  padding: 0 10px;
   border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--bg-subtle);
@@ -1525,10 +1525,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   font-weight: 500;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: all 0.16s ease;
 }
+.cmd-trigger .kbd { white-space: nowrap; flex-shrink: 0; }
 .cmd-trigger:hover { border-color: var(--accent-border); color: var(--ink); background: var(--bg-surface); }
 .cmd-backdrop {
   position: fixed;
