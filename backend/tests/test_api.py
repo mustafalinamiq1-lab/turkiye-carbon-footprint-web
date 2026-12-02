@@ -533,11 +533,22 @@ def test_karbonai_copilot_capabilities() -> None:
 
 
 def test_multipage_frontend_routes_return_200() -> None:
-    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda", "/admin"):
+    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda"):
         resp = _request("GET", path)
         assert resp.status_code == 200, f"Route {path} failed with {resp.status_code}"
         assert "text/html" in (resp.headers.get("content-type") or "")
         assert 'href="/what-if"' in resp.text
+        # Admin portal MUST NOT be linked or embedded anywhere on the public site
+        assert "nav-admin-link" not in resp.text
+        assert "/yonetim" not in resp.text
+
+    # Predictable /admin path is NOT exposed; isolated /yonetim serves the standalone console
+    assert _request("GET", "/admin").status_code == 404
+    r_adm_page = _request("GET", "/yonetim")
+    assert r_adm_page.status_code == 200
+    assert "KarbonTR Yönetim Konsolu" in r_adm_page.text
+    assert "noindex" in (r_adm_page.headers.get("x-robots-tag") or "")
+    assert "no-store" in (r_adm_page.headers.get("cache-control") or "")
 
     r_pwa = _request("GET", "/manifest.webmanifest")
     assert r_pwa.status_code == 200
@@ -713,12 +724,46 @@ def test_admin_rbac_users_and_dynamic_feature_flags() -> None:
         assert r_del_mod.status_code == 200
         assert not any(m["id"] == mod_id for m in r_del_mod.json()["custom_modules"])
 
-        # CSV Export
+        # CSV Export & Full JSON Snapshot Backup
         r_csv = _request("GET", "/api/v1/admin/export/users.csv", headers=adm_headers)
         assert r_csv.status_code == 200
         assert "email,display_name" in r_csv.text
 
-        # Delete test member via Admin API
+        # Enterprise Admin Create User + Patch User + Calculations/SUS/Audit Logs + Snapshot
+        created_email = f"adm_created_{uuid.uuid4().hex[:8]}@example.com"
+        r_cu = _request(
+            "POST",
+            "/api/v1/admin/users",
+            headers=adm_headers,
+            json={
+                "email": created_email,
+                "password": "StrongPassword123!",
+                "display_name": "Created By Admin",
+                "preferred_language": "tr",
+                "email_verified": True,
+                "is_admin": False,
+            },
+        )
+        assert r_cu.status_code == 201
+        cu_id = r_cu.json()["user"]["id"]
+
+        r_pu = _request(
+            "PATCH",
+            f"/api/v1/admin/users/{cu_id}",
+            headers=adm_headers,
+            json={"display_name": "Updated Name", "preferred_language": "en"},
+        )
+        assert r_pu.status_code == 200 and r_pu.json()["user"]["display_name"] == "Updated Name"
+
+        assert _request("GET", "/api/v1/admin/calculations", headers=adm_headers).status_code == 200
+        assert _request("GET", "/api/v1/admin/sus", headers=adm_headers).status_code == 200
+        r_logs = _request("GET", "/api/v1/admin/audit-logs", headers=adm_headers)
+        assert r_logs.status_code == 200 and r_logs.json()["count"] >= 4
+        r_snap = _request("GET", "/api/v1/admin/export/snapshot.json", headers=adm_headers)
+        assert r_snap.status_code == 200 and "audit_logs" in r_snap.json()
+
+        # Delete test members via Admin API
+        assert _request("DELETE", f"/api/v1/admin/users/{cu_id}", headers=adm_headers).status_code == 200
         assert _request("DELETE", f"/api/v1/admin/users/{u_id}", headers=adm_headers).status_code == 200
     finally:
         # Restore announcement off & clean up admin test account

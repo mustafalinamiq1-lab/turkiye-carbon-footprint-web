@@ -62,6 +62,7 @@ class Settings:
         ).split(",")
         if e.strip()
     )
+    admin_path: str = "/" + os.getenv("ADMIN_PATH", "yonetim").strip().strip("/")
 
     def active_email_provider(self) -> str:
         if self.mail_webhook_url:

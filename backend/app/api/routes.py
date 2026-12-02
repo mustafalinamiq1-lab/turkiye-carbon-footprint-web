@@ -19,14 +19,16 @@ from ..core.cache import cache_backend_name, cache_get_json, cache_set_json
 from ..core.config import settings
 from ..core.security import create_access_token, decode_access_token, hash_password, verify_password
 from ..db.database import get_db
-from ..db.models import CalculationRecord, SiteConfigRecord, SusStudyResponse, User
+from ..db.models import AdminAuditLog, CalculationRecord, SiteConfigRecord, SusStudyResponse, User
 from ..engine.calculator import calculate_footprint
 from ..engine.recommendations import apply_what_if
 from ..engine.registry import DEFAULT_REGISTRY_VERSION, get_registry, list_available_versions
 from ..schemas.api_schemas import (
     AdminAnnouncementRequest,
+    AdminCreateUserRequest,
     AdminCustomModuleRequest,
     AdminFlagsUpdateRequest,
+    AdminUpdateUserRequest,
     AiChatRequest,
     AuthTokenResponse,
     CalculationRequest,
@@ -1108,6 +1110,18 @@ def calculate_monte_carlo(
 # --- Secure Admin Control Center (RBAC: Admin JWT Required -> 401/403 Protected) ---
 
 
+def _record_audit(db: Session, actor_email: str, action: str, target: str = "", details: str = "") -> None:
+    db.add(
+        AdminAuditLog(
+            actor_email=actor_email,
+            action=action,
+            target=target[:255],
+            details=details[:800],
+        )
+    )
+    db.commit()
+
+
 @router.get("/admin/overview", tags=["Admin"])
 def admin_overview(
     admin: User = Depends(get_admin_user),
@@ -1116,6 +1130,7 @@ def admin_overview(
     users = db.query(User).order_by(User.created_at.desc()).all()
     calcs = db.query(CalculationRecord).order_by(CalculationRecord.created_at.desc()).all()
     sus_rows = db.query(SusStudyResponse).order_by(SusStudyResponse.created_at.desc()).all()
+    audit_count = db.query(AdminAuditLog).count()
     cfg = _load_site_config(db)
 
     verified_cnt = sum(1 for u in users if u.email_verified)
@@ -1123,6 +1138,42 @@ def admin_overview(
     avg_fp = round(statistics.mean(c.total_annual_t_co2e for c in calcs), 2) if calcs else 0.0
     mean_sus = round(statistics.mean(s.sus_score for s in sus_rows), 1) if sus_rows else None
     active_flags = sum(1 for v in cfg["flags"].values() if v)
+
+    # 14-day user & calculation activity series
+    today = datetime.now(timezone.utc).date()
+    day_keys = [(today - timedelta(days=i)).isoformat() for i in range(13, -1, -1)]
+    u_by_day: dict[str, int] = dict.fromkeys(day_keys, 0)
+    c_by_day: dict[str, int] = dict.fromkeys(day_keys, 0)
+    for u in users:
+        if u.created_at:
+            dk = u.created_at.date().isoformat()
+            if dk in u_by_day:
+                u_by_day[dk] += 1
+    for c in calcs:
+        if c.created_at:
+            dk = c.created_at.date().isoformat()
+            if dk in c_by_day:
+                c_by_day[dk] += 1
+    activity_14d = [
+        {"date": dk, "label": dk[5:], "users": u_by_day[dk], "calculations": c_by_day[dk]}
+        for dk in day_keys
+    ]
+
+    # Footprint distribution histogram across saved calculations
+    bins_def = [
+        ("< 2.0 t (Paris)", 0.0, 2.0),
+        ("2.0 – 4.0 t", 2.0, 4.0),
+        ("4.0 – 6.6 t (TR)", 4.0, 6.6),
+        ("6.6 – 10.0 t", 6.6, 10.0),
+        ("10.0+ t", 10.0, 9999.0),
+    ]
+    footprint_bins = [
+        {
+            "label": lbl,
+            "count": sum(1 for c in calcs if lo <= c.total_annual_t_co2e < hi),
+        }
+        for lbl, lo, hi in bins_def
+    ]
 
     user_map = {u.id: u for u in users}
     recent_calcs = [
@@ -1151,6 +1202,7 @@ def admin_overview(
             "active_flags": active_flags,
             "total_flags": len(cfg["flags"]),
             "custom_modules_count": len(cfg["custom_modules"]),
+            "audit_count": audit_count,
         },
         "system": {
             "database": "PostgreSQL" if "postgresql" in settings.database_url else "SQLite",
@@ -1159,7 +1211,10 @@ def admin_overview(
             "environment": settings.environment,
             "ai_loocv_pct": MODEL_STATS["loocv_accuracy_pct"],
             "provinces": len(TURKIYE_PROVINCES_LIST),
+            "admin_path": settings.admin_path,
         },
+        "activity_14d": activity_14d,
+        "footprint_bins": footprint_bins,
         "config": cfg,
         "recent_calculations": recent_calcs,
     }
@@ -1168,6 +1223,8 @@ def admin_overview(
 @router.get("/admin/users", tags=["Admin"])
 def admin_list_users(
     q: str = Query(default="", max_length=120),
+    role: str = Query(default="all", pattern="^(all|admin|member)$"),
+    verified: str = Query(default="all", pattern="^(all|yes|no)$"),
     _admin: User = Depends(get_admin_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -1182,6 +1239,15 @@ def admin_list_users(
     for u in users:
         if needle and needle not in u.email.lower() and needle not in (u.display_name or "").lower():
             continue
+        eff_admin = _is_effective_admin(u)
+        if role == "admin" and not eff_admin:
+            continue
+        if role == "member" and eff_admin:
+            continue
+        if verified == "yes" and not u.email_verified:
+            continue
+        if verified == "no" and u.email_verified:
+            continue
         u_calcs = calc_by_user.get(u.id, [])
         latest = u_calcs[0] if u_calcs else None
         out.append(
@@ -1191,7 +1257,7 @@ def admin_list_users(
                 "display_name": u.display_name,
                 "preferred_language": u.preferred_language,
                 "email_verified": u.email_verified,
-                "is_admin": _is_effective_admin(u),
+                "is_admin": eff_admin,
                 "is_owner_admin": u.email.strip().lower() in settings.admin_emails,
                 "calculations_count": len(u_calcs),
                 "latest_footprint_t": round(latest.total_annual_t_co2e, 2) if latest else None,
@@ -1200,6 +1266,65 @@ def admin_list_users(
             }
         )
     return {"count": len(out), "users": out}
+
+
+@router.post("/admin/users", status_code=201, tags=["Admin"])
+def admin_create_user(
+    req: AdminCreateUserRequest,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    email_norm = req.email.strip().lower()
+    if db.query(User).filter(User.email == email_norm).first():
+        raise HTTPException(status_code=409, detail="Bu e-posta adresi zaten kayıtlı.")
+    user = User(
+        email=email_norm,
+        password_hash=hash_password(req.password),
+        display_name=req.display_name.strip() or email_norm.split("@")[0],
+        preferred_language=req.preferred_language,
+        email_verified=req.email_verified,
+        is_admin=req.is_admin or (email_norm in settings.admin_emails),
+        kvkk_consent_at=datetime.now(timezone.utc),
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    _record_audit(
+        db,
+        admin.email,
+        "USER_CREATE",
+        email_norm,
+        f"verified={user.email_verified}, is_admin={user.is_admin}",
+    )
+    return {"status": "created", "user": _build_user_profile(user).model_dump(mode="json")}
+
+
+@router.patch("/admin/users/{user_id}", tags=["Admin"])
+def admin_update_user(
+    user_id: int,
+    req: AdminUpdateUserRequest,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+    changes: list[str] = []
+    if req.display_name is not None:
+        target.display_name = req.display_name.strip()
+        changes.append(f"name={target.display_name}")
+    if req.preferred_language is not None:
+        target.preferred_language = req.preferred_language
+        changes.append(f"lang={target.preferred_language}")
+    if req.email_verified is not None:
+        target.email_verified = req.email_verified
+        if req.email_verified:
+            target.verification_code = None
+        changes.append(f"verified={target.email_verified}")
+    db.commit()
+    db.refresh(target)
+    _record_audit(db, admin.email, "USER_UPDATE", target.email, ", ".join(changes))
+    return {"status": "updated", "user": _build_user_profile(target).model_dump(mode="json")}
 
 
 @router.get("/admin/users/{user_id}/calculations", tags=["Admin"])
@@ -1238,7 +1363,7 @@ def admin_user_calculations(
 @router.post("/admin/users/{user_id}/verify", tags=["Admin"])
 def admin_verify_user(
     user_id: int,
-    _admin: User = Depends(get_admin_user),
+    admin: User = Depends(get_admin_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     target = db.get(User, user_id)
@@ -1247,6 +1372,7 @@ def admin_verify_user(
     target.email_verified = True
     target.verification_code = None
     db.commit()
+    _record_audit(db, admin.email, "USER_VERIFY", target.email, "Manuel e-posta doğrulaması")
     return {"status": "verified", "user_id": user_id, "email": target.email}
 
 
@@ -1265,6 +1391,13 @@ def admin_toggle_user_role(
         raise HTTPException(status_code=400, detail="Ana sistem yöneticisinin yetkisi kaldırılamaz.")
     target.is_admin = not bool(target.is_admin)
     db.commit()
+    _record_audit(
+        db,
+        admin.email,
+        "USER_ROLE_CHANGE",
+        target.email,
+        f"is_admin={target.is_admin}",
+    )
     return {"status": "updated", "user_id": user_id, "is_admin": target.is_admin}
 
 
@@ -1284,7 +1417,121 @@ def admin_delete_user(
     email = target.email
     db.delete(target)
     db.commit()
+    _record_audit(db, admin.email, "USER_DELETE", email, f"user_id={user_id} CASCADE silindi")
     return {"status": "deleted", "user_id": user_id, "email": email}
+
+
+@router.get("/admin/calculations", tags=["Admin"])
+def admin_list_calculations(
+    q: str = Query(default="", max_length=120),
+    limit: int = Query(default=60, ge=1, le=200),
+    _admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    users = {u.id: u for u in db.query(User).all()}
+    rows = db.query(CalculationRecord).order_by(CalculationRecord.created_at.desc()).limit(limit).all()
+    needle = q.strip().lower()
+    items = []
+    for r in rows:
+        u = users.get(r.user_id)
+        u_email = u.email if u else "—"
+        if needle and needle not in u_email.lower() and needle not in (r.label or "").lower():
+            continue
+        items.append(
+            {
+                "id": r.id,
+                "user_id": r.user_id,
+                "user_email": u_email,
+                "label": r.label,
+                "registry_version": r.registry_version,
+                "total_annual_t_co2e": round(r.total_annual_t_co2e, 3),
+                "rss_low_annual_t_co2e": round(r.rss_low_annual_t_co2e, 3),
+                "rss_high_annual_t_co2e": round(r.rss_high_annual_t_co2e, 3),
+                "created_at": r.created_at.isoformat() if r.created_at else "",
+            }
+        )
+    return {"count": len(items), "calculations": items}
+
+
+@router.delete("/admin/calculations/{calc_id}", tags=["Admin"])
+def admin_delete_calculation(
+    calc_id: int,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    row = db.get(CalculationRecord, calc_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Hesaplama kaydı bulunamadı.")
+    lbl = row.label
+    db.delete(row)
+    db.commit()
+    _record_audit(db, admin.email, "CALC_DELETE", f"calc#{calc_id}", lbl)
+    return {"status": "deleted", "id": calc_id}
+
+
+@router.get("/admin/sus", tags=["Admin"])
+def admin_list_sus(
+    _admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    rows = db.query(SusStudyResponse).order_by(SusStudyResponse.created_at.desc()).limit(100).all()
+    return {
+        "count": len(rows),
+        "responses": [
+            {
+                "id": r.id,
+                "participant_id": r.participant_code,
+                "role_group": r.role_group,
+                "language": r.language,
+                "sus_score": round(r.sus_score, 1),
+                "recommendation_usefulness": r.recommendation_usefulness,
+                "transparency_rating": r.transparency_rating,
+                "kvkk_comfort": r.kvkk_comfort,
+                "comment": r.comment,
+                "created_at": r.created_at.isoformat() if r.created_at else "",
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.delete("/admin/sus/{resp_id}", tags=["Admin"])
+def admin_delete_sus(
+    resp_id: int,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    row = db.get(SusStudyResponse, resp_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="SUS kaydı bulunamadı.")
+    pid = row.participant_code
+    db.delete(row)
+    db.commit()
+    _record_audit(db, admin.email, "SUS_DELETE", pid, f"sus_id={resp_id} silindi")
+    return {"status": "deleted", "id": resp_id}
+
+
+@router.get("/admin/audit-logs", tags=["Admin"])
+def admin_list_audit_logs(
+    limit: int = Query(default=80, ge=1, le=200),
+    _admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    rows = db.query(AdminAuditLog).order_by(AdminAuditLog.created_at.desc()).limit(limit).all()
+    return {
+        "count": len(rows),
+        "logs": [
+            {
+                "id": r.id,
+                "actor_email": r.actor_email,
+                "action": r.action,
+                "target": r.target,
+                "details": r.details,
+                "created_at": r.created_at.isoformat() if r.created_at else "",
+            }
+            for r in rows
+        ],
+    }
 
 
 @router.put("/admin/config/flags", tags=["Admin"])
@@ -1295,10 +1542,14 @@ def admin_update_flags(
 ) -> dict[str, Any]:
     cfg = _load_site_config(db)
     flags = dict(cfg["flags"])
+    changed: list[str] = []
     for k, v in req.flags.items():
         if k in DEFAULT_FEATURE_FLAGS:
             flags[k] = bool(v)
+            changed.append(f"{k}={'ON' if v else 'OFF'}")
     _save_site_config_key(db, "feature_flags", flags, admin.email)
+    if changed:
+        _record_audit(db, admin.email, "FLAG_UPDATE", "feature_flags", ", ".join(changed))
     return _load_site_config(db)
 
 
@@ -1310,6 +1561,13 @@ def admin_update_announcement(
 ) -> dict[str, Any]:
     payload = {"enabled": req.enabled, "text": req.text.strip(), "variant": req.variant}
     _save_site_config_key(db, "announcement", payload, admin.email)
+    _record_audit(
+        db,
+        admin.email,
+        "ANNOUNCEMENT_UPDATE",
+        req.variant,
+        f"enabled={req.enabled} | {req.text.strip()[:120]}",
+    )
     return _load_site_config(db)
 
 
@@ -1335,6 +1593,7 @@ def admin_add_custom_module(
     }
     mods.append(new_mod)
     _save_site_config_key(db, "custom_modules", {"items": mods}, admin.email)
+    _record_audit(db, admin.email, "MODULE_ADD", new_mod["title"], f"target={req.target_page}")
     return {"created": new_mod, "config": _load_site_config(db)}
 
 
@@ -1347,6 +1606,7 @@ def admin_delete_custom_module(
     cfg = _load_site_config(db)
     mods = [m for m in cfg["custom_modules"] if m.get("id") != mod_id]
     _save_site_config_key(db, "custom_modules", {"items": mods}, admin.email)
+    _record_audit(db, admin.email, "MODULE_DELETE", mod_id, "Özel modül kaldırıldı")
     return _load_site_config(db)
 
 
@@ -1377,3 +1637,22 @@ def admin_export_users_csv(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="karbontr-admin-users.csv"'},
     )
+
+
+@router.get("/admin/export/snapshot.json", tags=["Admin"])
+def admin_export_snapshot_json(
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    overview = admin_overview(admin=admin, db=db)
+    users_data = admin_list_users(q="", role="all", verified="all", _admin=admin, db=db)
+    sus_data = admin_list_sus(_admin=admin, db=db)
+    logs_data = admin_list_audit_logs(limit=100, _admin=admin, db=db)
+    return {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_by": admin.email,
+        "overview": overview,
+        "users": users_data["users"],
+        "sus_responses": sus_data["responses"],
+        "audit_logs": logs_data["logs"],
+    }

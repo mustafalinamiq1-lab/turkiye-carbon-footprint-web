@@ -171,7 +171,6 @@ _FRONTEND_PAGE_PATHS = (
     "/kiyaslama-kvkk",
     "/tez-metodoloji",
     "/hakkinda",
-    "/admin",
 )
 
 
@@ -189,6 +188,19 @@ def _serve_frontend_app() -> Response:
     )
 
 
+def _serve_standalone_admin_portal() -> Response:
+    admin_file = STATIC_DIR / "admin.html"
+    if admin_file.is_file():
+        return FileResponse(
+            str(admin_file),
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate",
+                "X-Robots-Tag": "noindex, nofollow, noarchive",
+            },
+        )
+    return JSONResponse(status_code=404, content={"detail": "Not Found"})
+
+
 @app.get("/manifest.webmanifest", include_in_schema=False)
 def pwa_manifest() -> Response:
     mf = STATIC_DIR / "manifest.webmanifest"
@@ -199,3 +211,10 @@ def pwa_manifest() -> Response:
 
 for _page_path in _FRONTEND_PAGE_PATHS:
     app.add_api_route(_page_path, _serve_frontend_app, methods=["GET"], include_in_schema=False)
+
+app.add_api_route(
+    settings.admin_path,
+    _serve_standalone_admin_portal,
+    methods=["GET"],
+    include_in_schema=False,
+)

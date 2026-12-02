@@ -111,3 +111,16 @@ class SiteConfigRecord(Base):
     value_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     updated_by: Mapped[str] = mapped_column(String(255), nullable=False, default="system")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class AdminAuditLog(Base):
+    """Immutable audit trail of all privileged actions executed in the standalone Admin Console."""
+
+    __tablename__ = "admin_audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    actor_email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    action: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    target: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    details: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, index=True)

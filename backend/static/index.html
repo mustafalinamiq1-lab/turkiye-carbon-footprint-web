@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202g" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202h" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -110,17 +110,6 @@
               <span class="side-right-meta">
                 <span class="nav-pill-muted mono">v7</span>
                 <span class="kbd">7</span>
-              </span>
-            </a>
-
-            <a class="side-item hidden" id="nav-admin-link" href="/admin" data-view="admin" data-tip="Admin Kontrol Merkezi (8)" onclick="return handleNavLink(event, 'admin')">
-              <span class="side-item-l">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-                <span class="side-lbl" data-i18n="navAdmin">Admin Paneli</span>
-              </span>
-              <span class="side-right-meta">
-                <span class="nav-pill-admin mono">ADM</span>
-                <span class="kbd">8</span>
               </span>
             </a>
           </nav>
@@ -1659,167 +1648,6 @@
           </div>
           <section id="custom-modules-about" class="custom-mod-grid hidden no-print"></section>
         </div>
-
-        <!-- VIEW 8: ADMIN CONTROL CENTER (/admin — RBAC PROTECTED) -->
-        <div id="view-admin" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
-          <!-- LOCK GATE FOR NON-ADMIN / ANONYMOUS VISITORS -->
-          <section class="card viz-card" id="admin-lock-gate" style="text-align:center;padding:42px 24px;align-items:center;display:flex;flex-direction:column;gap:14px;">
-            <div class="ai-lock-orb" style="width:62px;height:62px;">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-            </div>
-            <h2 style="margin:0;font-size:20px;font-weight:800;">Yönetici Yetkisi Gerekli (RBAC 403 Koruması)</h2>
-            <p style="margin:0;max-width:480px;font-size:13px;color:var(--ink-2);line-height:1.6;">
-              Bu sayfa yalnızca yetkili <strong>KarbonTR Yöneticileri</strong> tarafından görüntülenebilir. Kullanıcı verileri ve canlı site özellik anahtarları JWT + Admin RBAC ile korunur.
-            </p>
-            <button type="button" class="btn-primary btn-emerald" style="height:40px;padding:0 20px;" onclick="openAuthView()">Yönetici Hesabıyla Giriş Yap →</button>
-          </section>
-
-          <!-- AUTHENTICATED ADMIN DASHBOARD CONTENT -->
-          <div id="admin-content" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
-            <section class="acad-hero">
-              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;">
-                <div>
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                    <span class="tag tag-emerald">KarbonTR Admin Kontrol Merkezi</span>
-                    <span class="tag mono" id="adm-actor-pill">RBAC · Aktif</span>
-                  </div>
-                  <h2 style="margin:0;font-size:20px;font-weight:800;letter-spacing:-0.025em;">Kullanıcı Yönetimi, Canlı Özellik Ekle/Çıkar &amp; Sistem Telemetrisi</h2>
-                  <p style="margin:4px 0 0;font-size:12.5px;color:var(--ink-2);">Tüm kayıtlı üyeleri yönetin, 10 platform modülünü tek tıkla açıp kapatın, canlı duyuru yayınlayın veya siteye yeni özel özellik kartları ekleyin.</p>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" class="icon-btn" onclick="downloadAdminUsersCsv()">Kullanıcılar CSV</button>
-                  <button type="button" class="btn-primary btn-emerald" onclick="loadAdminDashboard()">↻ Verileri Yenile</button>
-                </div>
-              </div>
-
-              <div class="acad-metrics" id="adm-kpi-strip">
-                <div class="acad-stat"><span class="acad-stat-val" id="adm-k-users">0</span><span class="acad-stat-lbl">Toplam Kullanıcı</span></div>
-                <div class="acad-stat"><span class="acad-stat-val" id="adm-k-ver">0</span><span class="acad-stat-lbl">Doğrulanmış Üye</span></div>
-                <div class="acad-stat"><span class="acad-stat-val" id="adm-k-calcs">0</span><span class="acad-stat-lbl">Bulut Hesaplama Kaydı</span></div>
-                <div class="acad-stat"><span class="acad-stat-val" id="adm-k-flags">10 / 10</span><span class="acad-stat-lbl">Aktif Platform Özelliği</span></div>
-                <div class="acad-stat"><span class="acad-stat-val" id="adm-k-sus">—</span><span class="acad-stat-lbl">SUS Anket Ort.</span></div>
-              </div>
-            </section>
-
-            <!-- ADMIN SUB-TABS -->
-            <div class="seg" style="width:fit-content;" role="tablist">
-              <button type="button" id="adm-tab-users" class="active" onclick="setAdminTab('users')">👥 Kullanıcılar</button>
-              <button type="button" id="adm-tab-features" onclick="setAdminTab('features')">⚡ Özellik Ekle / Çıkar</button>
-              <button type="button" id="adm-tab-activity" onclick="setAdminTab('activity')">📊 Aktivite &amp; Sistem</button>
-            </div>
-
-            <!-- TAB 1: ALL USERS MANAGEMENT -->
-            <section class="card" id="adm-pane-users">
-              <div class="table-toolbar">
-                <div>
-                  <div class="wb-title">Kayıtlı Kullanıcılar (PostgreSQL)</div>
-                  <div class="wb-sub">Tüm üyelerin e-posta, doğrulama, rol, KVKK onay tarihi ve karbon hesaplama sayısı.</div>
-                </div>
-                <div style="display:flex;gap:8px;align-items:center;">
-                  <input type="search" id="adm-user-q" class="search-box" placeholder="Ad veya e-posta ara..." oninput="loadAdminUsers()" />
-                  <span class="mono" style="font-size:11.5px;color:var(--ink-3);" id="adm-user-count">0 üye</span>
-                </div>
-              </div>
-              <div class="table-scroll">
-                <table class="pro-table">
-                  <thead>
-                    <tr>
-                      <th>ID / Kullanıcı</th>
-                      <th>Durum &amp; Rol</th>
-                      <th>Hesaplama / Son İz</th>
-                      <th>Kayıt &amp; KVKK</th>
-                      <th>Yönetici İşlemleri</th>
-                    </tr>
-                  </thead>
-                  <tbody id="adm-users-body"></tbody>
-                </table>
-              </div>
-            </section>
-
-            <!-- TAB 2: FEATURE FLAGS (ON/OFF), ANNOUNCEMENT BANNER & CUSTOM MODULES (ADD/REMOVE) -->
-            <div id="adm-pane-features" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
-              <section class="card viz-card">
-                <div class="wb-section-head" style="margin-bottom:12px;">
-                  <div>
-                    <div class="wb-title">Canlı Platform Özellik Anahtarları (Aç / Kapat)</div>
-                    <div class="wb-sub">Buradan kapattığınız her özellik tüm ziyaretçilerde anında gizlenir; tekrar açtığınızda geri gelir (PostgreSQL kalıcı).</div>
-                  </div>
-                </div>
-                <div class="adm-flags-grid" id="adm-flags-grid"></div>
-              </section>
-
-              <div class="acad-grid">
-                <!-- LIVE SITE ANNOUNCEMENT BANNER -->
-                <section class="card viz-card">
-                  <div class="wb-title" style="margin-bottom:4px;">Site Geneli Canlı Duyuru Bandı</div>
-                  <div class="wb-sub" style="margin-bottom:12px;">Üst çalışma alanının en tepesinde tüm kullanıcılara görünen anlık bildirim bandı yayınlayın.</div>
-                  <div style="display:flex;flex-direction:column;gap:10px;">
-                    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;cursor:pointer;">
-                      <input type="checkbox" id="adm-ann-enabled" style="accent-color:var(--accent);width:16px;height:16px;" />
-                      <span>Duyuru bandını tüm sitede aktif et</span>
-                    </label>
-                    <input type="text" id="adm-ann-text" class="field-input" placeholder="Örn. Jüri Sunumu Canlı Demo Aktif — 81 İl Canlı Verileri Yayında!" maxlength="280" />
-                    <div style="display:flex;gap:8px;align-items:center;">
-                      <select id="adm-ann-variant" class="pill-select">
-                        <option value="emerald">Zümrüt (Bilgi)</option>
-                        <option value="cyan">Camgöbeği (Duyuru)</option>
-                        <option value="amber">Kehribar (Uyarı)</option>
-                        <option value="rose">Kırmızı (Bakım)</option>
-                      </select>
-                      <button type="button" class="btn-primary btn-emerald" onclick="saveAdminAnnouncement()">Duyuruyu Kaydet</button>
-                    </div>
-                  </div>
-                </section>
-
-                <!-- ADD / REMOVE CUSTOM EXTRA MODULES -->
-                <section class="card viz-card">
-                  <div class="wb-title" style="margin-bottom:4px;">Özel Ekstra Özellik / Kart Ekle &amp; Çıkar</div>
-                  <div class="wb-sub" style="margin-bottom:12px;">Kod yazmadan Genel Bakış veya Site Hakkında sayfasına yeni özellik/duyuru kartı ekleyin veya çıkarın.</div>
-                  <div style="display:flex;flex-direction:column;gap:8px;">
-                    <div class="grid-2">
-                      <input type="text" id="adm-mod-title" class="field-input" placeholder="Modül başlığı (örn. Kampüs Etkinliği)" maxlength="90" />
-                      <input type="text" id="adm-mod-badge" class="field-input" placeholder="Rozet (örn. YENİ, CANLI)" value="YENİ" maxlength="24" />
-                    </div>
-                    <input type="text" id="adm-mod-desc" class="field-input" placeholder="Kısa açıklama metni..." maxlength="320" />
-                    <div class="grid-2">
-                      <input type="text" id="adm-mod-metric" class="field-input" placeholder="Öne çıkan değer (örn. -2.4 t / %100)" maxlength="40" />
-                      <select id="adm-mod-target" class="pill-select" style="height:38px;">
-                        <option value="overview">Genel Bakış Sayfası</option>
-                        <option value="about">Site Hakkında Sayfası</option>
-                        <option value="both">Her İki Sayfada</option>
-                      </select>
-                    </div>
-                    <input type="text" id="adm-mod-link" class="field-input" placeholder="Opsiyonel link (örn. /what-if veya https://...)" maxlength="160" />
-                    <button type="button" class="btn-primary btn-emerald" style="height:36px;justify-content:center;" onclick="addAdminCustomModule()">+ Yeni Özel Modül Kartı Ekle</button>
-                  </div>
-                  <div id="adm-custom-mods-list" style="display:flex;flex-direction:column;gap:7px;margin-top:12px;"></div>
-                </section>
-              </div>
-            </div>
-
-            <!-- TAB 3: RECENT CALCULATIONS & SYSTEM TELEMETRY -->
-            <div id="adm-pane-activity" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
-              <section class="card viz-card">
-                <div class="wb-title" style="margin-bottom:10px;">Sistem Altyapı Durumu</div>
-                <div class="about-health-grid" id="adm-sys-grid"></div>
-              </section>
-              <section class="card">
-                <div class="table-toolbar">
-                  <div>
-                    <div class="wb-title">Son Bulut Hesaplama Kayıtları</div>
-                    <div class="wb-sub">Kullanıcıların veritabanına kaydettiği en son karbon ayak izi anlık görüntüleri.</div>
-                  </div>
-                </div>
-                <div class="table-scroll">
-                  <table class="pro-table">
-                    <thead><tr><th>Kullanıcı</th><th>Etiket</th><th>Toplam (t CO₂e)</th><th>Sürüm</th><th>Tarih</th></tr></thead>
-                    <tbody id="adm-recent-calcs-body"></tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-          </div>
-        </div>
       </main>
     </div>
   </div>
@@ -2097,6 +1925,6 @@
   </button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/app.js?v=20261202g"></script>
+  <script src="/static/app.js?v=20261202h"></script>
 </body>
 </html>

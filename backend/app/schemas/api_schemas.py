@@ -242,3 +242,18 @@ class AdminCustomModuleRequest(BaseModel):
     metric: str = Field(default="", max_length=40)
     link_url: str = Field(default="", max_length=160)
     target_page: Literal["overview", "about", "both"] = "overview"
+
+
+class AdminCreateUserRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+    display_name: str = Field(default="", max_length=120)
+    preferred_language: Literal["tr", "en"] = "tr"
+    email_verified: bool = True
+    is_admin: bool = False
+
+
+class AdminUpdateUserRequest(BaseModel):
+    display_name: str | None = Field(default=None, max_length=120)
+    preferred_language: Literal["tr", "en"] | None = None
+    email_verified: bool | None = None

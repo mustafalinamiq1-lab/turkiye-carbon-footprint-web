@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>KarbonTR Yönetim Konsolu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/admin.css?v=20261202h" />
+</head>
+<body>
+
+  <!-- ==================== 1. STANDALONE ENTERPRISE ADMIN LOGIN GATE ==================== -->
+  <section class="login-screen" id="login-screen">
+    <div class="login-shell">
+      <div class="login-brand-pane">
+        <div>
+          <div class="brand-mark">
+            <div class="brand-ico">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;letter-spacing:-0.02em;">KarbonTR Console</div>
+              <div class="mono" style="font-size:11px;color:#34d399;">Enterprise Yönetim Portalı</div>
+            </div>
+          </div>
+
+          <h1 style="margin:28px 0 8px;font-size:23px;font-weight:800;letter-spacing:-0.03em;line-height:1.22;">
+            Bağımsız Yönetici Kontrol Merkezi
+          </h1>
+          <p style="margin:0;font-size:12.5px;color:#94a3b8;line-height:1.6;">
+            Bu yönetim konsolu ana siteden tamamen izole edilmiştir. Arama motorlarına kapalıdır ve her istek JWT + Yönetici RBAC ile doğrulanır.
+          </p>
+
+          <div class="login-checks">
+            <div class="login-check">
+              <span class="login-check-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 12 2 2 4-4"/></svg></span>
+              <span>Tam Kullanıcı CRM, Rol Yönetimi &amp; KVKK Kayıtları</span>
+            </div>
+            <div class="login-check">
+              <span class="login-check-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 12 2 2 4-4"/></svg></span>
+              <span>10 Canlı Özellik Anahtarı, Duyuru Bandı &amp; Özel Modül Ekle/Çıkar</span>
+            </div>
+            <div class="login-check">
+              <span class="login-check-dot"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 12 2 2 4-4"/></svg></span>
+              <span>Değişmez Denetim Günlüğü (Audit Log) &amp; JSON/CSV Yedekleme</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mono" style="font-size:11px;color:#64748b;display:flex;justify-content:space-between;padding-top:16px;border-top:1px solid rgba(148,163,184,0.14);">
+          <span>RBAC · 401/403</span>
+          <span>noindex · no-store</span>
+        </div>
+      </div>
+
+      <div class="login-form-pane">
+        <div>
+          <span class="pill pill-emerald mono">YETKİLİ GİRİŞ</span>
+          <h2 style="margin:10px 0 4px;font-size:20px;font-weight:800;">Yönetici Oturumu Aç</h2>
+          <p style="margin:0;font-size:12.5px;color:var(--ink-2);">Yalnızca yetkili sistem yöneticisi hesapları kabul edilir.</p>
+        </div>
+
+        <form id="admin-login-form" onsubmit="submitAdminLogin(event)" style="display:flex;flex-direction:column;gap:13px;">
+          <div>
+            <label class="field-lbl" for="adm-email">Yönetici E-posta Adresi</label>
+            <input type="email" id="adm-email" class="inp" placeholder="yonetici@karbontr.com" autocomplete="email" required />
+          </div>
+          <div>
+            <label class="field-lbl" for="adm-pass">Parola</label>
+            <div class="inp-wrap">
+              <input type="password" id="adm-pass" class="inp" placeholder="••••••••" autocomplete="current-password" required style="padding-right:38px;" />
+              <button type="button" class="inp-eye" onclick="togglePassVis('adm-pass')" aria-label="Parolayı göster">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="login-err" class="err-box hidden" role="alert"></div>
+          <button type="submit" id="login-submit-btn" class="btn btn-primary" style="height:42px;justify-content:center;font-size:13.5px;">
+            Yönetim Konsoluna Gir →
+          </button>
+        </form>
+
+        <div style="font-size:11.5px;color:var(--ink-3);text-align:center;margin-top:4px;">
+          PBKDF2-SHA256 · JWT HS256 · Tüm işlemler Denetim Günlüğüne kaydedilir.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. ENTERPRISE ADMIN CONSOLE SHELL ==================== -->
+  <div class="console-shell hidden" id="console-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="rail" id="rail">
+      <div>
+        <div class="brand-mark" style="padding:4px 6px 14px;border-bottom:1px solid var(--border);">
+          <div class="brand-ico" style="width:34px;height:34px;border-radius:9px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div>
+            <div style="font-size:14.5px;font-weight:800;letter-spacing:-0.02em;">KarbonTR Console</div>
+            <div class="mono" style="font-size:10px;color:var(--accent);">ADMIN PORTAL</div>
+          </div>
+        </div>
+
+        <div class="rail-sec-lbl">Yönetim</div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <button type="button" class="nav-btn active" data-sec="dashboard" onclick="switchSection('dashboard')">
+            <span class="nav-btn-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Genel Bakış</span>
+          </button>
+          <button type="button" class="nav-btn" data-sec="users" onclick="switchSection('users')">
+            <span class="nav-btn-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Kullanıcılar (CRM)</span>
+            <span class="nav-badge mono" id="nb-users">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-sec="features" onclick="switchSection('features')">
+            <span class="nav-btn-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>Özellik Ekle / Çıkar</span>
+            <span class="nav-badge mono" id="nb-flags">10</span>
+          </button>
+        </div>
+
+        <div class="rail-sec-lbl">Veri &amp; Denetim</div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <button type="button" class="nav-btn" data-sec="records" onclick="switchSection('records')">
+            <span class="nav-btn-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>Hesaplamalar &amp; SUS</span>
+            <span class="nav-badge mono" id="nb-calcs">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-sec="audit" onclick="switchSection('audit')">
+            <span class="nav-btn-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Denetim Günlüğü</span>
+            <span class="nav-badge mono" id="nb-audit">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-sec="system" onclick="switchSection('system')">
+            <span class="nav-btn-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Sistem &amp; Güvenlik</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="rail-foot">
+        <div class="actor-card">
+          <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="rail-actor-name">Yönetici</div>
+          <div class="mono" style="font-size:10.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="rail-actor-email">—</div>
+        </div>
+        <button type="button" class="btn btn-danger" style="width:100%;justify-content:center;" onclick="adminLogout()">Güvenli Çıkış</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="top-l">
+          <button type="button" class="btn mobile-menu-btn" onclick="document.getElementById('rail').classList.toggle('open')">☰</button>
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);"></span>
+          <strong style="font-size:14.5px;" id="sec-title">Genel Bakış</strong>
+          <span class="pill mono" id="top-env-pill">PRODUCTION</span>
+        </div>
+        <div class="top-r">
+          <a href="/" target="_blank" rel="noopener noreferrer" class="btn">Ana Siteyi Aç ↗</a>
+          <button type="button" class="btn" onclick="toggleTheme()" id="theme-btn">Açık Mod</button>
+          <button type="button" class="btn btn-primary" onclick="refreshAll()">↻ Yenile</button>
+        </div>
+      </header>
+
+      <main class="canvas">
+        <!-- ========== SECTION 1: DASHBOARD ========== -->
+        <section id="sec-dashboard" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-lbl">Toplam Kullanıcı</span>
+              <span class="kpi-val mono" id="k-users">0</span>
+              <span class="kpi-meta" id="k-users-sub">0 doğrulandı</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-lbl">Bulut Hesaplama</span>
+              <span class="kpi-val mono" style="color:var(--accent);" id="k-calcs">0</span>
+              <span class="kpi-meta" id="k-calcs-sub">Ort. 0.00 t CO₂e</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-lbl">Aktif Özellik</span>
+              <span class="kpi-val mono" style="color:var(--cyan);" id="k-flags">10 / 10</span>
+              <span class="kpi-meta" id="k-mods-sub">0 özel modül</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-lbl">SUS Anket Skoru</span>
+              <span class="kpi-val mono" style="color:var(--amber);" id="k-sus">—</span>
+              <span class="kpi-meta" id="k-sus-sub">Hedef ≥ 68</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-lbl">Yönetici Hesabı</span>
+              <span class="kpi-val mono" style="color:var(--violet);" id="k-admins">1</span>
+              <span class="kpi-meta">RBAC Aktif</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-lbl">Denetim Kaydı</span>
+              <span class="kpi-val mono" id="k-audits">0</span>
+              <span class="kpi-meta">Immutable Log</span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- 14-DAY ACTIVITY SVG CHART -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Son 14 Günlük Platform Aktivitesi</h3>
+                  <p class="card-sub">Yeni kayıt olan kullanıcılar ve buluta kaydedilen karbon hesaplamaları.</p>
+                </div>
+                <div style="display:flex;gap:10px;font-size:11px;font-weight:700;">
+                  <span style="color:var(--accent);">● Hesaplama</span>
+                  <span style="color:var(--cyan);">● Yeni Üye</span>
+                </div>
+              </div>
+              <svg id="chart-activity" viewBox="0 0 640 210" width="100%" height="210"></svg>
+            </div>
+
+            <!-- FOOTPRINT DISTRIBUTION HISTOGRAM -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Kullanıcı Ayak İzi Dağılımı</h3>
+                  <p class="card-sub">Kayıtlı profillerin Paris (2.0 t) ve Türkiye (6.6 t) bantlarına göre dağılımı.</p>
+                </div>
+              </div>
+              <div id="chart-fp-bins" style="display:flex;flex-direction:column;gap:11px;margin-top:6px;"></div>
+            </div>
+          </div>
+
+          <!-- RECENT CALCULATIONS PREVIEW -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Son Bulut Hesaplama Kayıtları</h3>
+                <p class="card-sub">Kullanıcıların veritabanına kaydettiği en güncel emisyon analizleri.</p>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="switchSection('records')">Tümünü Yönet →</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Kullanıcı</th><th>Etiket</th><th>Yıllık Ayak İzi</th><th>Faktör Sürümü</th><th>Tarih</th></tr></thead>
+                <tbody id="dash-recent-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SECTION 2: USERS CRM ========== -->
+        <section id="sec-users" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Kullanıcı Yönetimi (PostgreSQL CRM)</h3>
+                <p class="card-sub">Tüm üyeleri arayın, filtreleyin, yeni kullanıcı oluşturun, manuel doğrulayın veya yetki atayın.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn" onclick="downloadUsersCsv()">↓ CSV İndir</button>
+                <button type="button" class="btn btn-primary" onclick="openCreateUserModal()">+ Yeni Kullanıcı</button>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <div class="filter-pills" id="user-filter-pills">
+                <button type="button" class="fpill active" data-f="all" onclick="setUserFilter('all')">Tümü</button>
+                <button type="button" class="fpill" data-f="verified" onclick="setUserFilter('verified')">Doğrulanmış</button>
+                <button type="button" class="fpill" data-f="unverified" onclick="setUserFilter('unverified')">Doğrulama Bekleyen</button>
+                <button type="button" class="fpill" data-f="admin" onclick="setUserFilter('admin')">Yöneticiler</button>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="search" id="u-search" class="inp" style="width:240px;height:34px;" placeholder="Ad veya e-posta ara..." oninput="loadUsers()" />
+                <span class="mono" style="font-size:11.5px;color:var(--ink-3);" id="u-count">0 üye</span>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID / Kullanıcı</th>
+                    <th>Durum &amp; Rol</th>
+                    <th>Hesaplama / Son İz</th>
+                    <th>Kayıt &amp; KVKK Onayı</th>
+                    <th>İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="u-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SECTION 3: FEATURE FLAGS, ANNOUNCEMENT & CUSTOM MODULES ========== -->
+        <section id="sec-features" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Canlı Platform Özellik Anahtarları (Aç / Kapat)</h3>
+                <p class="card-sub">Her anahtar PostgreSQL'e kaydedilir ve ana sitedeki tüm ziyaretçilerde anında etkinleşir.</p>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-sm" onclick="bulkSetFlags(true)">Tümünü Aç</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="bulkSetFlags(false)">Bakım (Minimal Mod)</button>
+              </div>
+            </div>
+            <div class="flags-grid" id="flags-grid"></div>
+          </div>
+
+          <div class="grid-eq">
+            <!-- ANNOUNCEMENT BANNER WITH LIVE PREVIEW -->
+            <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <h3 class="card-title">Site Geneli Canlı Duyuru Bandı</h3>
+                <p class="card-sub">Ana sitenin en tepesinde tüm kullanıcılara gösterilecek canlı bildirim şeridi.</p>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="ann-enabled" style="accent-color:var(--accent);width:16px;height:16px;" onchange="updateAnnPreview()" />
+                <span>Duyuru bandını tüm sitede yayına al</span>
+              </label>
+              <input type="text" id="ann-text" class="inp" placeholder="Örn. Jüri Sunumu Canlı Demo — 81 İl Canlı Verileri Aktif!" maxlength="280" oninput="updateAnnPreview()" />
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="ann-variant" class="inp" style="width:190px;" onchange="updateAnnPreview()">
+                  <option value="emerald">Zümrüt (Bilgi)</option>
+                  <option value="cyan">Camgöbeği (Duyuru)</option>
+                  <option value="amber">Kehribar (Uyarı)</option>
+                  <option value="rose">Kırmızı (Bakım)</option>
+                </select>
+                <button type="button" class="btn btn-primary" onclick="saveAnnouncement()">Duyuruyu Yayınla</button>
+              </div>
+              <div>
+                <div style="font-size:10.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;margin-bottom:5px;">Canlı Önizleme</div>
+                <div class="ann-preview" id="ann-preview"><span class="pill mono">DUYURU</span><span>Önizleme metni burada görünür.</span></div>
+              </div>
+            </div>
+
+            <!-- DYNAMIC CUSTOM EXTRA MODULES BUILDER -->
+            <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+              <div>
+                <h3 class="card-title">Özel Ekstra Özellik / Modül Kartı Ekle &amp; Çıkar</h3>
+                <p class="card-sub">Kod yazmadan Genel Bakış veya Site Hakkında sayfasına yeni kart/özellik ekleyin.</p>
+              </div>
+              <div style="display:grid;grid-template-columns:1.3fr 0.7fr;gap:8px;">
+                <input type="text" id="mod-title" class="inp" placeholder="Kart başlığı (örn. Kampüs Yarışması)" maxlength="90" />
+                <input type="text" id="mod-badge" class="inp" placeholder="Rozet" value="YENİ" maxlength="24" />
+              </div>
+              <input type="text" id="mod-desc" class="inp" placeholder="Kısa açıklama metni..." maxlength="320" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input type="text" id="mod-metric" class="inp" placeholder="Öne çıkan değer (örn. -2.4 t)" maxlength="40" />
+                <select id="mod-target" class="inp">
+                  <option value="overview">Genel Bakış Sayfası</option>
+                  <option value="about">Site Hakkında Sayfası</option>
+                  <option value="both">Her İki Sayfada</option>
+                </select>
+              </div>
+              <input type="text" id="mod-link" class="inp" placeholder="Opsiyonel link (/what-if veya https://...)" maxlength="160" />
+              <button type="button" class="btn btn-primary" style="justify-content:center;" onclick="addCustomModule()">+ Yeni Özel Modül Kartı Ekle</button>
+              <div id="mods-list" style="display:flex;flex-direction:column;gap:7px;margin-top:4px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SECTION 4: CLOUD CALCULATIONS & SUS STUDY ========== -->
+        <section id="sec-records" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Tüm Bulut Karbon Hesaplamaları</h3>
+                <p class="card-sub">Kayıtlı kullanıcıların PostgreSQL'de tutulan hesaplama anlık görüntüleri.</p>
+              </div>
+              <input type="search" id="calc-search" class="inp" style="width:240px;height:34px;" placeholder="E-posta veya etiket ara..." oninput="loadAllCalculations()" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Kullanıcı</th><th>Etiket</th><th>Toplam / RSS Bandı</th><th>Sürüm</th><th>Tarih</th><th>İşlem</th></tr></thead>
+                <tbody id="calcs-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Canlı SUS &amp; C4 Kullanıcı Çalışması Kayıtları</h3>
+                <p class="card-sub">Brooke (1996) anket yanıtları — akademik tez veri seti.</p>
+              </div>
+              <a href="/api/v1/study/export.csv" class="btn btn-sm">↓ SUS CSV İndir</a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Katılımcı</th><th>Grup / Dil</th><th>SUS Skoru</th><th>C4 / Şeffaflık / KVKK</th><th>Yorum</th><th>İşlem</th></tr></thead>
+                <tbody id="sus-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SECTION 5: IMMUTABLE AUDIT LOGS ========== -->
+        <section id="sec-audit" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Yönetici Denetim Günlüğü (Immutable Audit Logs)</h3>
+                <p class="card-sub">Özellik açma/kapama, kullanıcı oluşturma/silme ve rol değişikliklerinin tam tarihçesi.</p>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="loadAuditLogs()">↻ Günlüğü Yenile</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Zaman (UTC)</th><th>Yönetici</th><th>Eylem</th><th>Hedef</th><th>Detay</th></tr></thead>
+                <tbody id="audit-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== SECTION 6: SYSTEM & SECURITY ========== -->
+        <section id="sec-system" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Sistem Altyapısı &amp; Güvenlik Duruşu</h3>
+                <p class="card-sub">Canlı servis durumu, güvenlik başlıkları ve tam platform JSON yedekleme.</p>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="downloadSnapshotJson()">↓ Tam Sistem Yedeği (JSON)</button>
+            </div>
+            <div class="sys-grid" id="sys-grid"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:10px;">Aktif Güvenlik Kontrolleri</h3>
+            <div class="sys-grid">
+              <div class="sys-item"><span>Parola Hashleme</span><strong class="mono" style="color:var(--accent);">PBKDF2-SHA256 (310k)</strong></div>
+              <div class="sys-item"><span>Erişim Kontrolü</span><strong class="mono" style="color:var(--accent);">JWT HS256 + RBAC 403</strong></div>
+              <div class="sys-item"><span>Portal İzolasyonu</span><strong class="mono" id="sys-admin-path">/yonetim (noindex)</strong></div>
+              <div class="sys-item"><span>HTTP Güvenlik</span><strong class="mono">HSTS · CSP · DENY Frame</strong></div>
+              <div class="sys-item"><span>OWASP ZAP Tarama</span><strong class="mono" style="color:var(--accent);">0 High · 0 Medium</strong></div>
+              <div class="sys-item"><span>KVKK 6698 Uyumluluğu</span><strong class="mono">Madde 7 Silme &amp; Madde 11</strong></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER USER INSPECTOR & EDIT DRAWER -->
+  <div class="backdrop" id="backdrop" onclick="closeOverlays()"></div>
+  <aside class="drawer" id="user-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <div class="mono" style="font-size:10.5px;color:var(--accent);font-weight:700;">KULLANICI İNCELEYİCİ</div>
+        <strong style="font-size:15px;" id="dr-title">—</strong>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="closeOverlays()">✕</button>
+    </div>
+    <div class="drawer-body" id="dr-body"></div>
+  </aside>
+
+  <!-- CREATE USER MODAL -->
+  <div class="modal" id="create-user-modal" role="dialog" aria-modal="true">
+    <div class="drawer-head">
+      <strong>+ Yeni Kullanıcı Oluştur</strong>
+      <button type="button" class="btn btn-sm" onclick="closeOverlays()">✕</button>
+    </div>
+    <form onsubmit="submitCreateUser(event)" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <label class="field-lbl" for="cu-name">Ad Soyad</label>
+        <input type="text" id="cu-name" class="inp" placeholder="Örn. Ahmet Yılmaz" required />
+      </div>
+      <div>
+        <label class="field-lbl" for="cu-email">E-posta Adresi</label>
+        <input type="email" id="cu-email" class="inp" placeholder="kullanici@ornek.com" required />
+      </div>
+      <div>
+        <label class="field-lbl" for="cu-pass">Parola (En az 8 karakter)</label>
+        <input type="password" id="cu-pass" class="inp" placeholder="Güçlü parola" minlength="8" required />
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;padding-top:2px;">
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer;">
+          <input type="checkbox" id="cu-ver" checked style="accent-color:var(--accent);" />
+          <span>E-posta doğrulanmış başlat</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer;">
+          <input type="checkbox" id="cu-adm" style="accent-color:var(--accent);" />
+          <span>Yönetici (Admin) yetkisi ver</span>
+        </label>
+      </div>
+      <div id="cu-err" class="err-box hidden"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" class="btn" onclick="closeOverlays()">Vazgeç</button>
+        <button type="submit" class="btn btn-primary">Kullanıcıyı Oluştur</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/admin.js?v=20261202h"></script>
+</body>
+</html>
