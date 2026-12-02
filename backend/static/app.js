@@ -217,8 +217,19 @@ function toggleLang() {
   applyI18n();
 }
 
-/* NAVIGATION */
+/* NAVIGATION & COLLAPSIBLE RAIL */
 function toggleSidebar() { $("sidebar").classList.toggle("open"); }
+function toggleSidebarCollapse(forceState) {
+  const collapsed = typeof forceState === "boolean"
+    ? forceState
+    : !document.body.classList.contains("sidebar-collapsed");
+  document.body.classList.toggle("sidebar-collapsed", collapsed);
+  try { localStorage.setItem("karbontr_rail_collapsed", collapsed ? "1" : "0"); } catch {}
+}
+function jumpToLiveMap() {
+  switchView("overview");
+  setTimeout(() => document.querySelector(".tr-map-wrap")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+}
 function switchView(v) {
   currentView = v;
   $("sidebar").classList.remove("open");
@@ -513,12 +524,23 @@ function renderAll(r, wif) {
   $("kpi-pot-pct").textContent = `-${potPct.toFixed(0)}%`;
   $("kpi-top-action").textContent = top3[0] ? (lang === "tr" ? top3[0].title_tr : top3[0].title_en) : "—";
 
-  // Sidebar Mini Monitor
+  // Sidebar Mini Monitor + Circular Climate Score Ring (0-100) + Nav Badges
   $("mini-rss-pct").textContent = `±${halfPct.toFixed(0)}%`;
   $("mini-monthly").textContent = `${r.total_monthly_kg_co2e.toFixed(0)} kg/${lang === "tr" ? "ay" : "mo"}`;
   $("mini-vs-tr").textContent = `${diff >= 0 ? "+" : ""}${diff}% TR`;
   $("mini-bar").innerHTML = r.categories.filter(c => c.share_pct > 0)
     .map(c => `<div style="width:${c.share_pct}%;background:${CAT_COLORS[c.category]};"></div>`).join("");
+
+  const climateScore = Math.max(8, Math.min(99, Math.round(108 - r.total_annual_t_co2e * 7.8)));
+  const ringArc = $("mini-ring-arc");
+  if (ringArc) {
+    const circ = 116.24;
+    ringArc.style.strokeDashoffset = (circ * (1 - climateScore / 100)).toFixed(1);
+    ringArc.style.stroke = climateScore >= 72 ? "var(--accent)" : (climateScore >= 48 ? "var(--amber)" : "var(--rose)");
+  }
+  if ($("mini-score-num")) $("mini-score-num").textContent = String(climateScore);
+  if ($("nav-whatif-pill")) $("nav-whatif-pill").textContent = `-${top3Sum.toFixed(1)}t`;
+  updateTopHudText();
 
   // Per-tab emission badges
   r.categories.forEach(c => {
@@ -1355,6 +1377,7 @@ function syncAuthUi() {
     updateDeleteBtnState();
   }
   const topLbl = $("top-auth-lbl");
+  $("top-auth-btn")?.classList.toggle("signed-in", signedIn);
   if (topLbl) {
     topLbl.textContent = signedIn && authUser
       ? (authUser.display_name || authUser.email.split("@")[0])
@@ -1686,6 +1709,17 @@ function getCmdActions() {
     { group: "Hızlı İşlemler", title: "Dil Değiştir (TR / EN)", sub: "İki dilli arayüz", kbd: "DİL", run: () => toggleLang() },
     { group: "Hızlı İşlemler", title: "Hesap / Giriş & Kayıt Penceresi", sub: "E-posta doğrulama ve bulut geçmişi", kbd: "AUTH", run: () => openAuthView() },
   ];
+  if (TR_CITIES.length) {
+    TR_CITIES.forEach(c => {
+      actions.push({
+        group: "81 İl · Türkiye Haritası",
+        title: `${c.plate ? `${c.plate} · ` : ""}${c.name}`,
+        sub: `${c.region} · ${c.hdd.toLocaleString()} HDD · GEPA ${(c.solar_kwh_m2 || c.solar || 1500).toLocaleString()} kWh/m²`,
+        kbd: c.plate || "TR",
+        run: () => { switchView("overview"); selectTrCity(c.key); jumpToLiveMap(); }
+      });
+    });
+  }
   if (allFactors.length) {
     allFactors.slice(0, 40).forEach(f => {
       actions.push({
@@ -1761,6 +1795,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape") { closeDrawer(); closeAuthModal(); toggleAiPanel(false); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  if (e.key === "[") { toggleSidebarCollapse(); return; }
   const views = ["overview", "whatif", "audit", "registry", "privacy", "academic"];
   const idx = Number(e.key) - 1;
   if (idx >= 0 && idx < views.length) switchView(views[idx]);
@@ -2318,6 +2353,55 @@ function renderNationalCenter() {
   `;
 }
 
+let lastLiveCityName = "Ankara";
+let lastLiveTempStr = "";
+let sessionStartMs = Date.now();
+
+function updateTopHudText() {
+  const hud = $("top-hud-text");
+  const totalStr = lastResult ? `${lastResult.total_annual_t_co2e.toFixed(2)} t` : "4.89 t";
+  const tempBit = lastLiveTempStr ? ` ${lastLiveTempStr}` : "";
+  if (hud) hud.textContent = `${lastLiveCityName}${tempBit} · ${totalStr}`;
+  const miniCity = $("mini-city-pill");
+  if (miniCity) {
+    const ver = lastResult?.registry_version || "v2024.1";
+    miniCity.innerHTML = `${escHtml(lastLiveCityName)}${escHtml(tempBit)} · <span id="side-ver">${escHtml(ver)}</span>`;
+  }
+}
+
+function initScrollChoreography() {
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.max(0, Math.min(100, (y / docH) * 100));
+      if ($("top-scroll-progress")) $("top-scroll-progress").style.width = `${pct.toFixed(1)}%`;
+      $("topbar")?.classList.toggle("scrolled", y > 10);
+      $("back-to-top")?.classList.toggle("show", y > 360);
+      ticking = false;
+    });
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+}
+
+function initLiveEmissionTicker() {
+  setInterval(() => {
+    const el = $("hero-live-ticker");
+    if (!el || !lastResult) return;
+    const kgPerSec = lastResult.total_annual_kg_co2e / 31536000;
+    const mgPerSec = Math.round(kgPerSec * 1_000_000);
+    const elapsedSec = Math.max(1, (Date.now() - sessionStartMs) / 1000);
+    const grams = (kgPerSec * 1000 * elapsedSec).toFixed(1);
+    el.textContent = lang === "tr"
+      ? `⚡ ${mgPerSec} mg/sn · +${grams} g`
+      : `⚡ ${mgPerSec} mg/s · +${grams} g`;
+  }, 500);
+}
+
 /* REAL-TIME LIVE CLIMATE TELEMETRY (OPEN-METEO WEATHER/AQI + NOAA MAUNA LOA CO2) */
 async function fetchLiveClimate(cityKey = "ankara", showFeedback = false) {
   const key = cityKey || "ankara";
@@ -2328,6 +2412,10 @@ async function fetchLiveClimate(cityKey = "ankara", showFeedback = false) {
     const w = d.weather || {};
     const aq = d.air_quality || {};
     const co2 = d.global_co2 || {};
+
+    lastLiveCityName = d.city_name || key;
+    lastLiveTempStr = typeof w.temperature_c === "number" ? `${w.temperature_c.toFixed(1)}°C` : "";
+    updateTopHudText();
 
     if ($("lt-source-tag")) {
       $("lt-source-tag").textContent = d.is_live ? "CANLI TELEMETRİ" : "REFERANS VERİ";
@@ -2402,13 +2490,18 @@ function renderFlagshipHero(r) {
     hVs.className = `delta-pill ${diff <= 0 ? "delta-good" : "delta-bad"}`;
   }
 
-  // Live Category Proportion Bar inside Hero
+  // Live Category Proportion Bar + Calibrated Paris 2050 Carbon Budget Needle inside Hero
   const shareBar = $("hero-share-bar");
   if (shareBar) {
     shareBar.innerHTML = r.categories
       .filter(c => c.share_pct > 0)
       .map(c => `<div title="${escHtml(t(CAT_KEYS[c.category] || c.category))}: ${c.annual_t_co2e.toFixed(2)} t (${c.share_pct.toFixed(0)}%)" style="width:${c.share_pct}%;background:${CAT_COLORS[c.category]};transition:width 0.35s ease;"></div>`)
       .join("");
+  }
+  const needle = $("hero-budget-needle");
+  if (needle) {
+    const pct = Math.max(2, Math.min(98, (totalT / 12.0) * 100));
+    needle.style.left = `${pct.toFixed(1)}%`;
   }
 
   // Real-world physical equivalencies (22 kg/tree/yr; 3.0 m² Arctic sea ice / tCO2e; 0.171 kg/km petrol)
@@ -3027,6 +3120,11 @@ function toggleAiVoice() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  try {
+    if (localStorage.getItem("karbontr_rail_collapsed") === "1") {
+      document.body.classList.add("sidebar-collapsed");
+    }
+  } catch {}
   applyTheme();
   applyI18n();
   paintAllRanges();
@@ -3034,6 +3132,8 @@ window.addEventListener("DOMContentLoaded", () => {
   renderTurkiyeMap();
   initCarbonGlobe();
   initCardSpotlights();
+  initScrollChoreography();
+  initLiveEmissionTicker();
   initOtpBoxes();
   syncAuthUi();
   syncServerHealth();
