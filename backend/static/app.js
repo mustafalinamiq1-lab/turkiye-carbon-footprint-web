@@ -4,7 +4,7 @@ const I18N = {
   tr: {
     brandTag: "Emisyon Stüdyosu", sideWorkspace: "Hesapla & Azalt",
     navOverview: "Hesapla", navWhatIf: "Azaltım Simülatörü", navAudit: "Detaylı Döküm",
-    navRegistry: "Faktör Defteri", navPrivacy: "Geçmiş & KVKK", navAcademic: "Bilim & Metodoloji", navAbout: "Site Hakkında", navKarbonAi: "KarbonAI & 3D", cmdSearch: "Hızlı ara...",
+    navRegistry: "Faktör Defteri", navPrivacy: "Geçmiş & KVKK", navAcademic: "Bilim & Metodoloji", navAbout: "Site Hakkında", navKarbonAi: "KarbonAI & 3D", navLocation: "Canlı Konum & Hava", cmdSearch: "Hızlı ara...",
     acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
     eqTreesLbl: "Dengelemek için yıllık yetişkin ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Benzinli otomobil sürüş eşdeğeri",
     coachTitle: "AKILLI İKLİM KOÇU", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
@@ -49,7 +49,7 @@ const I18N = {
   en: {
     brandTag: "Emissions Studio", sideWorkspace: "Workspace",
     navOverview: "Overview", navWhatIf: "What-If Lab", navAudit: "Audit Ledger",
-    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", navAbout: "About Site", navKarbonAi: "KarbonAI & 3D", cmdSearch: "Quick search...",
+    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Science & Methods", navAbout: "About Site", navKarbonAi: "KarbonAI & 3D", navLocation: "Live Location & Air", cmdSearch: "Quick search...",
     acadTitle: "Personal Carbon Footprint Calculation System for Türkiye-Specific Lifestyle Emissions",
     eqTreesLbl: "Mature trees needed per year to offset", eqIceLbl: "Annual Arctic sea-ice loss equivalent", eqKmLbl: "Petrol passenger car distance equivalent",
     coachTitle: "SMART CLIMATE COACH", mapTitle: "Interactive Türkiye Regional Climate & Energy Map",
@@ -101,7 +101,7 @@ const CAT_COLORS = {
   waste: "#8b5cf6"
 };
 const CAT_KEYS = { transport: "catTransport", electricity: "catElec", heating: "catHeat", diet: "catDiet", waste: "catWaste" };
-const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic", about: "navAbout", karbonai: "navKarbonAi" };
+const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic", about: "navAbout", karbonai: "navKarbonAi", location: "navLocation" };
 
 const PERSONAS = {
   student: {
@@ -552,7 +552,8 @@ const VIEW_ROUTES = {
   privacy: "/kiyaslama-kvkk",
   academic: "/tez-metodoloji",
   about: "/hakkinda",
-  karbonai: "/karbon-ai"
+  karbonai: "/karbon-ai",
+  location: "/canli-konum"
 };
 const ROUTE_TO_VIEW = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([k, p]) => [p, k]));
 
@@ -711,6 +712,9 @@ function switchView(v, updateUrl = true) {
     const signedIn = Boolean(authToken && authUser);
     syncAiAuthGate(signedIn);
     if (signedIn && !aiHistory.length && !$("ai-studio-msgs")?.children.length) renderAiWelcome();
+  }
+  if (target === "location") {
+    window.LocationStudio?.init();
   }
 }
 
@@ -2393,7 +2397,8 @@ function getCmdActions() {
     { group: "Görünümler", title: "Kıyaslama Matrisi & KVKK Merkezi", sub: "5 persona, geçmiş ve gizlilik", kbd: "5", run: () => switchView("privacy") },
     { group: "Görünümler", title: "Bilim & Metodoloji Doğrulaması", sub: "Canlı EVÇED ablasyonu, Monte Carlo & SUS", kbd: "6", run: () => switchView("academic") },
     { group: "Görünümler", title: "Site Hakkında & Sistem Mimarisi", sub: "4 katmanlı mimari, sürüm geçmişi & SSS", kbd: "7", run: () => switchView("about") },
-    { group: "Görünümler", title: "KarbonAI v8 & 3D Biyosfer Stüdyosu", sub: "3D Kuleler, 3D Gezegen, 3D Orman & 25 Niyet AI", kbd: "8", run: () => switchView("karbonai") },
+    { group: "Görünümler", title: "KarbonAI v8 & 3D Biyosfer Stüdyosu", sub: "3D Kuleler, 3D Gezegen, 3D Orman & 26 Niyet AI", kbd: "8", run: () => switchView("karbonai") },
+    { group: "Görünümler", title: "Canlı Konum, İlçe Hava & Yürüyüş Rotaları", sub: "GPS ilçe AQI, AI en temiz alan, gün sonu raporu & widget", kbd: "9", run: () => switchView("location") },
     { group: "Görünümler", title: "SUS Kullanılabilirlik Anketi (C4 & C6)", sub: "Anonim 60 sn anketi → PostgreSQL", kbd: "SUS", run: () => { switchView("academic"); openSusForm(); } },
     { group: "Türkiye Personaları", title: "İstanbul Öğrenci Profili", sub: "Toplu taşıma ağırlıklı · 3.54 t", kbd: "İS", run: () => loadPersona("student", true) },
     { group: "Türkiye Personaları", title: "Ankara Aile Profili", sub: "Otomobil + Doğalgaz · 4.89 t", kbd: "AN", run: () => loadPersona("ankara", true) },
@@ -4536,4 +4541,7 @@ window.addEventListener("DOMContentLoaded", () => {
     loadDbHistory();
   }
   runCalculation();
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
 });

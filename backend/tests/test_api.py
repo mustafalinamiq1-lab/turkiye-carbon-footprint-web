@@ -832,3 +832,53 @@ def test_admin_rbac_users_and_dynamic_feature_flags() -> None:
             json={"enabled": False, "text": "", "variant": "emerald"},
         )
         _request("DELETE", "/api/v1/privacy/account", headers=adm_headers)
+
+
+def test_live_location_walking_daily_report_and_pwa() -> None:
+    # 1. PWA service worker, manifest & /canli-konum route
+    assert _request("GET", "/canli-konum").status_code == 200
+    r_sw = _request("GET", "/sw.js")
+    assert r_sw.status_code == 200
+    assert "karbontr-pro" in r_sw.text
+    r_mf = _request("GET", "/manifest.webmanifest")
+    assert r_mf.status_code == 200
+    assert "/static/icons/icon-192.png" in r_mf.text
+
+    # 2. Districts list
+    r_dist = _request("GET", "/api/v1/live/districts")
+    assert r_dist.status_code == 200
+    assert r_dist.json()["count"] >= 40
+
+    # 3. Live location intelligence (district & cleanest walking spot)
+    r_intel = _request("GET", "/api/v1/live/location-intel?district=istanbul-kadikoy")
+    assert r_intel.status_code == 200
+    intel = r_intel.json()
+    assert intel["location"]["district"] == "Kadıköy"
+    assert "eaqi" in intel["air_quality"]
+    assert intel["best_walk_spot"] is not None
+    assert len(intel["nearby_spots"]) >= 1
+
+    # 4. Compact Lock-Screen Widget JSON API
+    r_wgt = _request("GET", "/api/v1/live/widget-summary?district=ankara-cankaya")
+    assert r_wgt.status_code == 200
+    wgt = r_wgt.json()
+    assert wgt["district"] == "Çankaya"
+    assert "eaqi" in wgt and "best_spot_name" in wgt
+
+    # 5. End-of-day visited locations quality report
+    r_rep = _request(
+        "POST",
+        "/api/v1/live/daily-report",
+        json={
+            "stops": [
+                {"lat": 41.0422, "lon": 29.0067, "label": "Beşiktaş", "district": "Beşiktaş", "eaqi": 36, "pm25": 13.0},
+                {"lat": 40.9909, "lon": 29.0293, "label": "Kadıköy", "district": "Kadıköy", "eaqi": 22, "pm25": 8.0},
+            ]
+        },
+    )
+    assert r_rep.status_code == 200
+    rep = r_rep.json()
+    assert rep["total_stops"] == 2
+    assert rep["total_distance_km"] > 4.0
+    assert rep["cleanest_stop"]["district"] == "Kadıköy"
+    assert rep["daily_score"] >= 50

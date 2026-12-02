@@ -172,6 +172,7 @@ _FRONTEND_PAGE_PATHS = (
     "/tez-metodoloji",
     "/hakkinda",
     "/karbon-ai",
+    "/canli-konum",
 )
 
 
@@ -208,6 +209,18 @@ def pwa_manifest() -> Response:
     if mf.is_file():
         return FileResponse(str(mf), media_type="application/manifest+json")
     return JSONResponse({"name": settings.app_name})
+
+
+@app.get("/sw.js", include_in_schema=False)
+def pwa_service_worker() -> Response:
+    sw = STATIC_DIR / "sw.js"
+    if sw.is_file():
+        return FileResponse(
+            str(sw),
+            media_type="application/javascript",
+            headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+        )
+    return JSONResponse(status_code=404, content={"detail": "Not Found"})
 
 
 for _page_path in _FRONTEND_PAGE_PATHS:

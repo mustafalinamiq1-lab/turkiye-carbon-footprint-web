@@ -941,6 +941,76 @@ def _run_ai_copilot_core(
             "suggestions": suggestions,
         }
 
+    # 2A-LIVE-WALK. AI CLEANEST AIR AREA, NEARBY WALKING SPOT & DISTRICT WEATHER ADVISOR
+    if pred_intent == "location_walk_advisor" or any(
+        w in norm
+        for w in (
+            "en temiz hava",
+            "yuruyus",
+            "yuruyuse",
+            "yakin park",
+            "bulundugum konum",
+            "lokasyon",
+            "gun sonu",
+            "gezdigim",
+            "ilce",
+            "cleanest air",
+            "walking spot",
+            "best park",
+        )
+    ):
+        from .location_intelligence import TURKIYE_DISTRICTS, get_location_intelligence
+
+        matched_district = None
+        for d_item in TURKIYE_DISTRICTS:
+            if _norm(d_item["district"]) in norm:
+                matched_district = d_item["id"]
+                break
+
+        intel = get_location_intelligence(district_id=matched_district or "istanbul-kadikoy")
+        loc = intel["location"]
+        w_info = intel["weather"]
+        aq = intel["air_quality"]
+        best = intel.get("best_walk_spot")
+        clean = intel.get("best_clean_air_spot")
+        top_lines = "\n".join(
+            f"• **{sp['name']}** ({sp['kind']}) — `{sp['distance_km']} km` (~{sp['walk_minutes']} dk) · "
+            f"EAQI `{sp['eaqi']}` ({sp['aqi_label']}) · Yürüyüş Skoru **`{sp['walk_score']}/100`**"
+            for sp in (intel.get("nearby_spots") or [])[:4]
+        )
+        reply = (
+            f"**Canlı İlçe Hava Kalitesi & AI Yürüyüş Önerisi ({loc['full_label']})**\n\n"
+            f"• **Anlık Hava & Hava Kalitesi:** `{w_info['temp_c']}°C` ({w_info['condition_tr']}), "
+            f"Rüzgar `{w_info['wind_kmh']} km/sa`, UV `{w_info['uv_index']}` · "
+            f"**EAQI `{aq['eaqi']}` ({aq['label']})**, PM2.5 `{aq['pm25']} µg/m³` — *{intel['walk_verdict']}*\n"
+            + (
+                f"• **En Temiz Hava Alanı:** **{clean['name']}** (`{clean['distance_km']} km`, {clean['direction']}, EAQI `{clean['eaqi']}`, PM2.5 `{clean['pm25']} µg/m³`)\n"
+                if clean
+                else ""
+            )
+            + f"\n**Yakınındaki En Uygun Yürüyüş Noktaları:**\n{top_lines}\n\n"
+            f"*{intel['ai_recommendation']}*"
+        )
+        return {
+            "reply": reply,
+            "engine": "karbonai-location-walk-advisor",
+            "confidence": 0.96,
+            "metrics": [
+                {"label": "Konum", "value": loc["district"]},
+                {"label": "Hava / EAQI", "value": f"{w_info['temp_c']}°C · {aq['eaqi']}"},
+                {"label": "En İyi Park", "value": (best["name"][:20] if best else "—")},
+                {"label": "Yürüyüş Skoru", "value": f"{best['walk_score']}/100" if best else "—"},
+            ],
+            "actions": [
+                {"type": "switch_view", "label": "Canlı Konum & Gün Sonu Raporunu Aç →", "view": "location"},
+            ],
+            "suggestions": [
+                "Kadıköy'de yürüyüş için en temiz alan neresi?",
+                "Çankaya'da hava kalitesi nasıl?",
+                "Karşıyaka'da yürüyüş yapılır mı?",
+            ],
+        }
+
     # 2B. CONVERSATIONAL GREETING & "WHAT DOES THIS SITE DO / WHAT CAN YOU DO?"
     if any(
         w in norm

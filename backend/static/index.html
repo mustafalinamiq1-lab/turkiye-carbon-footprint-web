@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202r" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202s" />
 </head>
 <body>
   <!-- VISIBLE GPU THEME TRANSITION RADIAL WAVE OVERLAY -->
@@ -70,6 +70,17 @@
               <span class="side-right-meta">
                 <span class="nav-pill-live mono">3D·AI</span>
                 <span class="kbd">8</span>
+              </span>
+            </a>
+
+            <a class="side-item" href="/canli-konum" data-view="location" data-tip="Canlı Konum, İlçe Hava &amp; Yürüyüş (9)" onclick="return handleNavLink(event, 'location')">
+              <span class="side-item-l">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span class="side-lbl" data-i18n="navLocation">Canlı Konum &amp; Hava</span>
+              </span>
+              <span class="side-right-meta">
+                <span class="nav-pill-live mono">GPS</span>
+                <span class="kbd">9</span>
               </span>
             </a>
 
@@ -1977,6 +1988,170 @@
             </section>
           </div>
         </div>
+
+        <!-- VIEW 9: CANLI KONUM, İLÇE HAVA KALİTESİ, AI YÜRÜYÜŞ ÖNERİSİ, GÜN SONU RAPORU & MOBİL WIDGET (/canli-konum) -->
+        <div id="view-location" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- 1. LIVE DISTRICT WEATHER & AIR QUALITY HERO -->
+          <section class="acad-hero" style="padding:18px 20px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  <span class="tag tag-emerald mono" id="loc-status-pill">CANLI · İLÇE TELEMETRİ</span>
+                  <span class="tag mono" id="loc-verdict-pill">Yürüyüş İçin İdeal</span>
+                </div>
+                <h2 style="margin:0;font-size:21px;font-weight:800;letter-spacing:-0.025em;" id="loc-district-title">Kadıköy, İstanbul</h2>
+                <p class="mono" style="margin:4px 0 0;font-size:11.5px;color:var(--ink-3);" id="loc-coords-lbl">40.9909°K, 29.0293°D · Open-Meteo Canlı</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn-primary btn-emerald" style="height:36px;font-size:12px;" onclick="LocationStudio.locateMe()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>
+                  <span>Canlı Konumumu Bul (GPS)</span>
+                </button>
+                <select id="loc-district-select" class="pill-select" style="height:36px;max-width:210px;" onchange="LocationStudio.selectDistrict(this.value)" aria-label="İlçe Seçin"></select>
+                <button type="button" class="icon-btn" style="height:36px;font-size:12px;" onclick="LocationStudio.askAiAboutCurrentLocation()">KarbonAI'ye Sor →</button>
+              </div>
+            </div>
+
+            <div class="loc-hero-grid">
+              <div class="loc-metric-hero">
+                <span style="font-size:11px;color:var(--ink-3);font-weight:700;text-transform:uppercase;">Canlı İlçe Hava Durumu</span>
+                <div style="font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:800;letter-spacing:-0.03em;margin-top:2px;" id="loc-temp">16.5°C</div>
+                <div style="font-size:12px;color:var(--ink-2);" id="loc-cond">Parçalı Bulutlu</div>
+              </div>
+              <div class="loc-metric-hero">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span style="font-size:11px;color:var(--ink-3);font-weight:700;text-transform:uppercase;">Avrupa Hava Kalitesi (EAQI)</span>
+                  <span class="tag mono" id="loc-aqi-badge">A · İyi</span>
+                </div>
+                <div class="mono" style="font-size:34px;font-weight:800;letter-spacing:-0.03em;margin-top:2px;color:var(--accent);" id="loc-eaqi-num">26</div>
+                <div style="font-size:11.5px;color:var(--ink-3);">Open-Meteo CAMS Canlı Sensör Ağı</div>
+              </div>
+              <div class="loc-aqi-metrics">
+                <div class="loc-mini-stat"><span>PM2.5</span><strong class="mono" id="loc-pm25">—</strong></div>
+                <div class="loc-mini-stat"><span>PM10</span><strong class="mono" id="loc-pm10">—</strong></div>
+                <div class="loc-mini-stat"><span>NO₂</span><strong class="mono" id="loc-no2">—</strong></div>
+                <div class="loc-mini-stat"><span>Ozon (O₃)</span><strong class="mono" id="loc-o3">—</strong></div>
+                <div class="loc-mini-stat"><span>Rüzgar</span><strong class="mono" id="loc-wind">—</strong></div>
+                <div class="loc-mini-stat"><span>UV &amp; Nem</span><strong class="mono" id="loc-uv">—</strong></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. AI CLEANEST AIR AREA & TOP 5 NEARBY WALKING SPOTS -->
+          <section class="card viz-card">
+            <div class="wb-section-head" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div class="wb-title">AI En Temiz Hava Alanı &amp; Yakın Yürüyüş Rotaları</div>
+                <div class="wb-sub">Bulunduğun koordinat çevresindeki park, sahil ve yeşil koridorların anlık PM2.5 / EAQI ölçümüyle yapay zekâ sıralaması.</div>
+              </div>
+              <button type="button" class="icon-btn" style="height:32px;font-size:11.5px;" onclick="LocationStudio.checkInCurrent()">+ Şu Anki Konumu Günlük Rapora Ekle</button>
+            </div>
+
+            <div class="loc-ai-banner" id="loc-ai-rec">Konumundaki en temiz hava alanı hesaplanıyor...</div>
+            <div class="loc-best-spot" id="loc-best-spot-box"></div>
+            <div class="loc-spots-grid" id="loc-spots-list"></div>
+          </section>
+
+          <!-- 3. DAILY VISITED LOCATIONS TRACKER & END-OF-DAY QUALITY REPORT -->
+          <div class="acad-grid">
+            <section class="card viz-card">
+              <div class="wb-section-head" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <div class="wb-title">Gün İçi Rota Takibi &amp; Gün Sonu Kalite Raporu</div>
+                  <div class="wb-sub">Gün boyu gezdiğin ilçe ve noktaların hava kalitesi maruziyetini ve yürüyüş karbon tasarrufunu hesaplar.</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-primary btn-emerald" id="loc-track-btn" style="height:32px;font-size:11.5px;" onclick="LocationStudio.toggleTracking()">Canlı Rota Takibini Başlat</button>
+                  <button type="button" class="icon-btn" style="height:32px;font-size:11.5px;" onclick="LocationStudio.loadDemoDay()">Örnek Gün Yükle</button>
+                  <button type="button" class="icon-btn" style="height:32px;font-size:11.5px;" onclick="LocationStudio.clearStops()">Temizle</button>
+                </div>
+              </div>
+
+              <div class="loc-report-kpis">
+                <div class="mc-kpi"><span>Gün Sonu Skoru</span><strong class="mono" id="rep-score">—</strong><small id="rep-grade" style="font-size:10.5px;color:var(--ink-3);">Kayıt Yok</small></div>
+                <div class="mc-kpi"><span>Gezilen Rota</span><strong class="mono" id="rep-dist">0 km</strong></div>
+                <div class="mc-kpi"><span>Ort. Hava Maruziyeti</span><strong class="mono" id="rep-eaqi">—</strong></div>
+                <div class="mc-kpi"><span>Yürüyüş CO₂e Tasarrufu</span><strong class="mono" style="color:var(--accent);" id="rep-co2">0 kg</strong></div>
+              </div>
+
+              <div class="loc-ai-banner" id="rep-summary" style="margin-top:10px;">Henüz bugün kayıt yok — "Örnek Gün Yükle" veya "Canlı Rota Takibini Başlat" ile raporunu gör.</div>
+
+              <div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);">
+                <div style="font-size:11px;font-weight:700;color:var(--ink-3);margin-bottom:4px;">Gün Boyu Hava Kalitesi (EAQI) Maruziyet Eğrisi</div>
+                <svg id="loc-exposure-svg" viewBox="0 0 520 124" width="100%" height="124"></svg>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;" id="loc-stops-timeline"></div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                <button type="button" class="btn-primary btn-emerald" style="height:34px;font-size:11.5px;" onclick="LocationStudio.sendEndOfDayNotification()">Gün Sonu Rapor Bildirimi Gönder</button>
+                <button type="button" class="icon-btn" style="height:34px;font-size:11.5px;" onclick="LocationStudio.exportReportJson()">Raporu JSON İndir</button>
+              </div>
+            </section>
+
+            <!-- 4. LOCK-SCREEN WIDGET LIVE PREVIEW, ALERTS & iOS/ANDROID APP CENTER -->
+            <section class="card viz-card">
+              <div class="wb-section-head" style="margin-bottom:12px;">
+                <div>
+                  <div class="wb-title">Kilit Ekranı Widget, Bildirimler &amp; Mobil Uygulama</div>
+                  <div class="wb-sub">iOS WidgetKit &amp; Android AppWidget canlı önizlemesi, anlık kirlilik bildirimleri ve mobil kurulum.</div>
+                </div>
+              </div>
+
+              <!-- INTERACTIVE LOCK-SCREEN WIDGET PREVIEW -->
+              <div class="lockscreen-mockup" aria-label="Kilit Ekranı Canlı Widget Önizlemesi">
+                <div class="lockscreen-top">
+                  <span class="mono" style="font-size:10.5px;color:#94a3b8;">KİLİT EKRANI WİDGET ÖNİZLEMESİ</span>
+                  <span class="mono" style="font-size:10.5px;color:#34d399;">CANLI API</span>
+                </div>
+                <div class="lockscreen-clock mono" id="wgt-clock">16:45</div>
+                <div class="lockscreen-widget">
+                  <div class="wgt-grade-ring mono" id="wgt-grade-ring">A</div>
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:12.5px;font-weight:800;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="wgt-district">Kadıköy, İstanbul</div>
+                    <div class="mono" style="font-size:11px;color:#34d399;" id="wgt-temp-aqi">16.5°C · EAQI 26 (İyi)</div>
+                    <div style="font-size:10.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="wgt-best-walk">Yürüyüş: Caddebostan Sahil (1.4 km)</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- NOTIFICATION PERMISSIONS & ALERT PREFERENCES -->
+              <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);display:flex;flex-direction:column;gap:9px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:12.5px;">Anlık Bildirim Merkezi</strong>
+                  <span class="mono" style="font-size:11px;font-weight:700;" id="loc-notif-status">İzin Bekleniyor</span>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);cursor:pointer;">
+                  <input type="checkbox" id="chk-alert-aqi" checked onchange="LocationStudio.saveAlertPrefs()" style="accent-color:var(--accent);" />
+                  <span>Yüksek hava kirliliği (EAQI &gt; 65) durumunda anlık bildirim gönder</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);cursor:pointer;">
+                  <input type="checkbox" id="chk-alert-eod" checked onchange="LocationStudio.saveAlertPrefs()" style="accent-color:var(--accent);" />
+                  <span>Gün sonu gezilen konumlar hava kalitesi özet bildirimi (20:00)</span>
+                </label>
+                <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                  <button type="button" class="btn-primary btn-emerald" style="height:32px;font-size:11.5px;" onclick="LocationStudio.enableNotifications()">Bildirimlere İzin Ver</button>
+                  <button type="button" class="icon-btn" style="height:32px;font-size:11.5px;" onclick="LocationStudio.sendTestNotification()">Test Bildirimi Gönder</button>
+                </div>
+              </div>
+
+              <!-- MOBILE APP INSTALL (PWA + APP STORE / PLAY STORE NATIVE PACKAGE) -->
+              <div style="margin-top:12px;padding:12px;border-radius:12px;background:linear-gradient(135deg,rgba(16,185,129,0.10),rgba(6,182,212,0.06));border:1px solid var(--accent-border);display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:12.5px;color:var(--ink);">Mobil Uygulama (iOS · Android · PWA)</strong>
+                  <span class="tag tag-emerald mono">Capacitor 6 + WidgetKit</span>
+                </div>
+                <p style="margin:0;font-size:11.5px;color:var(--ink-2);line-height:1.5;">
+                  Şimdi telefonuna <strong>PWA Uygulaması</strong> olarak tek dokunuşla kurabilir; depodaki <code>mobile/</code> paketiyle doğrudan <strong>App Store (iOS WidgetKit)</strong> ve <strong>Google Play (Android AppWidget)</strong> mağaza derlemesi alabilirsin.
+                </p>
+                <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                  <button type="button" class="btn-primary btn-emerald" id="pwa-install-btn" style="height:32px;font-size:11.5px;" onclick="LocationStudio.installPwaApp()">Uygulamayı Telefona Kur</button>
+                  <a class="icon-btn" href="/api/v1/live/widget-summary" target="_blank" rel="noopener noreferrer" style="height:32px;font-size:11.5px;text-decoration:none;">Widget JSON API ↗</a>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
       </main>
     </div>
   </div>
@@ -2373,8 +2548,9 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/studio3d.js?v=20261202r"></script>
-  <script src="/static/cinema_video.js?v=20261202r"></script>
-  <script src="/static/app.js?v=20261202r"></script>
+  <script src="/static/studio3d.js?v=20261202s"></script>
+  <script src="/static/cinema_video.js?v=20261202s"></script>
+  <script src="/static/location_studio.js?v=20261202s"></script>
+  <script src="/static/app.js?v=20261202s"></script>
 </body>
 </html>

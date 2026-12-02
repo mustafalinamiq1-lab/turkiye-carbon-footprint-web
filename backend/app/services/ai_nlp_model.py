@@ -211,6 +211,12 @@ INTENT_TRAINING_CORPUS: list[tuple[str, str]] = [
     ("3d biyosfer gezegenini ve 3d dengeleme ormanini goster", "studio_3d_cmd"),
     ("3d gorunumde paris 2050 moduna gec kuleleri kiyasla", "studio_3d_cmd"),
     ("open 3d studio show 3d biosphere planet and carbon towers", "studio_3d_cmd"),
+    # 26. Live GPS Cleanest Air, Walking Spot & Daily Visited Locations Advisor
+    ("yuruyus yapmak icin yakinimda en temiz hava alani ve park neresi", "location_walk_advisor"),
+    ("bulundugum konumda yuruyus parkuru ve en temiz hava bolgesi oner", "location_walk_advisor"),
+    ("gun sonu gezdigim konumlarin kalite raporu ve yuruyus rotasi onerisi", "location_walk_advisor"),
+    ("yakinimdaki en uygun yuruyus parki ve en temiz hava noktasi nerede", "location_walk_advisor"),
+    ("best walking park and cleanest air area near my gps location today", "location_walk_advisor"),
 ]
 
 

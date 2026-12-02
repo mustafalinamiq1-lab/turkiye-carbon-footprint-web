@@ -49,6 +49,12 @@ from ..services.ai_copilot import run_ai_copilot
 from ..services.ai_nlp_model import MODEL_STATS
 from ..services.exporter import generate_csv_report, generate_pdf_report
 from ..services.live_climate import get_city_live_climate, get_turkiye_national_data
+from ..services.location_intelligence import (
+    TURKIYE_DISTRICTS,
+    generate_daily_quality_report,
+    get_location_intelligence,
+    get_widget_summary,
+)
 from ..services.mailer import (
     generate_code,
     send_password_reset_email_detailed,
@@ -402,6 +408,41 @@ def live_climate_telemetry(city: str = Query(default="ankara")) -> dict[str, Any
 def live_turkiye_national_telemetry() -> dict[str, Any]:
     """Live Daily (7d), Monthly (12m), and Annual (10y World Bank) Türkiye national climate & emissions telemetry."""
     return get_turkiye_national_data()
+
+
+@router.get("/live/districts", tags=["Live Climate Data"])
+def live_turkiye_districts() -> dict[str, Any]:
+    """Return 48+ major Türkiye districts (ilçe) for district-level weather, AQI & walking intelligence."""
+    return {"count": len(TURKIYE_DISTRICTS), "districts": TURKIYE_DISTRICTS}
+
+
+@router.get("/live/location-intel", tags=["Live Climate Data"])
+def live_location_intelligence(
+    lat: float | None = Query(default=None, ge=35.0, le=43.0),
+    lon: float | None = Query(default=None, ge=25.0, le=46.0),
+    district: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """Exact GPS or district-level live weather, AQI (EAQI/PM2.5/NO2/O3), cleanest-air area & top walking spots."""
+    return get_location_intelligence(lat=lat, lon=lon, district_id=district)
+
+
+@router.post("/live/daily-report", tags=["Live Climate Data"])
+def live_daily_quality_report(payload: dict[str, Any]) -> dict[str, Any]:
+    """Generate End-of-Day Visited Locations Air Quality & Mobility Carbon Report from today's stops."""
+    stops = payload.get("stops") if isinstance(payload, dict) else []
+    if not isinstance(stops, list):
+        stops = []
+    return generate_daily_quality_report(stops[:100])
+
+
+@router.get("/live/widget-summary", tags=["Live Climate Data"])
+def live_widget_summary(
+    lat: float | None = Query(default=None, ge=35.0, le=43.0),
+    lon: float | None = Query(default=None, ge=25.0, le=46.0),
+    district: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """Compact JSON payload designed for iOS WidgetKit Lock Screen & Android AppWidget."""
+    return get_widget_summary(lat=lat, lon=lon, district_id=district)
 
 
 @router.post("/calculate/ablation", tags=["Calculation"])

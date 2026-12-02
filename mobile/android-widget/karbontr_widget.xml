@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wgt_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="12dp"
+    android:background="#0B1320">
+
+    <TextView
+        android:id="@+id/wgt_grade"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:gravity="center"
+        android:text="A"
+        android:textColor="#10B981"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="10dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/wgt_district"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kadıköy, İstanbul"
+            android:textColor="#F8FAFC"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/wgt_metric"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="16.5°C · EAQI 26 (İyi)"
+            android:textColor="#34D399"
+            android:textSize="11sp"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/wgt_walk"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Yürüyüş: Caddebostan Sahil"
+            android:textColor="#CBD5E1"
+            android:textSize="10sp"
+            android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout>
