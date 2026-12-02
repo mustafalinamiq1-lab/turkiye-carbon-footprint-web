@@ -54,6 +54,14 @@ class Settings:
     # Optional LLM API keys for KarbonAI Copilot (grounded scientific engine always runs even without keys)
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()
     openai_api_key: str = os.getenv("OPENAI_API_KEY", "").strip()
+    admin_emails: tuple[str, ...] = tuple(
+        e.strip().lower()
+        for e in os.getenv(
+            "ADMIN_EMAILS",
+            "mustafalinamiq1@gmail.com,namigmustafayev@stu.aydin.edu.tr",
+        ).split(",")
+        if e.strip()
+    )
 
     def active_email_provider(self) -> str:
         if self.mail_webhook_url:

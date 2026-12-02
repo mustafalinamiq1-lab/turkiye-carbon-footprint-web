@@ -4,7 +4,7 @@ const I18N = {
   tr: {
     brandTag: "Emisyon Stüdyosu", sideWorkspace: "Çalışma Alanı",
     navOverview: "Genel Bakış", navWhatIf: "What-If Simülatör", navAudit: "Hesaplama Dökümü",
-    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", navAbout: "Site Hakkında", cmdSearch: "Hızlı ara...",
+    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", navAbout: "Site Hakkında", navAdmin: "Admin Paneli", cmdSearch: "Hızlı ara...",
     acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
     eqTreesLbl: "Dengelemek için yıllık yetişkin ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Benzinli otomobil sürüş eşdeğeri",
     coachTitle: "AKILLI İKLİM KOÇU", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
@@ -49,7 +49,7 @@ const I18N = {
   en: {
     brandTag: "Emissions Studio", sideWorkspace: "Workspace",
     navOverview: "Overview", navWhatIf: "What-If Lab", navAudit: "Audit Ledger",
-    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", navAbout: "About Site", cmdSearch: "Quick search...",
+    navRegistry: "Factor Registry", navPrivacy: "Benchmark & KVKK", navAcademic: "Thesis & Methods", navAbout: "About Site", navAdmin: "Admin Panel", cmdSearch: "Quick search...",
     acadTitle: "Personal Carbon Footprint Calculation System for Türkiye-Specific Lifestyle Emissions",
     eqTreesLbl: "Mature trees needed per year to offset", eqIceLbl: "Annual Arctic sea-ice loss equivalent", eqKmLbl: "Petrol passenger car distance equivalent",
     coachTitle: "SMART CLIMATE COACH", mapTitle: "Interactive Türkiye Regional Climate & Energy Map",
@@ -101,7 +101,7 @@ const CAT_COLORS = {
   waste: "#8b5cf6"
 };
 const CAT_KEYS = { transport: "catTransport", electricity: "catElec", heating: "catHeat", diet: "catDiet", waste: "catWaste" };
-const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic", about: "navAbout" };
+const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic", about: "navAbout", admin: "navAdmin" };
 
 const PERSONAS = {
   student: {
@@ -225,7 +225,8 @@ const VIEW_ROUTES = {
   registry: "/faktor-defteri",
   privacy: "/kiyaslama-kvkk",
   academic: "/tez-metodoloji",
-  about: "/hakkinda"
+  about: "/hakkinda",
+  admin: "/admin"
 };
 const ROUTE_TO_VIEW = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([k, p]) => [p, k]));
 
@@ -341,6 +342,7 @@ function switchView(v, updateUrl = true) {
   if (target === "audit" && lastResult) renderAuditTable();
   if (target === "academic") renderAcademicView();
   if (target === "about") renderAboutView();
+  if (target === "admin") loadAdminDashboard();
 }
 
 window.addEventListener("popstate", () => {
@@ -1644,12 +1646,15 @@ function logoutUser() {
 
 function syncAuthUi() {
   const signedIn = Boolean(authToken && authUser);
+  const isAdmin = Boolean(signedIn && authUser?.is_admin);
   $("auth-panel")?.classList.toggle("hidden", signedIn);
   $("user-bar")?.classList.toggle("hidden", !signedIn);
   $("top-logout-btn")?.classList.toggle("hidden", !signedIn);
   $("kvkk-logout-btn")?.classList.toggle("hidden", !signedIn);
   $("kvkk-danger-zone")?.classList.toggle("hidden", !signedIn);
+  $("nav-admin-link")?.classList.toggle("hidden", !isAdmin);
   syncAiAuthGate(signedIn);
+  if (currentView === "admin") loadAdminDashboard();
   if (!signedIn && $("delete-confirm-input")) {
     $("delete-confirm-input").value = "";
     updateDeleteBtnState();
@@ -1977,6 +1982,7 @@ function getCmdActions() {
     { group: "Görünümler", title: "Kıyaslama Matrisi & KVKK Merkezi", sub: "5 persona, geçmiş ve gizlilik", kbd: "5", run: () => switchView("privacy") },
     { group: "Görünümler", title: "Tez & Akademik Metodoloji Sunumu", sub: "Canlı EVÇED ablasyonu, Monte Carlo & SUS", kbd: "6", run: () => switchView("academic") },
     { group: "Görünümler", title: "Site Hakkında & Sistem Mimarisi", sub: "4 katmanlı mimari, sürüm geçmişi & SSS", kbd: "7", run: () => switchView("about") },
+    ...(authUser?.is_admin ? [{ group: "Görünümler", title: "Admin Kontrol Merkezi (/admin)", sub: "Kullanıcılar, özellik aç/kapa & özel modüller", kbd: "8", run: () => switchView("admin") }] : []),
     { group: "Görünümler", title: "SUS Kullanılabilirlik Anketi (C4 & C6)", sub: "Anonim 60 sn anketi → PostgreSQL", kbd: "SUS", run: () => { switchView("academic"); openSusForm(); } },
     { group: "Türkiye Personaları", title: "İstanbul Öğrenci Profili", sub: "Toplu taşıma ağırlıklı · 3.54 t", kbd: "İS", run: () => loadPersona("student", true) },
     { group: "Türkiye Personaları", title: "Ankara Aile Profili", sub: "Otomobil + Doğalgaz · 4.89 t", kbd: "AN", run: () => loadPersona("ankara", true) },
@@ -2077,7 +2083,9 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeDrawer(); closeAuthModal(); toggleAiPanel(false); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
   if (e.key === "[") { toggleSidebarCollapse(); return; }
-  const views = ["overview", "whatif", "audit", "registry", "privacy", "academic", "about"];
+  const views = authUser?.is_admin
+    ? ["overview", "whatif", "audit", "registry", "privacy", "academic", "about", "admin"]
+    : ["overview", "whatif", "audit", "registry", "privacy", "academic", "about"];
   const idx = Number(e.key) - 1;
   if (idx >= 0 && idx < views.length) switchView(views[idx]);
 });
@@ -3687,6 +3695,432 @@ function applyShareUrlIfPresent() {
   }
 }
 
+/* LIVE SITE CONFIG (FEATURE FLAGS, ANNOUNCEMENT BANNER, CUSTOM MODULES) & ADMIN CONTROL CENTER */
+let siteConfigState = null;
+let activeAdminTab = "users";
+
+const ADMIN_FLAG_META = [
+  { key: "live_telemetry_bar", title: "Canlı Telemetri Çubuğu", desc: "Hava durumu, AQI/PM2.5, NOAA CO₂ ve elektrik şeridi." },
+  { key: "turkiye_map_81", title: "81 İl Türkiye İklim Haritası", desc: "İnteraktif 81 il haritası, rota ve GEPA güneş katmanı." },
+  { key: "national_data_center", title: "Türkiye Ulusal Veri Merkezi", desc: "Günlük / Aylık / Yıllık World Bank & Open-Meteo grafikleri." },
+  { key: "radar_chart", title: "5-Eksenli İklim Radarı", desc: "Profilinizi Türkiye ortalamasıyla karşılaştıran radar grafiği." },
+  { key: "karbon_ai", title: "KarbonAI v6 Copilot", desc: "Üyelere özel BM25 ML iklim asistanı ve sesli komutlar." },
+  { key: "monte_carlo", title: "2.000 İterasyon Monte Carlo", desc: "Tez & Metodoloji sayfasındaki olasılıksal IPCC simülasyonu." },
+  { key: "climate_passport_png", title: "İklim Pasaportu PNG & Paylaşım", desc: "1200×630 PNG kart indirme ve paylaşılabilir URL düğmeleri." },
+  { key: "sus_survey", title: "Canlı SUS & C4 Kullanıcı Anketi", desc: "Tez sayfasındaki 10 soruluk Brooke SUS bulut anketi." },
+  { key: "live_ticker", title: "Canlı Emisyon Akış Şeridi", desc: "Hero kartındaki anlık saniye/dakika/gün akış sayacı." },
+  { key: "allow_registrations", title: "Yeni Üye Kayıtları", desc: "Kapatıldığında yeni kullanıcı kaydı sunucu tarafından engellenir." }
+];
+
+function sanitizeLinkUrl(raw) {
+  const s = (raw || "").trim();
+  if (!s) return "";
+  if (s.startsWith("/") || s.startsWith("https://") || s.startsWith("http://")) return s;
+  return "";
+}
+
+function renderCustomModulesGrid(containerId, items) {
+  const el = $(containerId);
+  if (!el) return;
+  if (!items || !items.length) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
+  el.classList.remove("hidden");
+  el.innerHTML = items.map(m => {
+    const safeHref = sanitizeLinkUrl(m.link_url);
+    const isExternal = safeHref.startsWith("http");
+    const linkHtml = safeHref
+      ? `<a href="${escHtml(safeHref)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ""} class="q-btn" style="text-decoration:none;width:fit-content;margin-top:4px;">İncele →</a>`
+      : "";
+    return `
+      <article class="custom-mod-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span class="tag tag-emerald mono">${escHtml(m.badge || "YENİ")}</span>
+          ${m.metric ? `<span class="mono" style="font-size:13px;font-weight:800;color:var(--accent);">${escHtml(m.metric)}</span>` : ""}
+        </div>
+        <h3 style="margin:2px 0 0;font-size:14.5px;font-weight:700;">${escHtml(m.title)}</h3>
+        <p style="margin:0;font-size:12px;color:var(--ink-2);line-height:1.5;">${escHtml(m.description)}</p>
+        ${linkHtml}
+      </article>
+    `;
+  }).join("");
+}
+
+function applySiteConfig(cfg) {
+  if (!cfg) return;
+  siteConfigState = cfg;
+  const f = cfg.flags || {};
+
+  // 1) Toggle live platform sections cleanly
+  $("live-telemetry-bar")?.classList.toggle("hidden", f.live_telemetry_bar === false);
+  $("map-81-card")?.classList.toggle("hidden", f.turkiye_map_81 === false);
+  $("national-data-card")?.classList.toggle("hidden", f.national_data_center === false);
+  $("radar-card")?.classList.toggle("hidden", f.radar_chart === false);
+  $("mc-card")?.classList.toggle("hidden", f.monte_carlo === false);
+  $("btn-climate-passport")?.classList.toggle("hidden", f.climate_passport_png === false);
+  $("btn-share-url")?.classList.toggle("hidden", f.climate_passport_png === false);
+  $("sus-study-card")?.classList.toggle("hidden", f.sus_survey === false);
+  $("hero-live-ticker")?.classList.toggle("hidden", f.live_ticker === false);
+
+  const aiOff = f.karbon_ai === false;
+  $("ai-fab")?.classList.toggle("hidden", aiOff);
+  $("side-ai-launch")?.classList.toggle("hidden", aiOff);
+  if (aiOff) $("ai-panel")?.classList.remove("open");
+
+  const regTab = $("m-tab-register");
+  if (regTab) {
+    regTab.style.opacity = f.allow_registrations === false ? "0.45" : "1";
+    regTab.title = f.allow_registrations === false ? "Yeni üye kayıtları yönetici tarafından geçici olarak kapatıldı" : "";
+  }
+
+  // 2) Site-wide announcement banner
+  const ann = cfg.announcement || {};
+  const bar = $("site-announcement-bar");
+  if (bar) {
+    if (ann.enabled && ann.text) {
+      bar.className = `site-announcement-bar ${["emerald", "cyan", "amber", "rose"].includes(ann.variant) ? ann.variant : "emerald"} no-print`;
+      bar.innerHTML = `<span class="mono" style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.12);">DUYURU</span><span>${escHtml(ann.text)}</span>`;
+    } else {
+      bar.className = "site-announcement-bar hidden no-print";
+      bar.innerHTML = "";
+    }
+  }
+
+  // 3) Dynamic custom extra modules (Overview / About / Both)
+  const mods = Array.isArray(cfg.custom_modules) ? cfg.custom_modules : [];
+  renderCustomModulesGrid("custom-modules-overview", mods.filter(m => m.target_page === "overview" || m.target_page === "both"));
+  renderCustomModulesGrid("custom-modules-about", mods.filter(m => m.target_page === "about" || m.target_page === "both"));
+}
+
+async function fetchSiteConfig() {
+  try {
+    const res = await fetch("/api/v1/site-config");
+    if (!res.ok) return;
+    const cfg = await res.json();
+    applySiteConfig(cfg);
+  } catch {
+    // keep defaults silently
+  }
+}
+
+function setAdminTab(tab) {
+  activeAdminTab = tab;
+  ["users", "features", "activity"].forEach(k => {
+    $(`adm-tab-${k}`)?.classList.toggle("active", k === tab);
+    $(`adm-pane-${k}`)?.classList.toggle("hidden", k !== tab);
+  });
+}
+
+function renderAdminFlagsPanel(cfg) {
+  const grid = $("adm-flags-grid");
+  if (!grid) return;
+  const flags = (cfg && cfg.flags) || {};
+  grid.innerHTML = ADMIN_FLAG_META.map(item => {
+    const on = flags[item.key] !== false;
+    return `
+      <div class="adm-flag-card ${on ? "is-on" : "is-off"}" onclick="toggleAdminFlag('${item.key}')">
+        <div style="min-width:0;">
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink);">${escHtml(item.title)}</div>
+          <div style="font-size:11px;color:var(--ink-3);margin-top:2px;line-height:1.4;">${escHtml(item.desc)}</div>
+        </div>
+        <div class="sw ${on ? "on" : ""}" style="flex-shrink:0;" role="switch" aria-checked="${on ? "true" : "false"}"></div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderAdminCustomModulesList(cfg) {
+  const wrap = $("adm-custom-mods-list");
+  if (!wrap) return;
+  const mods = (cfg && Array.isArray(cfg.custom_modules)) ? cfg.custom_modules : [];
+  if (!mods.length) {
+    wrap.innerHTML = `<div style="font-size:11.5px;color:var(--ink-3);padding:8px 0;">Henüz özel modül kartı eklenmedi. Yukarıdaki formdan siteye yeni kart ekleyebilirsiniz.</div>`;
+    return;
+  }
+  const pageLabels = { overview: "Genel Bakış", about: "Site Hakkında", both: "Her İki Sayfa" };
+  wrap.innerHTML = mods.map(m => `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border);">
+      <div style="min-width:0;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="tag tag-emerald mono">${escHtml(m.badge || "YENİ")}</span>
+          <strong style="font-size:12.5px;">${escHtml(m.title)}</strong>
+          <span class="mono" style="font-size:10.5px;color:var(--ink-3);">(${escHtml(pageLabels[m.target_page] || m.target_page)})</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--ink-2);margin-top:2px;">${escHtml(m.description)}</div>
+      </div>
+      <button type="button" class="adm-act-btn danger" onclick="deleteAdminCustomModule('${escHtml(m.id)}')">Çıkar</button>
+    </div>
+  `).join("");
+}
+
+async function loadAdminDashboard() {
+  const gate = $("admin-lock-gate");
+  const content = $("admin-content");
+  if (!gate || !content) return;
+  if (!authToken || !authUser?.is_admin) {
+    gate.classList.remove("hidden");
+    content.classList.add("hidden");
+    return;
+  }
+  try {
+    const res = await fetch("/api/v1/admin/overview", { headers: authHeaders() });
+    if (res.status === 401 || res.status === 403) {
+      gate.classList.remove("hidden");
+      content.classList.add("hidden");
+      return;
+    }
+    if (!res.ok) return;
+    const data = await res.json();
+    gate.classList.add("hidden");
+    content.classList.remove("hidden");
+
+    const st = data.stats || {};
+    if ($("adm-actor-pill")) $("adm-actor-pill").textContent = `Admin · ${data.admin_email || authUser.email}`;
+    if ($("adm-k-users")) $("adm-k-users").textContent = String(st.total_users ?? 0);
+    if ($("adm-k-ver")) $("adm-k-ver").textContent = `${st.verified_users ?? 0} / ${st.total_users ?? 0}`;
+    if ($("adm-k-calcs")) $("adm-k-calcs").textContent = String(st.total_calculations ?? 0);
+    if ($("adm-k-flags")) $("adm-k-flags").textContent = `${st.active_flags ?? 0} / ${st.total_flags ?? 10}`;
+    if ($("adm-k-sus")) $("adm-k-sus").textContent = st.mean_sus != null ? `${st.mean_sus} (n=${st.sus_count})` : `0 anket`;
+
+    // Populate Config (Flags + Announcement + Custom Modules)
+    const cfg = data.config || {};
+    applySiteConfig(cfg);
+    renderAdminFlagsPanel(cfg);
+    renderAdminCustomModulesList(cfg);
+    const ann = cfg.announcement || {};
+    if ($("adm-ann-enabled")) $("adm-ann-enabled").checked = Boolean(ann.enabled);
+    if ($("adm-ann-text")) $("adm-ann-text").value = ann.text || "";
+    if ($("adm-ann-variant") && ann.variant) $("adm-ann-variant").value = ann.variant;
+
+    // System Health Grid
+    const sys = data.system || {};
+    if ($("adm-sys-grid")) {
+      $("adm-sys-grid").innerHTML = `
+        <div class="about-health-item"><span>Veritabanı</span><strong class="mono" style="color:var(--accent);">${escHtml(sys.database || "PostgreSQL")}</strong></div>
+        <div class="about-health-item"><span>E-posta Sağlayıcı</span><strong class="mono">${escHtml(sys.email_provider || "—")}</strong></div>
+        <div class="about-health-item"><span>Önbellek</span><strong class="mono">${escHtml(sys.cache_backend || "—")}</strong></div>
+        <div class="about-health-item"><span>KarbonAI LOOCV</span><strong class="mono" style="color:var(--accent);">%${escHtml(sys.ai_loocv_pct ?? 89)}</strong></div>
+        <div class="about-health-item"><span>Kayıtlı İl Sayısı</span><strong class="mono">${escHtml(sys.provinces ?? 81)} İl</strong></div>
+        <div class="about-health-item"><span>Ort. Kayıtlı Ayak İzi</span><strong class="mono">${Number(st.mean_saved_footprint_t || 0).toFixed(2)} t</strong></div>
+      `;
+    }
+
+    // Recent Calculations
+    const calcs = data.recent_calculations || [];
+    if ($("adm-recent-calcs-body")) {
+      $("adm-recent-calcs-body").innerHTML = calcs.length
+        ? calcs.map(c => `
+            <tr>
+              <td class="mono" style="font-size:12px;">${escHtml(c.user_email)}</td>
+              <td>${escHtml(c.label)}</td>
+              <td class="mono" style="font-weight:700;color:var(--accent);">${Number(c.total_annual_t_co2e).toFixed(2)} t</td>
+              <td class="mono">${escHtml(c.registry_version)}</td>
+              <td class="mono" style="font-size:11px;color:var(--ink-3);">${c.created_at ? new Date(c.created_at).toLocaleString() : "—"}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:18px;">Henüz bulut hesaplama kaydı yok.</td></tr>`;
+    }
+
+    loadAdminUsers();
+  } catch {
+    showToast("Admin paneli verileri yüklenemedi.");
+  }
+}
+
+async function loadAdminUsers() {
+  if (!authToken || !authUser?.is_admin) return;
+  const q = ($("adm-user-q")?.value || "").trim();
+  try {
+    const res = await fetch(`/api/v1/admin/users?q=${encodeURIComponent(q)}`, { headers: authHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = data.users || [];
+    if ($("adm-user-count")) $("adm-user-count").textContent = `${list.length} üye`;
+    const body = $("adm-users-body");
+    if (!body) return;
+    body.innerHTML = list.length
+      ? list.map(u => {
+          const isSelf = authUser && u.id === authUser.id;
+          const verBadge = u.email_verified
+            ? `<span class="tag tag-emerald">Doğrulandı</span>`
+            : `<span class="tag" style="color:var(--amber);border-color:rgba(245,158,11,0.35);">Bekliyor</span>`;
+          const roleBadge = u.is_owner_admin
+            ? `<span class="tag mono" style="background:rgba(16,185,129,0.18);color:var(--accent);">ANA ADMİN</span>`
+            : (u.is_admin ? `<span class="tag mono" style="color:var(--cyan);">ADMİN</span>` : `<span class="tag mono">ÜYE</span>`);
+          const canEditRole = !isSelf && !u.is_owner_admin;
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:700;font-size:12.5px;">#${u.id} · ${escHtml(u.display_name || "İsimsiz Üye")}</div>
+                <div class="mono" style="font-size:11px;color:var(--ink-3);">${escHtml(u.email)} · ${escHtml((u.preferred_language || "tr").toUpperCase())}</div>
+              </td>
+              <td><div style="display:flex;gap:5px;flex-wrap:wrap;">${verBadge}${roleBadge}</div></td>
+              <td class="mono">
+                <strong>${u.calculations_count} kayıt</strong>
+                <div style="font-size:11px;color:var(--ink-3);">${u.latest_footprint_t != null ? `Son: ${u.latest_footprint_t} t` : "Henüz kayıt yok"}</div>
+              </td>
+              <td class="mono" style="font-size:11px;color:var(--ink-3);">
+                <div>Kayıt: ${u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}</div>
+                <div>KVKK: ${u.kvkk_consent_at ? new Date(u.kvkk_consent_at).toLocaleDateString() : "—"}</div>
+              </td>
+              <td>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  ${!u.email_verified ? `<button type="button" class="adm-act-btn ok" onclick="adminVerifyUser(${u.id})">✓ Doğrula</button>` : ""}
+                  <button type="button" class="adm-act-btn" onclick="adminInspectUserCalcs(${u.id})">Geçmiş (${u.calculations_count})</button>
+                  ${canEditRole ? `<button type="button" class="adm-act-btn" onclick="adminToggleRole(${u.id})">${u.is_admin ? "Yetkiyi Al" : "Admin Yap"}</button>` : ""}
+                  ${canEditRole ? `<button type="button" class="adm-act-btn danger" onclick="adminDeleteUser(${u.id}, '${escHtml(u.email)}')">Sil</button>` : ""}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:20px;">Aramayla eşleşen kullanıcı bulunamadı.</td></tr>`;
+  } catch {
+    // ignore transient error
+  }
+}
+
+async function adminVerifyUser(userId) {
+  const res = await fetch(`/api/v1/admin/users/${userId}/verify`, { method: "POST", headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || "Doğrulama başarısız."); return; }
+  showToast(`${data.email} manuel olarak doğrulandı!`);
+  loadAdminDashboard();
+}
+
+async function adminToggleRole(userId) {
+  const res = await fetch(`/api/v1/admin/users/${userId}/toggle-admin`, { method: "POST", headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || "Rol değiştirilemedi."); return; }
+  showToast(data.is_admin ? "Kullanıcıya Yönetici yetkisi verildi!" : "Yönetici yetkisi kaldırıldı.");
+  loadAdminDashboard();
+}
+
+async function adminDeleteUser(userId, email) {
+  if (!window.confirm(`${email} kullanıcısını ve tüm kayıtlı karbon hesaplamalarını kalıcı olarak silmek istiyor musunuz?`)) return;
+  const res = await fetch(`/api/v1/admin/users/${userId}`, { method: "DELETE", headers: authHeaders() });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || "Kullanıcı silinemedi."); return; }
+  showToast(`${data.email} kalıcı olarak silindi.`);
+  loadAdminDashboard();
+}
+
+async function adminInspectUserCalcs(userId) {
+  const res = await fetch(`/api/v1/admin/users/${userId}/calculations`, { headers: authHeaders() });
+  if (!res.ok) { showToast("Kullanıcı geçmişi alınamadı."); return; }
+  const data = await res.json();
+  const u = data.user || {};
+  const rows = data.calculations || [];
+  $("drawer-title").textContent = `Üye Geçmişi: ${u.display_name || u.email}`;
+  $("drawer-body").innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="ablation-row">
+        <div class="mono" style="font-size:12px;"><strong>${escHtml(u.email)}</strong></div>
+        <div style="font-size:11.5px;color:var(--ink-3);">Rol: ${u.is_admin ? "Admin" : "Üye"} · Doğrulama: ${u.email_verified ? "Evet" : "Hayır"} · Dil: ${escHtml(u.preferred_language || "tr")}</div>
+      </div>
+      ${rows.length ? rows.map(r => `
+        <div class="ablation-row">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:12.5px;">${escHtml(r.label)}</strong>
+            <span class="mono" style="color:var(--accent);font-weight:800;">${Number(r.total_annual_t_co2e).toFixed(2)} t</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--ink-3);">RSS: ${Number(r.rss_low_annual_t_co2e).toFixed(2)}–${Number(r.rss_high_annual_t_co2e).toFixed(2)} t · ${escHtml(r.registry_version)} · ${r.created_at ? new Date(r.created_at).toLocaleString() : ""}</div>
+        </div>
+      `).join("") : `<div style="font-size:12.5px;color:var(--ink-3);padding:12px 0;">Bu kullanıcının henüz kayıtlı bulut hesaplaması bulunmuyor.</div>`}
+    </div>
+  `;
+  $("drawer").classList.add("open");
+  $("drawer-backdrop").classList.add("open");
+  $("drawer").setAttribute("aria-hidden", "false");
+}
+
+async function toggleAdminFlag(flagKey) {
+  const current = siteConfigState?.flags?.[flagKey] !== false;
+  const nextVal = !current;
+  const res = await fetch("/api/v1/admin/config/flags", {
+    method: "PUT",
+    headers: authHeaders(),
+    body: JSON.stringify({ flags: { [flagKey]: nextVal } })
+  });
+  if (!res.ok) { showToast("Özellik anahtarı güncellenemedi."); return; }
+  const cfg = await res.json();
+  applySiteConfig(cfg);
+  renderAdminFlagsPanel(cfg);
+  const activeCount = Object.values(cfg.flags || {}).filter(Boolean).length;
+  if ($("adm-k-flags")) $("adm-k-flags").textContent = `${activeCount} / ${Object.keys(cfg.flags || {}).length}`;
+  showToast(nextVal ? "Özellik tüm sitede AKTİF edildi!" : "Özellik tüm siteden GİZLENDİ!");
+}
+
+async function saveAdminAnnouncement() {
+  const enabled = Boolean($("adm-ann-enabled")?.checked);
+  const text = ($("adm-ann-text")?.value || "").trim();
+  const variant = $("adm-ann-variant")?.value || "emerald";
+  const res = await fetch("/api/v1/admin/config/announcement", {
+    method: "PUT",
+    headers: authHeaders(),
+    body: JSON.stringify({ enabled, text, variant })
+  });
+  if (!res.ok) { showToast("Duyuru kaydedilemedi."); return; }
+  const cfg = await res.json();
+  applySiteConfig(cfg);
+  showToast(enabled && text ? "Canlı duyuru bandı tüm sitede yayına alındı!" : "Duyuru bandı kapatıldı.");
+}
+
+async function addAdminCustomModule() {
+  const title = ($("adm-mod-title")?.value || "").trim();
+  const description = ($("adm-mod-desc")?.value || "").trim();
+  const badge = ($("adm-mod-badge")?.value || "YENİ").trim();
+  const metric = ($("adm-mod-metric")?.value || "").trim();
+  const target_page = $("adm-mod-target")?.value || "overview";
+  const link_url = ($("adm-mod-link")?.value || "").trim();
+  if (title.length < 2 || description.length < 4) {
+    showToast("Lütfen en az başlık ve açıklama metni girin.");
+    return;
+  }
+  const res = await fetch("/api/v1/admin/config/modules", {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ title, badge, description, metric, target_page, link_url })
+  });
+  const data = await res.json();
+  if (!res.ok) { showToast(data.detail || "Modül eklenemedi."); return; }
+  if ($("adm-mod-title")) $("adm-mod-title").value = "";
+  if ($("adm-mod-desc")) $("adm-mod-desc").value = "";
+  if ($("adm-mod-metric")) $("adm-mod-metric").value = "";
+  if ($("adm-mod-link")) $("adm-mod-link").value = "";
+  applySiteConfig(data.config);
+  renderAdminCustomModulesList(data.config);
+  showToast(`"${title}" özel modülü siteye eklendi!`);
+}
+
+async function deleteAdminCustomModule(modId) {
+  const res = await fetch(`/api/v1/admin/config/modules/${encodeURIComponent(modId)}`, {
+    method: "DELETE",
+    headers: authHeaders()
+  });
+  if (!res.ok) { showToast("Modül silinemedi."); return; }
+  const cfg = await res.json();
+  applySiteConfig(cfg);
+  renderAdminCustomModulesList(cfg);
+  showToast("Özel modül siteden kaldırıldı.");
+}
+
+async function downloadAdminUsersCsv() {
+  if (!authToken) return;
+  const res = await fetch("/api/v1/admin/export/users.csv", { headers: authHeaders() });
+  if (!res.ok) { showToast("CSV indirilemedi."); return; }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "karbontr-admin-users.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Tüm kullanıcılar CSV olarak indirildi!");
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   try {
     if (localStorage.getItem("karbontr_rail_collapsed") === "1") {
@@ -3709,6 +4143,7 @@ window.addEventListener("DOMContentLoaded", () => {
   initOtpBoxes();
   syncAuthUi();
   syncServerHealth();
+  fetchSiteConfig();
   fetchLiveClimate(activeTrCity || "ankara");
   fetchTurkiyeNationalData();
   if (authToken) {

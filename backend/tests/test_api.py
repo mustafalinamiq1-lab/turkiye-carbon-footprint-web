@@ -533,7 +533,7 @@ def test_karbonai_copilot_capabilities() -> None:
 
 
 def test_multipage_frontend_routes_return_200() -> None:
-    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda"):
+    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda", "/admin"):
         resp = _request("GET", path)
         assert resp.status_code == 200, f"Route {path} failed with {resp.status_code}"
         assert "text/html" in (resp.headers.get("content-type") or "")
@@ -592,3 +592,140 @@ def test_multi_scenarios_and_81_provinces_geo_endpoints() -> None:
     r_geo = _request("GET", "/api/v1/geo/cities")
     assert r_geo.status_code == 200
     assert r_geo.json()["count"] == 81
+
+
+def test_admin_rbac_users_and_dynamic_feature_flags() -> None:
+    from app.db.database import SessionLocal
+    from app.db.models import User
+
+    # 1. Public site-config works anonymously; Admin overview rejects anonymous with 401
+    r_cfg = _request("GET", "/api/v1/site-config")
+    assert r_cfg.status_code == 200
+    assert r_cfg.json()["flags"]["karbon_ai"] is True
+
+    r_anon = _request("GET", "/api/v1/admin/overview")
+    assert r_anon.status_code == 401
+    assert "no-store" in (r_anon.headers.get("cache-control") or "")
+
+    # 2. Normal (non-admin) user must be rejected with 403 Forbidden
+    u_email = f"member_{uuid.uuid4().hex[:8]}@example.com"
+    r_u = _request(
+        "POST",
+        "/api/v1/auth/register",
+        json={
+            "email": u_email,
+            "password": "StrongPassword123!",
+            "display_name": "Regular Member",
+            "preferred_language": "tr",
+            "kvkk_accepted": True,
+        },
+    )
+    assert r_u.status_code == 201
+    u_id = r_u.json()["user"]["id"]
+    u_headers = {"Authorization": f"Bearer {r_u.json()['access_token']}"}
+    assert r_u.json()["user"]["is_admin"] is False
+    assert _request("GET", "/api/v1/admin/overview", headers=u_headers).status_code == 403
+    assert _request("GET", "/api/v1/admin/users", headers=u_headers).status_code == 403
+
+    # 3. Admin user (promoted via DB is_admin=True) gets full access
+    adm_email = f"admin_{uuid.uuid4().hex[:8]}@example.com"
+    r_a = _request(
+        "POST",
+        "/api/v1/auth/register",
+        json={
+            "email": adm_email,
+            "password": "StrongPassword123!",
+            "display_name": "Site Admin",
+            "preferred_language": "tr",
+            "kvkk_accepted": True,
+        },
+    )
+    assert r_a.status_code == 201
+    adm_id = r_a.json()["user"]["id"]
+    adm_headers = {"Authorization": f"Bearer {r_a.json()['access_token']}"}
+
+    db = SessionLocal()
+    try:
+        row = db.get(User, adm_id)
+        assert row is not None
+        row.is_admin = True
+        db.commit()
+    finally:
+        db.close()
+
+    try:
+        # Overview & User List
+        r_ov = _request("GET", "/api/v1/admin/overview", headers=adm_headers)
+        assert r_ov.status_code == 200
+        assert r_ov.json()["stats"]["total_users"] >= 2
+
+        r_ul = _request("GET", f"/api/v1/admin/users?q={u_email}", headers=adm_headers)
+        assert r_ul.status_code == 200
+        assert r_ul.json()["count"] == 1
+
+        # Verify member manually + inspect calcs + promote/demote role
+        assert _request("POST", f"/api/v1/admin/users/{u_id}/verify", headers=adm_headers).status_code == 200
+        assert _request("GET", f"/api/v1/admin/users/{u_id}/calculations", headers=adm_headers).status_code == 200
+        r_prom = _request("POST", f"/api/v1/admin/users/{u_id}/toggle-admin", headers=adm_headers)
+        assert r_prom.status_code == 200 and r_prom.json()["is_admin"] is True
+        r_dem = _request("POST", f"/api/v1/admin/users/{u_id}/toggle-admin", headers=adm_headers)
+        assert r_dem.status_code == 200 and r_dem.json()["is_admin"] is False
+
+        # Cannot demote or delete self
+        assert _request("POST", f"/api/v1/admin/users/{adm_id}/toggle-admin", headers=adm_headers).status_code == 400
+        assert _request("DELETE", f"/api/v1/admin/users/{adm_id}", headers=adm_headers).status_code == 400
+
+        # Live Feature Flag toggle (off -> on) reflected in public /site-config
+        r_f1 = _request("PUT", "/api/v1/admin/config/flags", headers=adm_headers, json={"flags": {"radar_chart": False}})
+        assert r_f1.status_code == 200 and r_f1.json()["flags"]["radar_chart"] is False
+        assert _request("GET", "/api/v1/site-config").json()["flags"]["radar_chart"] is False
+        r_f2 = _request("PUT", "/api/v1/admin/config/flags", headers=adm_headers, json={"flags": {"radar_chart": True}})
+        assert r_f2.status_code == 200 and r_f2.json()["flags"]["radar_chart"] is True
+
+        # Live Announcement Banner
+        r_ann = _request(
+            "PUT",
+            "/api/v1/admin/config/announcement",
+            headers=adm_headers,
+            json={"enabled": True, "text": "Test Jüri Duyurusu", "variant": "cyan"},
+        )
+        assert r_ann.status_code == 200 and r_ann.json()["announcement"]["enabled"] is True
+
+        # Dynamic Custom Module Add & Delete
+        r_mod = _request(
+            "POST",
+            "/api/v1/admin/config/modules",
+            headers=adm_headers,
+            json={
+                "title": "Kampüs Karbon Yarışması",
+                "badge": "CANLI",
+                "description": "Öğrenciler arası aylık azaltım liderlik tablosu.",
+                "metric": "-1.2 t",
+                "target_page": "both",
+                "link_url": "/what-if",
+            },
+        )
+        assert r_mod.status_code == 201
+        mod_id = r_mod.json()["created"]["id"]
+        assert any(m["id"] == mod_id for m in _request("GET", "/api/v1/site-config").json()["custom_modules"])
+
+        r_del_mod = _request("DELETE", f"/api/v1/admin/config/modules/{mod_id}", headers=adm_headers)
+        assert r_del_mod.status_code == 200
+        assert not any(m["id"] == mod_id for m in r_del_mod.json()["custom_modules"])
+
+        # CSV Export
+        r_csv = _request("GET", "/api/v1/admin/export/users.csv", headers=adm_headers)
+        assert r_csv.status_code == 200
+        assert "email,display_name" in r_csv.text
+
+        # Delete test member via Admin API
+        assert _request("DELETE", f"/api/v1/admin/users/{u_id}", headers=adm_headers).status_code == 200
+    finally:
+        # Restore announcement off & clean up admin test account
+        _request(
+            "PUT",
+            "/api/v1/admin/config/announcement",
+            headers=adm_headers,
+            json={"enabled": False, "text": "", "variant": "emerald"},
+        )
+        _request("DELETE", "/api/v1/privacy/account", headers=adm_headers)

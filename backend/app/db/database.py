@@ -25,9 +25,18 @@ class Base(DeclarativeBase):
 
 
 def init_db() -> None:
+    from sqlalchemy import inspect, text
+
     from . import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    # Safe additive column guard for existing SQLite / PostgreSQL deployments
+    insp = inspect(engine)
+    if "users" in insp.get_table_names():
+        cols = {c["name"] for c in insp.get_columns("users")}
+        if "is_admin" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE"))
 
 
 def get_db() -> Generator[Session, None, None]:

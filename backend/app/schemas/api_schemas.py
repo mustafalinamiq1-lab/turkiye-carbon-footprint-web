@@ -166,6 +166,7 @@ class UserProfileResponse(BaseModel):
     display_name: str
     preferred_language: str
     email_verified: bool = False
+    is_admin: bool = False
     kvkk_consent_at: datetime
     created_at: datetime
 
@@ -222,3 +223,22 @@ class AiChatRequest(BaseModel):
     calculation: CalculationRequest
     history: list[AiChatMessage] = Field(default_factory=list, max_length=12)
     language: Literal["tr", "en"] = "tr"
+
+
+class AdminFlagsUpdateRequest(BaseModel):
+    flags: dict[str, bool]
+
+
+class AdminAnnouncementRequest(BaseModel):
+    enabled: bool = False
+    text: str = Field(default="", max_length=280)
+    variant: Literal["emerald", "cyan", "amber", "rose"] = "emerald"
+
+
+class AdminCustomModuleRequest(BaseModel):
+    title: str = Field(..., min_length=2, max_length=90)
+    badge: str = Field(default="YENİ", max_length=24)
+    description: str = Field(..., min_length=4, max_length=320)
+    metric: str = Field(default="", max_length=40)
+    link_url: str = Field(default="", max_length=160)
+    target_page: Literal["overview", "about", "both"] = "overview"

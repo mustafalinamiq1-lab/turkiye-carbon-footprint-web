@@ -26,6 +26,7 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     preferred_language: Mapped[str] = mapped_column(String(5), nullable=False, default="tr")
     email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     verification_code: Mapped[str | None] = mapped_column(String(12), nullable=True)
     reset_code: Mapped[str | None] = mapped_column(String(12), nullable=True)
     reset_code_expires_at: Mapped[datetime | None] = mapped_column(
@@ -99,3 +100,14 @@ class SusStudyResponse(Base):
     kvkk_comfort: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
     comment: Mapped[str] = mapped_column(Text, nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, index=True)
+
+
+class SiteConfigRecord(Base):
+    """Dynamic admin-controlled feature flags, announcement banner, and custom extra modules."""
+
+    __tablename__ = "site_config"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    updated_by: Mapped[str] = mapped_column(String(255), nullable=False, default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)

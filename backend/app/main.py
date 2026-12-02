@@ -151,7 +151,7 @@ async def security_headers_and_rate_limit(request: Request, call_next) -> Respon
             "base-uri 'self'; "
             "form-action 'self'"
         )
-    if path.startswith(("/api/v1/auth/", "/api/v1/privacy/")):
+    if path.startswith(("/api/v1/auth/", "/api/v1/privacy/", "/api/v1/admin/")):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
         response.headers["Pragma"] = "no-cache"
     return response
@@ -171,6 +171,7 @@ _FRONTEND_PAGE_PATHS = (
     "/kiyaslama-kvkk",
     "/tez-metodoloji",
     "/hakkinda",
+    "/admin",
 )
 
 

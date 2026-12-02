@@ -6,6 +6,7 @@ import csv
 import hmac
 import io
 import statistics
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -18,11 +19,14 @@ from ..core.cache import cache_backend_name, cache_get_json, cache_set_json
 from ..core.config import settings
 from ..core.security import create_access_token, decode_access_token, hash_password, verify_password
 from ..db.database import get_db
-from ..db.models import CalculationRecord, SusStudyResponse, User
+from ..db.models import CalculationRecord, SiteConfigRecord, SusStudyResponse, User
 from ..engine.calculator import calculate_footprint
 from ..engine.recommendations import apply_what_if
 from ..engine.registry import DEFAULT_REGISTRY_VERSION, get_registry, list_available_versions
 from ..schemas.api_schemas import (
+    AdminAnnouncementRequest,
+    AdminCustomModuleRequest,
+    AdminFlagsUpdateRequest,
     AiChatRequest,
     AuthTokenResponse,
     CalculationRequest,
@@ -55,6 +59,87 @@ router = APIRouter(prefix="/api/v1")
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+DEFAULT_FEATURE_FLAGS: dict[str, bool] = {
+    "live_telemetry_bar": True,
+    "turkiye_map_81": True,
+    "national_data_center": True,
+    "radar_chart": True,
+    "karbon_ai": True,
+    "monte_carlo": True,
+    "climate_passport_png": True,
+    "sus_survey": True,
+    "live_ticker": True,
+    "allow_registrations": True,
+}
+
+DEFAULT_ANNOUNCEMENT: dict[str, Any] = {
+    "enabled": False,
+    "text": "",
+    "variant": "emerald",
+}
+
+
+def _is_effective_admin(user: User) -> bool:
+    return bool(user.is_admin or user.email.strip().lower() in settings.admin_emails)
+
+
+def _build_user_profile(user: User) -> UserProfileResponse:
+    return UserProfileResponse(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        preferred_language=user.preferred_language,
+        email_verified=user.email_verified,
+        is_admin=_is_effective_admin(user),
+        kvkk_consent_at=user.kvkk_consent_at,
+        created_at=user.created_at,
+    )
+
+
+def _load_site_config(db: Session) -> dict[str, Any]:
+    rows = {r.key: r.value_json for r in db.query(SiteConfigRecord).all()}
+    flags = dict(DEFAULT_FEATURE_FLAGS)
+    stored_flags = rows.get("feature_flags")
+    if isinstance(stored_flags, dict):
+        for k, v in stored_flags.items():
+            if k in flags:
+                flags[k] = bool(v)
+
+    ann = dict(DEFAULT_ANNOUNCEMENT)
+    stored_ann = rows.get("announcement")
+    if isinstance(stored_ann, dict):
+        ann.update(
+            {
+                "enabled": bool(stored_ann.get("enabled", False)),
+                "text": str(stored_ann.get("text", ""))[:280],
+                "variant": str(stored_ann.get("variant", "emerald")),
+            }
+        )
+
+    raw_mods = rows.get("custom_modules", {})
+    mods = raw_mods.get("items", []) if isinstance(raw_mods, dict) else []
+    if not isinstance(mods, list):
+        mods = []
+
+    return {
+        "flags": flags,
+        "announcement": ann,
+        "custom_modules": mods,
+    }
+
+
+def _save_site_config_key(db: Session, key: str, value: dict[str, Any], actor_email: str) -> None:
+    rec = db.get(SiteConfigRecord, key)
+    if rec is None:
+        rec = SiteConfigRecord(key=key, value_json=value, updated_by=actor_email)
+        db.add(rec)
+    else:
+        rec.value_json = value
+        rec.updated_by = actor_email
+        rec.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
@@ -77,7 +162,29 @@ def get_current_user(
     return user
 
 
-# --- Health ---
+def get_admin_user(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    if not _is_effective_admin(user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required.",
+        )
+    if not user.is_admin:
+        user.is_admin = True
+        db.commit()
+        db.refresh(user)
+    return user
+
+
+# --- Health & Public Dynamic Site Config ---
+
+
+@router.get("/site-config", tags=["System"])
+def public_site_config(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Public read-only active feature flags, optional site announcement banner, and custom modules."""
+    return _load_site_config(db)
 
 
 @router.get("/health", tags=["System"])
@@ -85,6 +192,7 @@ def health_check() -> dict[str, Any]:
     versions = list_available_versions()
     return {
         "status": "ok",
+        "database": "postgresql" if "postgresql" in settings.database_url else "sqlite",
         "default_factor_version": DEFAULT_REGISTRY_VERSION,
         "available_factor_versions": versions,
         "anonymous_mode_supported": True,
@@ -159,6 +267,7 @@ def calculate_anonymous(req: CalculationRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+
 @router.post("/calculate/what-if", tags=["Calculation"])
 def calculate_what_if(req: WhatIfRequest) -> dict[str, Any]:
     """Apply selected mitigation actions and return full recalculated footprint and savings."""
@@ -167,6 +276,7 @@ def calculate_what_if(req: WhatIfRequest) -> dict[str, Any]:
         return res.to_dict()
     except (FileNotFoundError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
 
 
 @router.post("/calculate/scenarios", tags=["Calculation"])
@@ -273,6 +383,7 @@ def calculate_multi_scenarios(req: CalculationRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+
 @router.get("/geo/cities", tags=["Calculation"])
 def list_turkiye_cities() -> dict[str, Any]:
     """Return all 81 provinces of Türkiye (01 Adana .. 81 Düzce) with HDD, GEPA solar, and SVG coords."""
@@ -333,6 +444,7 @@ def calculate_grid_ablation(req: CalculationRequest) -> dict[str, Any]:
             )
     except (FileNotFoundError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     return {"registry_version": factor_ver, "scenarios": rows}
 
 
@@ -380,6 +492,13 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenRe
             detail="Explicit KVKK consent is required to store account data. Use anonymous mode instead.",
         )
     email_norm = req.email.strip().lower()
+    is_admin_email = email_norm in settings.admin_emails
+    cfg = _load_site_config(db)
+    if not cfg["flags"].get("allow_registrations", True) and not is_admin_email:
+        raise HTTPException(
+            status_code=403,
+            detail="Yeni kullanıcı kayıtları yönetici tarafından geçici olarak durdurulmuştur.",
+        )
     existing = db.query(User).filter(User.email == email_norm).first()
     if existing is not None:
         raise HTTPException(status_code=409, detail="Email is already registered.")
@@ -391,6 +510,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenRe
         display_name=req.display_name.strip(),
         preferred_language=req.preferred_language,
         email_verified=False,
+        is_admin=is_admin_email,
         verification_code=code,
     )
     db.add(user)
@@ -403,15 +523,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenRe
     token = create_access_token(user.id, user.email)
     return AuthTokenResponse(
         access_token=token,
-        user=UserProfileResponse(
-            id=user.id,
-            email=user.email,
-            display_name=user.display_name,
-            preferred_language=user.preferred_language,
-            email_verified=user.email_verified,
-            kvkk_consent_at=user.kvkk_consent_at,
-            created_at=user.created_at,
-        ),
+        user=_build_user_profile(user),
         verification_delivery=delivery,
         verification_error=delivery_err,
         preview_verification_code=code if delivery == "in_app_preview" else None,
@@ -425,15 +537,7 @@ def verify_email(
     db: Session = Depends(get_db),
 ) -> UserProfileResponse:
     if user.email_verified:
-        return UserProfileResponse(
-            id=user.id,
-            email=user.email,
-            display_name=user.display_name,
-            preferred_language=user.preferred_language,
-            email_verified=True,
-            kvkk_consent_at=user.kvkk_consent_at,
-            created_at=user.created_at,
-        )
+        return _build_user_profile(user)
     if not user.verification_code or not hmac.compare_digest(
         req.code.strip(), user.verification_code
     ):
@@ -442,15 +546,7 @@ def verify_email(
     user.verification_code = None
     db.commit()
     db.refresh(user)
-    return UserProfileResponse(
-        id=user.id,
-        email=user.email,
-        display_name=user.display_name,
-        preferred_language=user.preferred_language,
-        email_verified=user.email_verified,
-        kvkk_consent_at=user.kvkk_consent_at,
-        created_at=user.created_at,
-    )
+    return _build_user_profile(user)
 
 
 @router.post("/auth/resend-verification", tags=["Auth"])
@@ -531,32 +627,20 @@ def login(req: LoginRequest, db: Session = Depends(get_db)) -> AuthTokenResponse
     if user is None or not verify_password(req.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
+    if email_norm in settings.admin_emails and not user.is_admin:
+        user.is_admin = True
+        db.commit()
+        db.refresh(user)
     token = create_access_token(user.id, user.email)
     return AuthTokenResponse(
         access_token=token,
-        user=UserProfileResponse(
-            id=user.id,
-            email=user.email,
-            display_name=user.display_name,
-            preferred_language=user.preferred_language,
-            email_verified=user.email_verified,
-            kvkk_consent_at=user.kvkk_consent_at,
-            created_at=user.created_at,
-        ),
+        user=_build_user_profile(user),
     )
 
 
 @router.get("/auth/me", response_model=UserProfileResponse, tags=["Auth"])
 def get_me(user: User = Depends(get_current_user)) -> UserProfileResponse:
-    return UserProfileResponse(
-        id=user.id,
-        email=user.email,
-        display_name=user.display_name,
-        preferred_language=user.preferred_language,
-        email_verified=user.email_verified,
-        kvkk_consent_at=user.kvkk_consent_at,
-        created_at=user.created_at,
-    )
+    return _build_user_profile(user)
 
 
 # --- Saved Calculation History (Authenticated Users) ---
@@ -878,6 +962,12 @@ def ai_copilot_chat(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Authenticated KarbonAI climate copilot with live simulation, cloud history trend, NLP extraction & site Q&A."""
+    cfg = _load_site_config(db)
+    if not cfg["flags"].get("karbon_ai", True) and not _is_effective_admin(user):
+        raise HTTPException(
+            status_code=503,
+            detail="KarbonAI şu anda yönetici tarafından geçici olarak devre dışı bırakılmıştır.",
+        )
     try:
         recent_records = (
             db.query(CalculationRecord)
@@ -904,6 +994,7 @@ def ai_copilot_chat(
         )
     except (FileNotFoundError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
 
 
 @router.get("/ai/model-info", tags=["KarbonAI Copilot"])
@@ -1012,3 +1103,277 @@ def calculate_monte_carlo(
         }
     except (FileNotFoundError, ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# --- Secure Admin Control Center (RBAC: Admin JWT Required -> 401/403 Protected) ---
+
+
+@router.get("/admin/overview", tags=["Admin"])
+def admin_overview(
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    users = db.query(User).order_by(User.created_at.desc()).all()
+    calcs = db.query(CalculationRecord).order_by(CalculationRecord.created_at.desc()).all()
+    sus_rows = db.query(SusStudyResponse).order_by(SusStudyResponse.created_at.desc()).all()
+    cfg = _load_site_config(db)
+
+    verified_cnt = sum(1 for u in users if u.email_verified)
+    admin_cnt = sum(1 for u in users if _is_effective_admin(u))
+    avg_fp = round(statistics.mean(c.total_annual_t_co2e for c in calcs), 2) if calcs else 0.0
+    mean_sus = round(statistics.mean(s.sus_score for s in sus_rows), 1) if sus_rows else None
+    active_flags = sum(1 for v in cfg["flags"].values() if v)
+
+    user_map = {u.id: u for u in users}
+    recent_calcs = [
+        {
+            "id": c.id,
+            "user_email": user_map[c.user_id].email if c.user_id in user_map else "—",
+            "label": c.label,
+            "total_annual_t_co2e": round(c.total_annual_t_co2e, 2),
+            "registry_version": c.registry_version,
+            "created_at": c.created_at.isoformat() if c.created_at else "",
+        }
+        for c in calcs[:12]
+    ]
+
+    return {
+        "admin_email": admin.email,
+        "stats": {
+            "total_users": len(users),
+            "verified_users": verified_cnt,
+            "unverified_users": len(users) - verified_cnt,
+            "admin_users": admin_cnt,
+            "total_calculations": len(calcs),
+            "mean_saved_footprint_t": avg_fp,
+            "sus_count": len(sus_rows),
+            "mean_sus": mean_sus,
+            "active_flags": active_flags,
+            "total_flags": len(cfg["flags"]),
+            "custom_modules_count": len(cfg["custom_modules"]),
+        },
+        "system": {
+            "database": "PostgreSQL" if "postgresql" in settings.database_url else "SQLite",
+            "email_provider": settings.active_email_provider(),
+            "cache_backend": cache_backend_name(),
+            "environment": settings.environment,
+            "ai_loocv_pct": MODEL_STATS["loocv_accuracy_pct"],
+            "provinces": len(TURKIYE_PROVINCES_LIST),
+        },
+        "config": cfg,
+        "recent_calculations": recent_calcs,
+    }
+
+
+@router.get("/admin/users", tags=["Admin"])
+def admin_list_users(
+    q: str = Query(default="", max_length=120),
+    _admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    users = db.query(User).order_by(User.created_at.desc()).all()
+    calcs = db.query(CalculationRecord).order_by(CalculationRecord.created_at.desc()).all()
+    calc_by_user: dict[int, list[CalculationRecord]] = {}
+    for c in calcs:
+        calc_by_user.setdefault(c.user_id, []).append(c)
+
+    needle = q.strip().lower()
+    out: list[dict[str, Any]] = []
+    for u in users:
+        if needle and needle not in u.email.lower() and needle not in (u.display_name or "").lower():
+            continue
+        u_calcs = calc_by_user.get(u.id, [])
+        latest = u_calcs[0] if u_calcs else None
+        out.append(
+            {
+                "id": u.id,
+                "email": u.email,
+                "display_name": u.display_name,
+                "preferred_language": u.preferred_language,
+                "email_verified": u.email_verified,
+                "is_admin": _is_effective_admin(u),
+                "is_owner_admin": u.email.strip().lower() in settings.admin_emails,
+                "calculations_count": len(u_calcs),
+                "latest_footprint_t": round(latest.total_annual_t_co2e, 2) if latest else None,
+                "kvkk_consent_at": u.kvkk_consent_at.isoformat() if u.kvkk_consent_at else "",
+                "created_at": u.created_at.isoformat() if u.created_at else "",
+            }
+        )
+    return {"count": len(out), "users": out}
+
+
+@router.get("/admin/users/{user_id}/calculations", tags=["Admin"])
+def admin_user_calculations(
+    user_id: int,
+    _admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+    rows = (
+        db.query(CalculationRecord)
+        .filter(CalculationRecord.user_id == user_id)
+        .order_by(CalculationRecord.created_at.desc())
+        .limit(30)
+        .all()
+    )
+    return {
+        "user": _build_user_profile(target).model_dump(mode="json"),
+        "calculations": [
+            {
+                "id": r.id,
+                "label": r.label,
+                "registry_version": r.registry_version,
+                "total_annual_t_co2e": round(r.total_annual_t_co2e, 3),
+                "rss_low_annual_t_co2e": round(r.rss_low_annual_t_co2e, 3),
+                "rss_high_annual_t_co2e": round(r.rss_high_annual_t_co2e, 3),
+                "created_at": r.created_at.isoformat() if r.created_at else "",
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.post("/admin/users/{user_id}/verify", tags=["Admin"])
+def admin_verify_user(
+    user_id: int,
+    _admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+    target.email_verified = True
+    target.verification_code = None
+    db.commit()
+    return {"status": "verified", "user_id": user_id, "email": target.email}
+
+
+@router.post("/admin/users/{user_id}/toggle-admin", tags=["Admin"])
+def admin_toggle_user_role(
+    user_id: int,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+    if target.id == admin.id:
+        raise HTTPException(status_code=400, detail="Kendi yönetici yetkinizi kaldıramazsınız.")
+    if target.email.strip().lower() in settings.admin_emails:
+        raise HTTPException(status_code=400, detail="Ana sistem yöneticisinin yetkisi kaldırılamaz.")
+    target.is_admin = not bool(target.is_admin)
+    db.commit()
+    return {"status": "updated", "user_id": user_id, "is_admin": target.is_admin}
+
+
+@router.delete("/admin/users/{user_id}", tags=["Admin"])
+def admin_delete_user(
+    user_id: int,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+    if target.id == admin.id:
+        raise HTTPException(status_code=400, detail="Kendi yönetici hesabınızı buradan silemezsiniz.")
+    if target.email.strip().lower() in settings.admin_emails:
+        raise HTTPException(status_code=400, detail="Ana sistem yöneticisi silinemez.")
+    email = target.email
+    db.delete(target)
+    db.commit()
+    return {"status": "deleted", "user_id": user_id, "email": email}
+
+
+@router.put("/admin/config/flags", tags=["Admin"])
+def admin_update_flags(
+    req: AdminFlagsUpdateRequest,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    cfg = _load_site_config(db)
+    flags = dict(cfg["flags"])
+    for k, v in req.flags.items():
+        if k in DEFAULT_FEATURE_FLAGS:
+            flags[k] = bool(v)
+    _save_site_config_key(db, "feature_flags", flags, admin.email)
+    return _load_site_config(db)
+
+
+@router.put("/admin/config/announcement", tags=["Admin"])
+def admin_update_announcement(
+    req: AdminAnnouncementRequest,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    payload = {"enabled": req.enabled, "text": req.text.strip(), "variant": req.variant}
+    _save_site_config_key(db, "announcement", payload, admin.email)
+    return _load_site_config(db)
+
+
+@router.post("/admin/config/modules", status_code=201, tags=["Admin"])
+def admin_add_custom_module(
+    req: AdminCustomModuleRequest,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    cfg = _load_site_config(db)
+    mods = list(cfg["custom_modules"])
+    if len(mods) >= 12:
+        raise HTTPException(status_code=400, detail="En fazla 12 özel modül kartı eklenebilir.")
+    new_mod = {
+        "id": f"mod_{uuid.uuid4().hex[:8]}",
+        "title": req.title.strip(),
+        "badge": req.badge.strip() or "YENİ",
+        "description": req.description.strip(),
+        "metric": req.metric.strip(),
+        "link_url": req.link_url.strip(),
+        "target_page": req.target_page,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    mods.append(new_mod)
+    _save_site_config_key(db, "custom_modules", {"items": mods}, admin.email)
+    return {"created": new_mod, "config": _load_site_config(db)}
+
+
+@router.delete("/admin/config/modules/{mod_id}", tags=["Admin"])
+def admin_delete_custom_module(
+    mod_id: str,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    cfg = _load_site_config(db)
+    mods = [m for m in cfg["custom_modules"] if m.get("id") != mod_id]
+    _save_site_config_key(db, "custom_modules", {"items": mods}, admin.email)
+    return _load_site_config(db)
+
+
+@router.get("/admin/export/users.csv", tags=["Admin"])
+def admin_export_users_csv(
+    _admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    users = db.query(User).order_by(User.created_at.desc()).all()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "email", "display_name", "language", "email_verified", "is_admin", "kvkk_consent_at", "created_at"])
+    for u in users:
+        writer.writerow(
+            [
+                u.id,
+                u.email,
+                u.display_name,
+                u.preferred_language,
+                u.email_verified,
+                _is_effective_admin(u),
+                u.kvkk_consent_at.isoformat() if u.kvkk_consent_at else "",
+                u.created_at.isoformat() if u.created_at else "",
+            ]
+        )
+    return Response(
+        content=buf.getvalue().encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="karbontr-admin-users.csv"'},
+    )
