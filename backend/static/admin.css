@@ -619,6 +619,10 @@ tbody tr:hover { background: rgba(148, 163, 184, 0.05); }
 }
 .toast.show { opacity: 1; transform: translateY(0); }
 
+body.rail-open { overflow: hidden !important; }
+button, a, input, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.modal { max-height: 92dvh; overflow-y: auto; }
+
 /* ========== MOBILE RESPONSIVE CONSOLE (AFTER BASE RULES SO CASCADE NEVER OVERRIDES) ========== */
 @media (max-width: 980px) {
   .console-shell { grid-template-columns: minmax(0, 1fr); }

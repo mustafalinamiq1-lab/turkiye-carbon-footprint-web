@@ -181,6 +181,7 @@ function toggleMobileRail(force) {
   const open = typeof force === "boolean" ? force : !rail.classList.contains("open");
   rail.classList.toggle("open", open);
   $("backdrop")?.classList.toggle("open", open);
+  document.body.classList.toggle("rail-open", open && window.innerWidth <= 980);
 }
 
 /* ========== NAVIGATION ========== */
@@ -516,6 +517,7 @@ async function saveUserEdit(userId) {
 function closeOverlays() {
   $("backdrop")?.classList.remove("open");
   $("rail")?.classList.remove("open");
+  document.body.classList.remove("rail-open");
   $("user-drawer")?.classList.remove("open");
   $("user-drawer")?.setAttribute("aria-hidden", "true");
   $("create-user-modal")?.classList.remove("open");

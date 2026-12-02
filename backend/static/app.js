@@ -306,14 +306,29 @@ function toggleSidebar(force) {
   const open = typeof force === "boolean" ? force : !sb.classList.contains("open");
   sb.classList.toggle("open", open);
   $("mobile-side-backdrop")?.classList.toggle("open", open);
+  document.body.classList.toggle("mobile-drawer-open", open && window.innerWidth <= 860);
 }
 function toggleSidebarCollapse(forceState) {
+  // On mobile/tablet drawer mode, tapping the sidebar chevron closes the drawer instead of collapsing the rail
+  if (window.innerWidth <= 860) {
+    toggleSidebar(false);
+    return;
+  }
   const collapsed = typeof forceState === "boolean"
     ? forceState
     : !document.body.classList.contains("sidebar-collapsed");
   document.body.classList.toggle("sidebar-collapsed", collapsed);
   try { localStorage.setItem("karbontr_rail_collapsed", collapsed ? "1" : "0"); } catch {}
 }
+window.addEventListener("resize", () => {
+  if (window.innerWidth <= 860) {
+    document.body.classList.remove("sidebar-collapsed");
+  } else {
+    document.body.classList.remove("mobile-drawer-open");
+    $("mobile-side-backdrop")?.classList.remove("open");
+    $("sidebar")?.classList.remove("open");
+  }
+});
 function jumpToLiveMap() {
   switchView("overview", true);
   setTimeout(() => document.querySelector(".tr-map-wrap")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
@@ -323,6 +338,7 @@ function switchView(v, updateUrl = true) {
   currentView = target;
   $("sidebar")?.classList.remove("open");
   $("mobile-side-backdrop")?.classList.remove("open");
+  document.body.classList.remove("mobile-drawer-open");
   Object.keys(VIEW_KEYS).forEach(k => {
     $(`view-${k}`)?.classList.toggle("hidden", k !== target);
     document.querySelector(`.side-item[data-view="${k}"]`)?.classList.toggle("active", k === target);
@@ -3792,8 +3808,10 @@ async function fetchSiteConfig() {
 
 window.addEventListener("DOMContentLoaded", () => {
   try {
-    if (localStorage.getItem("karbontr_rail_collapsed") === "1") {
+    if (window.innerWidth > 860 && localStorage.getItem("karbontr_rail_collapsed") === "1") {
       document.body.classList.add("sidebar-collapsed");
+    } else {
+      document.body.classList.remove("sidebar-collapsed");
     }
   } catch {}
   restoreStudioStateIfAny();

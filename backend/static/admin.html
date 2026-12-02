@@ -2,13 +2,13 @@
 <html lang="tr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <title>KarbonTR Yönetim Konsolu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/admin.css?v=20261202i" />
+  <link rel="stylesheet" href="/static/admin.css?v=20261202j" />
 </head>
 <body>
 
@@ -95,14 +95,17 @@
     <!-- LEFT SIDEBAR -->
     <aside class="rail" id="rail">
       <div>
-        <div class="brand-mark" style="padding:4px 6px 14px;border-bottom:1px solid var(--border);">
-          <div class="brand-ico" style="width:34px;height:34px;border-radius:9px;">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div class="brand-mark" style="padding:4px 6px 14px;border-bottom:1px solid var(--border);justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div class="brand-ico" style="width:34px;height:34px;border-radius:9px;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <div style="font-size:14.5px;font-weight:800;letter-spacing:-0.02em;">KarbonTR Console</div>
+              <div class="mono" style="font-size:10px;color:var(--accent);">ADMIN PORTAL</div>
+            </div>
           </div>
-          <div>
-            <div style="font-size:14.5px;font-weight:800;letter-spacing:-0.02em;">KarbonTR Console</div>
-            <div class="mono" style="font-size:10px;color:var(--accent);">ADMIN PORTAL</div>
-          </div>
+          <button type="button" class="btn btn-sm mobile-menu-btn" onclick="toggleMobileRail(false)" aria-label="Menüyü kapat">✕</button>
         </div>
 
         <div class="rail-sec-lbl">Yönetim</div>
@@ -491,6 +494,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/admin.js?v=20261202i"></script>
+  <script src="/static/admin.js?v=20261202j"></script>
 </body>
 </html>
