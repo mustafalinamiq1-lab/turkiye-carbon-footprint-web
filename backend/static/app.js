@@ -1887,8 +1887,8 @@ async function renderAcademicView() {
   if (lastResult) {
     const r = lastResult;
     const rssSpan = (r.rss_high_annual_t_co2e - r.rss_low_annual_t_co2e) / 2;
-    const linLow = r.low_annual_t_co2e ?? r.rss_low_annual_t_co2e;
-    const linHigh = r.high_annual_t_co2e ?? r.rss_high_annual_t_co2e;
+    const linLow = typeof r.linear_low_annual_kg_co2e === "number" ? r.linear_low_annual_kg_co2e / 1000 : r.rss_low_annual_t_co2e;
+    const linHigh = typeof r.linear_high_annual_kg_co2e === "number" ? r.linear_high_annual_kg_co2e / 1000 : r.rss_high_annual_t_co2e;
     const linSpan = (linHigh - linLow) / 2;
     const reductionPct = linSpan > 0 ? ((1 - rssSpan / linSpan) * 100) : 0;
     const uncEl = $("acad-unc-live");
