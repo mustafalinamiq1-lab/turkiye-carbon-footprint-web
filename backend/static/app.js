@@ -190,22 +190,214 @@ function applyTheme() {
   if ($("theme-lbl")) $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
   if (lastResult && currentView === "whatif") renderWaterfall(lastResult, lastWhatIf);
 }
+/* ========== PURE WEB AUDIO CINEMA SOUND ENGINE (NETFLIX-STYLE TA-DUM, 0 KB) ========== */
+let uiSoundEnabled = localStorage.getItem("karbontr_sound_v1") !== "0";
+let _audioCtx = null;
+
+function getAudioCtx() {
+  if (!uiSoundEnabled) return null;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!_audioCtx) _audioCtx = new Ctx();
+  if (_audioCtx.state === "suspended") _audioCtx.resume().catch(() => {});
+  return _audioCtx;
+}
+
+function playNetflixIntroSound() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.32, now);
+    master.connect(ctx.destination);
+
+    // Hit 1 ("Ta"): Warm cinema sub-thump (C2 = 65.4Hz) + muted brass overtone
+    const hit1 = (t, f0, fEnd, dur, vol) => {
+      const osc = ctx.createOscillator();
+      const sub = ctx.createOscillator();
+      const flt = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      sub.type = "sine";
+      osc.frequency.setValueAtTime(f0 * 2, t);
+      osc.frequency.exponentialRampToValueAtTime(fEnd * 2, t + dur);
+      sub.frequency.setValueAtTime(f0, t);
+      sub.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+      flt.type = "lowpass";
+      flt.frequency.setValueAtTime(480, t);
+      flt.frequency.exponentialRampToValueAtTime(140, t + dur);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(flt);
+      sub.connect(flt);
+      flt.connect(g);
+      g.connect(master);
+      osc.start(t); sub.start(t);
+      osc.stop(t + dur + 0.03); sub.stop(t + dur + 0.03);
+    };
+
+    hit1(now, 78, 65.4, 0.24, 0.72);          // "Ta"
+    hit1(now + 0.22, 65.4, 49.0, 0.95, 0.92); // "Dum"
+
+    // Lush Cinema Major-9th Chord Swell (C3, G3, D4, E4, B4)
+    [130.81, 196.0, 293.66, 329.63, 493.88].forEach((freq, idx) => {
+      const o = ctx.createOscillator();
+      const f = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      o.type = idx < 2 ? "sawtooth" : "triangle";
+      o.frequency.setValueAtTime(freq, now + 0.22);
+      o.detune.setValueAtTime((idx - 2) * 4, now + 0.22);
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(360, now + 0.22);
+      f.frequency.exponentialRampToValueAtTime(1650, now + 0.78);
+      f.frequency.exponentialRampToValueAtTime(420, now + 1.85);
+      g.gain.setValueAtTime(0.0008, now + 0.22);
+      g.gain.linearRampToValueAtTime(0.11 / (1 + idx * 0.16), now + 0.56);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 1.9);
+      o.connect(f); f.connect(g); g.connect(master);
+      o.start(now + 0.22);
+      o.stop(now + 1.95);
+    });
+  } catch {
+    // ignore autoplay restriction
+  }
+}
+window.playNetflixIntroSound = playNetflixIntroSound;
+
+function playLoginOpenChime() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [261.63, 392.0, 523.25].forEach((freq, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(freq, now + i * 0.055);
+      g.gain.setValueAtTime(0.001, now + i * 0.055);
+      g.gain.linearRampToValueAtTime(0.065, now + i * 0.055 + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.055 + 0.45);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + i * 0.055);
+      o.stop(now + i * 0.055 + 0.48);
+    });
+  } catch {}
+}
+
+function playThemeWhoosh(toDark) {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(toDark ? 440 : 320, now);
+    o.frequency.exponentialRampToValueAtTime(toDark ? 220 : 540, now + 0.22);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.055, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(now);
+    o.stop(now + 0.26);
+  } catch {}
+}
+
+function syncSoundBtnUi() {
+  $("icon-sound-on")?.classList.toggle("hidden", !uiSoundEnabled);
+  $("icon-sound-off")?.classList.toggle("hidden", uiSoundEnabled);
+  const btn = $("sound-toggle-btn");
+  if (btn) btn.title = uiSoundEnabled ? "Sinematik Ses Efektleri: Açık (Kapat)" : "Sinematik Ses Efektleri: Kapalı (Aç)";
+}
+
+function toggleUiSound() {
+  uiSoundEnabled = !uiSoundEnabled;
+  localStorage.setItem("karbontr_sound_v1", uiSoundEnabled ? "1" : "0");
+  syncSoundBtnUi();
+  if (uiSoundEnabled) playLoginOpenChime();
+  showToast(uiSoundEnabled ? "Sinematik ses efektleri açıldı." : "Ses efektleri kapatıldı.");
+}
+
+/* ========== LIVE ANIMATED LOGIN AURORA CANVAS (0% CPU WHEN CLOSED) ========== */
+let authAuroraRaf = null;
+function startAuthAuroraCanvas() {
+  const c = $("auth-aurora-canvas");
+  if (!c) return;
+  stopAuthAuroraCanvas();
+  const ctx = c.getContext("2d");
+  const pts = Array.from({ length: 28 }, (_, i) => ({
+    x: ((i * 73) % 100) / 100,
+    y: ((i * 41) % 100) / 100,
+    vx: ((i % 2 === 0 ? 1 : -1) * (0.0005 + (i % 5) * 0.00018)),
+    vy: ((i % 3 === 0 ? 1 : -1) * (0.0004 + (i % 4) * 0.00015)),
+    r: 1.5 + (i % 3) * 0.9
+  }));
+  let t = 0;
+  function tick() {
+    authAuroraRaf = requestAnimationFrame(tick);
+    const w = c.clientWidth || 320;
+    const h = c.clientHeight || 520;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    t += 0.016;
+    ctx.clearRect(0, 0, w, h);
+
+    // Drifting emerald & cyan aurora blobs
+    const g1 = ctx.createRadialGradient(
+      w * (0.3 + Math.sin(t * 0.7) * 0.22), h * (0.25 + Math.cos(t * 0.5) * 0.16), 10,
+      w * 0.35, h * 0.3, w * 0.85
+    );
+    g1.addColorStop(0, "rgba(16, 185, 129, 0.34)");
+    g1.addColorStop(1, "rgba(16, 185, 129, 0)");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, w, h);
+
+    const g2 = ctx.createRadialGradient(
+      w * (0.75 + Math.cos(t * 0.6) * 0.18), h * (0.78 + Math.sin(t * 0.45) * 0.14), 10,
+      w * 0.7, h * 0.75, w * 0.75
+    );
+    g2.addColorStop(0, "rgba(6, 182, 212, 0.26)");
+    g2.addColorStop(1, "rgba(6, 182, 212, 0)");
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, w, h);
+
+    // Update & draw constellation nodes
+    for (const p of pts) {
+      p.x = (p.x + p.vx + 1) % 1;
+      p.y = (p.y + p.vy + 1) % 1;
+    }
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.16)";
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < pts.length; i++) {
+      const ax = pts[i].x * w, ay = pts[i].y * h;
+      for (let j = i + 1; j < pts.length; j++) {
+        const bx = pts[j].x * w, by = pts[j].y * h;
+        const d = Math.hypot(ax - bx, ay - by);
+        if (d < 86) {
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        }
+      }
+      ctx.beginPath();
+      ctx.arc(ax, ay, pts[i].r, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 === 0 ? "rgba(52,211,153,0.75)" : "rgba(34,211,238,0.68)";
+      ctx.fill();
+    }
+  }
+  tick();
+}
+
+function stopAuthAuroraCanvas() {
+  if (authAuroraRaf) {
+    cancelAnimationFrame(authAuroraRaf);
+    authAuroraRaf = null;
+  }
+}
+
+let _themeAnimTimer = null;
 function toggleTheme(ev) {
   const nextTheme = theme === "light" ? "dark" : "light";
-  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const doSwap = () => {
-    const root = document.documentElement;
-    root.classList.add("theme-switching");
-    theme = nextTheme;
-    applyTheme();
-    void root.offsetHeight;
-    requestAnimationFrame(() => root.classList.remove("theme-switching"));
-  };
-  if (typeof document.startViewTransition !== "function" || reduceMotion) {
-    doSwap();
-    return;
-  }
-  // Compute circular wipe origin from button click (or theme button / center fallback)
+  const root = document.documentElement;
   let x = window.innerWidth * 0.5;
   let y = window.innerHeight * 0.5;
   if (ev && typeof ev.clientX === "number" && (ev.clientX > 0 || ev.clientY > 0)) {
@@ -218,23 +410,29 @@ function toggleTheme(ev) {
       y = btnRect.top + btnRect.height / 2;
     }
   }
-  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-  const transition = document.startViewTransition(doSwap);
-  transition.ready.then(() => {
-    document.documentElement.animate(
-      {
-        clipPath: [
-          `circle(0px at ${x}px ${y}px)`,
-          `circle(${endRadius}px at ${x}px ${y}px)`
-        ]
-      },
-      {
-        duration: 460,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        pseudoElement: "::view-transition-new(root)"
-      }
-    );
-  }).catch(() => {});
+  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 40;
+  playThemeWhoosh(nextTheme === "dark");
+
+  const wave = $("theme-ripple-wave");
+  if (wave) {
+    wave.classList.remove("active", "to-dark", "to-light");
+    wave.style.setProperty("--tx", `${Math.round(x)}px`);
+    wave.style.setProperty("--ty", `${Math.round(y)}px`);
+    wave.style.setProperty("--tr", `${Math.round(endRadius)}px`);
+    void wave.offsetWidth;
+    wave.classList.add(nextTheme === "dark" ? "to-dark" : "to-light", "active");
+  }
+
+  root.classList.add("theme-animating");
+  clearTimeout(_themeAnimTimer);
+  setTimeout(() => {
+    theme = nextTheme;
+    applyTheme();
+  }, 85);
+  _themeAnimTimer = setTimeout(() => {
+    root.classList.remove("theme-animating");
+    wave?.classList.remove("active");
+  }, 660);
 }
 
 function applyI18n() {
@@ -458,7 +656,7 @@ function setStep(idx) {
   if (nextBtn) {
     nextBtn.textContent = currentStep < 4
       ? `Sonraki: ${STEP_META[currentStep + 1].nameTr} →`
-      : "✨ Tamamla & Azaltım Planı Yap →";
+      : "Tamamla & Azaltım Planı Yap →";
   }
 }
 
@@ -1428,6 +1626,8 @@ function openAuthView() {
     return;
   }
   $("auth-modal-backdrop")?.classList.add("open");
+  startAuthAuroraCanvas();
+  playLoginOpenChime();
   if (authToken && authUser && !authUser.email_verified) {
     showModalVerifyPane();
   } else {
@@ -1437,6 +1637,7 @@ function openAuthView() {
 
 function closeAuthModal() {
   $("auth-modal-backdrop")?.classList.remove("open");
+  stopAuthAuroraCanvas();
   $("m-err").textContent = "";
 }
 
@@ -1591,6 +1792,7 @@ async function submitModalAuth() {
       }
     } else {
       closeAuthModal();
+      playNetflixIntroSound();
       showToast(`${authUser.display_name || authUser.email} oturumu açıldı.`);
     }
   } catch {
@@ -1702,6 +1904,7 @@ async function submitAuth() {
     }
     syncAuthUi();
     await loadDbHistory();
+    playNetflixIntroSound();
     showToast(`${authUser.display_name || authUser.email} oturumu açıldı.`);
   } catch {
     $("auth-err").textContent = "Sunucuya bağlanılamadı.";
@@ -2107,8 +2310,9 @@ function getCmdActions() {
     { group: "Türkiye Personaları", title: "İzmir Sık Uçan Profesyonel", sub: "Yüksek havacılık & dizel · 12.22 t", kbd: "İZ", run: () => loadPersona("izmir", true) },
     { group: "Türkiye Personaları", title: "Düşük Karbon Kentli", sub: "Yeşil tarife + vejetaryen · 2.44 t", kbd: "EK", run: () => loadPersona("eco", true) },
     { group: "Türkiye Personaları", title: "Anadolu Aile (LPG + Kömür)", sub: "Tüplü LPG + konut kömürü · 5.79 t", kbd: "AD", run: () => loadPersona("anatolia", true) },
-    { group: "Hızlı İşlemler", title: "📖 Kullanım Kılavuzunu Aç (?)", sub: "Adım adım rehber, sayfalar ve kısayollar", kbd: "?", run: () => openUserGuide() },
-    { group: "Hızlı İşlemler", title: "🎯 60 sn Etkileşimli Canlı Tur", sub: "Siteyi adım adım görsel olarak gez", kbd: "TUR", run: () => startInteractiveTour() },
+    { group: "Hızlı İşlemler", title: "Kullanım Kılavuzunu Aç (?)", sub: "Adım adım rehber, sayfalar ve kısayollar", kbd: "?", run: () => openUserGuide() },
+    { group: "Hızlı İşlemler", title: "KarbonTR Tanıtım Videosunu İzle", sub: "36 sn HD sesli ve altyazılı tanıtım filmi", kbd: "HD", run: () => openAboutVideo() },
+    { group: "Hızlı İşlemler", title: "60 sn Etkileşimli Canlı Tur", sub: "Siteyi adım adım görsel olarak gez", kbd: "TUR", run: () => startInteractiveTour() },
     { group: "Hızlı İşlemler", title: "⬇ Profili JSON Olarak İndir", sub: "Mevcut kaydırıcı ayarlarını yedekle", kbd: "JSON", run: () => exportProfileJson() },
     { group: "Hızlı İşlemler", title: "KarbonAI İklim Asistanını Aç", sub: "Canlı simülasyon, 30 günlük plan & sesli giriş", kbd: "AI", run: () => toggleAiPanel(true) },
     { group: "Hızlı İşlemler", title: "Türkçe PDF Raporu İndir", sub: "ReportLab Unicode PDF çıktısı", kbd: "PDF", run: () => exportPdf() },
@@ -2807,8 +3011,8 @@ function initLiveEmissionTicker() {
     const elapsedSec = Math.max(1, (Date.now() - sessionStartMs) / 1000);
     const grams = (kgPerSec * 1000 * elapsedSec).toFixed(1);
     el.textContent = lang === "tr"
-      ? `⚡ ${mgPerSec} mg/sn · +${grams} g`
-      : `⚡ ${mgPerSec} mg/s · +${grams} g`;
+      ? `${mgPerSec} mg/sn · +${grams} g`
+      : `${mgPerSec} mg/s · +${grams} g`;
   }, 500);
 }
 
@@ -3460,7 +3664,7 @@ function appendAiBubble(role, text, extras = null) {
   if (extras && Array.isArray(extras.reasoning) && extras.reasoning.length) {
     html += `
       <details class="ai-reasoning-box">
-        <summary>🧠 AI Akıl Yürütme Zinciri (${extras.reasoning.length} doğrulama adımı) ▾</summary>
+        <summary>Akıl Yürütme Zinciri (${extras.reasoning.length} doğrulama adımı) ▾</summary>
         <ul>${extras.reasoning.map(step => `<li>${formatAiMarkdown(step)}</li>`).join("")}</ul>
       </details>`;
   }
@@ -3473,7 +3677,7 @@ function appendAiBubble(role, text, extras = null) {
         <span class="mono">KarbonAI v8 · ${escHtml(eng)}${conf}</span>
         <span class="ai-meta-btns">
           <button type="button" class="ai-mini-btn" onclick="copyAiText(${tIdx})" title="Yanıtı Kopyala">Kopyala</button>
-          <button type="button" class="ai-mini-btn" onclick="speakAiText(${tIdx})" title="Türkçe Sesli Dinle / Durdur">🔊 Dinle</button>
+          <button type="button" class="ai-mini-btn" onclick="speakAiText(${tIdx})" title="Türkçe Sesli Dinle / Durdur">Dinle</button>
         </span>
       </div>`;
   }
@@ -3673,6 +3877,7 @@ function toggleAiVoice() {
 
 /* MONTE CARLO (2,000 ITERATIONS), AI MODEL CARD, CLIMATE PASSPORT PNG & SHAREABLE URL */
 async function renderAboutView() {
+  window.KarbonCinema?.init();
   try {
     const [rH, rM] = await Promise.all([
       fetch("/api/v1/health"),
@@ -3689,6 +3894,14 @@ async function renderAboutView() {
   } catch {
     // ignore
   }
+}
+
+function openAboutVideo() {
+  switchView("about", true);
+  setTimeout(() => {
+    $("about-cinema-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.KarbonCinema?.play();
+  }, 180);
 }
 
 async function loadAiModelCard() {
@@ -4211,6 +4424,7 @@ window.addEventListener("DOMContentLoaded", () => {
   restoreStudioStateIfAny();
   applyShareUrlIfPresent();
   applyTheme();
+  syncSoundBtnUi();
   applyI18n();
   paintAllRanges();
   const initialView = resolveViewFromPath(window.location.pathname);

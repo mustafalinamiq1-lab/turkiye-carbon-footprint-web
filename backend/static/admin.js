@@ -68,24 +68,59 @@ function applyTheme() {
   if ($("theme-btn")) $("theme-btn").textContent = cur === "dark" ? "Açık Mod" : "Koyu Mod";
 }
 
+function playAdminIntroChord() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.24, now);
+    master.connect(ctx.destination);
+    [
+      [0, 78, 65.4, 0.22, 0.7],
+      [0.2, 65.4, 49.0, 0.85, 0.9]
+    ].forEach(([delay, f0, f1, dur, vol]) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f0, now + delay);
+      o.frequency.exponentialRampToValueAtTime(f1, now + delay + dur);
+      g.gain.setValueAtTime(0.001, now + delay);
+      g.gain.linearRampToValueAtTime(vol, now + delay + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      o.connect(g); g.connect(master);
+      o.start(now + delay); o.stop(now + delay + dur + 0.03);
+    });
+  } catch {}
+}
+
+let _adminThemeTimer = null;
 function toggleTheme(ev) {
   const cur = document.documentElement.getAttribute("data-theme") || "dark";
   const next = cur === "dark" ? "light" : "dark";
-  const swap = () => {
-    localStorage.setItem(THEME_KEY, next);
-    applyTheme();
-  };
-  if (typeof document.startViewTransition !== "function") { swap(); return; }
   const x = ev?.clientX || window.innerWidth - 120;
   const y = ev?.clientY || 30;
-  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-  const tr = document.startViewTransition(swap);
-  tr.ready.then(() => {
-    document.documentElement.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
-    );
-  }).catch(() => {});
+  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 40;
+  const wave = $("theme-ripple-wave");
+  if (wave) {
+    wave.classList.remove("active", "to-dark", "to-light");
+    wave.style.setProperty("--tx", `${Math.round(x)}px`);
+    wave.style.setProperty("--ty", `${Math.round(y)}px`);
+    wave.style.setProperty("--tr", `${Math.round(r)}px`);
+    void wave.offsetWidth;
+    wave.classList.add(next === "dark" ? "to-dark" : "to-light", "active");
+  }
+  document.documentElement.classList.add("theme-animating");
+  clearTimeout(_adminThemeTimer);
+  setTimeout(() => {
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme();
+  }, 85);
+  _adminThemeTimer = setTimeout(() => {
+    document.documentElement.classList.remove("theme-animating");
+    wave?.classList.remove("active");
+  }, 640);
 }
 
 function showLoginScreen(errMsg = "") {
@@ -141,6 +176,7 @@ async function submitAdminLogin(ev) {
     localStorage.setItem(TOKEN_KEY, adminToken);
     $("adm-pass").value = "";
     showConsoleShell();
+    playAdminIntroChord();
     await refreshAll();
     showToast(`Hoş geldiniz, ${adminUser.display_name || adminUser.email}!`);
   } catch {
