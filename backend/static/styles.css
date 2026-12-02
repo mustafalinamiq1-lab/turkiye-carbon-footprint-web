@@ -3642,3 +3642,50 @@ html.theme-instant-swap *::after {
   .loc-aqi-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .loc-report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ========== SADE (EVERYDAY) vs UZMAN (EXPERT) MODE ========== */
+body.mode-simple .expert-only {
+  display: none !important;
+}
+body:not(.mode-simple) .simple-only {
+  display: none !important;
+}
+body.mode-simple .kpi-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body.mode-simple .equiv-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.side-mode-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.mode-seg button,
+.top-mode-seg button {
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.simple-bridge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.simple-bridge-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+}
+@media (max-width: 860px) {
+  .top-mode-seg { display: none !important; }
+  .simple-bridge-grid { grid-template-columns: 1fr; }
+  body.mode-simple .kpi-grid,
+  body.mode-simple .equiv-strip { grid-template-columns: 1fr; }
+}
