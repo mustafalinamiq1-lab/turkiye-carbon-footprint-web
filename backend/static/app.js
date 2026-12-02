@@ -181,22 +181,60 @@ function escHtml(v) {
     .replace(/'/g, "&#39;");
 }
 
-/* THEME & I18N (ZERO-FREEZE INSTANT SWITCH) */
+/* THEME & I18N (GPU VIEW-TRANSITIONS CIRCULAR WIPE — 60 FPS ZERO-FREEZE) */
 function applyTheme() {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("karbontr_theme_v2", theme);
-  $("icon-moon").classList.toggle("hidden", theme === "dark");
-  $("icon-sun").classList.toggle("hidden", theme !== "dark");
-  $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
+  $("icon-moon")?.classList.toggle("hidden", theme === "dark");
+  $("icon-sun")?.classList.toggle("hidden", theme !== "dark");
+  if ($("theme-lbl")) $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
   if (lastResult && currentView === "whatif") renderWaterfall(lastResult, lastWhatIf);
 }
-function toggleTheme() {
-  const root = document.documentElement;
-  root.classList.add("theme-switching");
-  theme = theme === "light" ? "dark" : "light";
-  applyTheme();
-  void root.offsetHeight;
-  requestAnimationFrame(() => root.classList.remove("theme-switching"));
+function toggleTheme(ev) {
+  const nextTheme = theme === "light" ? "dark" : "light";
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const doSwap = () => {
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    theme = nextTheme;
+    applyTheme();
+    void root.offsetHeight;
+    requestAnimationFrame(() => root.classList.remove("theme-switching"));
+  };
+  if (typeof document.startViewTransition !== "function" || reduceMotion) {
+    doSwap();
+    return;
+  }
+  // Compute circular wipe origin from button click (or theme button / center fallback)
+  let x = window.innerWidth * 0.5;
+  let y = window.innerHeight * 0.5;
+  if (ev && typeof ev.clientX === "number" && (ev.clientX > 0 || ev.clientY > 0)) {
+    x = ev.clientX;
+    y = ev.clientY;
+  } else {
+    const btnRect = document.querySelector(".side-theme-btn")?.getBoundingClientRect();
+    if (btnRect && btnRect.width > 0) {
+      x = btnRect.left + btnRect.width / 2;
+      y = btnRect.top + btnRect.height / 2;
+    }
+  }
+  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const transition = document.startViewTransition(doSwap);
+  transition.ready.then(() => {
+    document.documentElement.animate(
+      {
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${endRadius}px at ${x}px ${y}px)`
+        ]
+      },
+      {
+        duration: 460,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        pseudoElement: "::view-transition-new(root)"
+      }
+    );
+  }).catch(() => {});
 }
 
 function applyI18n() {
@@ -679,6 +717,7 @@ function animateTotal(target) {
 function renderAll(r, wif) {
   animateTotal(r.total_annual_t_co2e);
   window.Studio3D?.syncFromResult(r);
+  updatePersonalGoalUi(r.total_annual_t_co2e);
   $("side-ver").textContent = r.registry_version;
   const tier = r.total_annual_t_co2e <= 3.5 ? "eco" : (r.total_annual_t_co2e <= 6.4 ? "mid" : "high");
   document.body.setAttribute("data-tier", tier);
@@ -2068,6 +2107,9 @@ function getCmdActions() {
     { group: "Türkiye Personaları", title: "İzmir Sık Uçan Profesyonel", sub: "Yüksek havacılık & dizel · 12.22 t", kbd: "İZ", run: () => loadPersona("izmir", true) },
     { group: "Türkiye Personaları", title: "Düşük Karbon Kentli", sub: "Yeşil tarife + vejetaryen · 2.44 t", kbd: "EK", run: () => loadPersona("eco", true) },
     { group: "Türkiye Personaları", title: "Anadolu Aile (LPG + Kömür)", sub: "Tüplü LPG + konut kömürü · 5.79 t", kbd: "AD", run: () => loadPersona("anatolia", true) },
+    { group: "Hızlı İşlemler", title: "📖 Kullanım Kılavuzunu Aç (?)", sub: "Adım adım rehber, sayfalar ve kısayollar", kbd: "?", run: () => openUserGuide() },
+    { group: "Hızlı İşlemler", title: "🎯 60 sn Etkileşimli Canlı Tur", sub: "Siteyi adım adım görsel olarak gez", kbd: "TUR", run: () => startInteractiveTour() },
+    { group: "Hızlı İşlemler", title: "⬇ Profili JSON Olarak İndir", sub: "Mevcut kaydırıcı ayarlarını yedekle", kbd: "JSON", run: () => exportProfileJson() },
     { group: "Hızlı İşlemler", title: "KarbonAI İklim Asistanını Aç", sub: "Canlı simülasyon, 30 günlük plan & sesli giriş", kbd: "AI", run: () => toggleAiPanel(true) },
     { group: "Hızlı İşlemler", title: "Türkçe PDF Raporu İndir", sub: "ReportLab Unicode PDF çıktısı", kbd: "PDF", run: () => exportPdf() },
     { group: "Hızlı İşlemler", title: "CSV Veri Tablosu İndir", sub: "Excel uyumlu döküm", kbd: "CSV", run: () => exportCsv() },
@@ -2159,8 +2201,10 @@ window.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); runCmdAt(cmdIndex); return; }
     return;
   }
-  if (e.key === "Escape") { closeDrawer(); closeAuthModal(); toggleAiPanel(false); return; }
+  if (e.key === "Escape") { closeDrawer(); closeAuthModal(); closeUserGuide(); endInteractiveTour(); toggleAiPanel(false); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  if (e.key === "?") { openUserGuide(); return; }
+  if (e.key.toLowerCase() === "t" && !e.ctrlKey && !e.metaKey) { toggleTheme(); return; }
   if (e.key === "[") { toggleSidebarCollapse(); return; }
   const views = ["overview", "whatif", "audit", "registry", "privacy", "academic", "about", "karbonai"];
   const idx = Number(e.key) - 1;
@@ -3931,6 +3975,230 @@ async function fetchSiteConfig() {
     // keep defaults silently
   }
 }
+
+/* USER MANUAL MODAL, LIVE 6-STEP SPOTLIGHT TOUR, PERSONAL GOAL TRACKER & JSON PROFILE IMPORT/EXPORT */
+let personalGoalT = Number(localStorage.getItem("karbontr_goal_t") || 3.0);
+
+function setPersonalGoal(val) {
+  personalGoalT = Math.max(0.5, Math.min(12.0, Number(val) || 3.0));
+  try { localStorage.setItem("karbontr_goal_t", String(personalGoalT)); } catch {}
+  document.querySelectorAll("#goal-pills .q-btn").forEach(b => {
+    b.classList.toggle("active-scen", Math.abs(Number(b.dataset.g) - personalGoalT) < 0.05);
+  });
+  if (lastResult) updatePersonalGoalUi(lastResult.total_annual_t_co2e);
+  showToast(`Kişisel yıllık karbon hedefin ${personalGoalT.toFixed(1)} t CO₂e olarak güncellendi!`);
+}
+
+function updatePersonalGoalUi(totalT) {
+  const el = $("goal-gap-txt");
+  if (!el) return;
+  document.querySelectorAll("#goal-pills .q-btn").forEach(b => {
+    b.classList.toggle("active-scen", Math.abs(Number(b.dataset.g) - personalGoalT) < 0.05);
+  });
+  const diff = Number(totalT || 0) - personalGoalT;
+  if (diff <= 0) {
+    el.style.color = "var(--accent)";
+    el.textContent = `✓ Tebrikler! ${personalGoalT.toFixed(1)} t hedefinin ${Math.abs(diff).toFixed(2)} t altındasın!`;
+  } else {
+    el.style.color = "var(--amber)";
+    el.textContent = `Hedefe ${diff.toFixed(2)} t kaldı`;
+  }
+}
+
+function solveGoalWithAi() {
+  switchView("karbonai", true);
+  sendAiPrompt(`Hedefim ${personalGoalT.toFixed(1)} ton, nasıl inerim?`);
+}
+
+function exportProfileJson() {
+  const snap = {
+    schema: "karbontr-profile-v1",
+    exported_at: new Date().toISOString(),
+    city: activeTrCity || "ankara",
+    personal_goal_t: personalGoalT,
+    payload: buildPayload()
+  };
+  const blob = new Blob([JSON.stringify(snap, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `karbontr-profil-${activeTrCity || "turkiye"}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Mevcut profil ayarların .json olarak indirildi!");
+}
+
+function triggerProfileImport() {
+  $("profile-import-input")?.click();
+}
+
+function handleProfileImport(ev) {
+  const file = ev.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || "{}"));
+      const p = parsed.payload || parsed;
+      if (parsed.city) activeTrCity = parsed.city;
+      if (typeof parsed.personal_goal_t === "number") setPersonalGoal(parsed.personal_goal_t);
+      if (p.transport) {
+        if (p.transport.car_fuel_type) setFuel(p.transport.car_fuel_type);
+        ["car_km_per_month", "car_occupancy", "motorcycle_km_per_month", "bus_km_per_month",
+          "minibus_dolmus_km_per_month", "metro_tram_km_per_month", "rail_yht_km_per_month",
+          "intercity_coach_km_per_month", "ferry_km_per_month", "flight_domestic_km_per_year",
+          "flight_short_haul_km_per_year", "flight_long_haul_km_per_year"].forEach(f => {
+          if ($(f) && typeof p.transport[f] === "number") setVal(f, p.transport[f]);
+        });
+      }
+      if (p.electricity) {
+        if (typeof p.electricity.household_size === "number") syncHouseholds(p.electricity.household_size, true);
+        if (typeof p.electricity.monthly_kwh === "number") setVal("monthly_kwh", p.electricity.monthly_kwh);
+        if (typeof p.electricity.renewable_share_pct === "number") setVal("renewable_share_pct", p.electricity.renewable_share_pct);
+      }
+      if (p.heating) {
+        if (typeof p.heating.natural_gas_m3_per_month === "number") setVal("natural_gas_m3_per_month", p.heating.natural_gas_m3_per_month);
+        if (typeof p.heating.lpg_kg_per_month === "number") setVal("lpg_kg_per_month", p.heating.lpg_kg_per_month);
+        if (typeof p.heating.coal_kg_per_month === "number") setVal("coal_kg_per_month", p.heating.coal_kg_per_month);
+      }
+      if (p.diet?.diet_profile) setDiet(p.diet.diet_profile);
+      if (p.waste && typeof p.waste.weekly_waste_kg_household === "number") {
+        setVal("weekly_waste_kg_household", p.waste.weekly_waste_kg_household);
+      }
+      scheduleCalc();
+      showToast("Profil JSON dosyasından başarıyla yüklendi!");
+    } catch {
+      showToast("Geçersiz JSON profil dosyası.");
+    } finally {
+      ev.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function openUserGuide(tab = "start") {
+  const bd = $("guide-modal-backdrop");
+  if (!bd) return;
+  bd.classList.add("open");
+  setGuideTab(tab);
+}
+function closeUserGuide() {
+  $("guide-modal-backdrop")?.classList.remove("open");
+}
+function setGuideTab(tab) {
+  ["start", "pages", "ai", "keys"].forEach(k => {
+    document.querySelector(`.guide-tab[data-gt="${k}"]`)?.classList.toggle("active", k === tab);
+    $(`gt-${k}`)?.classList.toggle("hidden", k !== tab);
+  });
+}
+
+const TOUR_STEPS = [
+  {
+    sel: ".flagship-hero",
+    title: "1 · Canlı Karbon Sonucun & Paris Ölçeği",
+    desc: "Burada yıllık toplam ayak izini, Türkiye ortalamasına göre konumunu, ağaç eşdeğerini ve Akıllı Koç'un tek tık PDF / Azaltım aksiyonlarını görürsün."
+  },
+  {
+    sel: ".persona-wrap",
+    title: "2 · Hazır Profillerle 1 Saniyede Başla",
+    desc: "Sıfırdan girmek istemiyorsan sana en yakın Türkiye yaşam profilini (İstanbul Öğrenci, Ankara Aile vb.) tek tıkla seçip ardından ince ayar yapabilirsin."
+  },
+  {
+    sel: "#calculator-studio",
+    title: "3 · 5 Adımlı Rehberli Hesaplayıcı & Hedefin",
+    desc: "Ulaşım → Elektrik → Isınma → Beslenme → Atık adımlarını İleri/Geri düğmeleriyle doldur; Kişisel Hedefini belirle veya ayarlarını JSON yedekle."
+  },
+  {
+    sel: ".viz-stack",
+    title: "4 · Canlı Kategori Dağılımı & İklim Radarı",
+    desc: "Kaydırıcıyı oynattığın anda hangi kategorinin (ör. Beslenme veya Ulaşım) ayak izini en çok büyüttüğünü grafiklerde anlık görürsün."
+  },
+  {
+    sel: "#live-hub-section",
+    title: "5 · 81 İl Canlı Harita & Ulusal Veriler",
+    desc: "81 ilin canlı hava/AQI/güneş verilerini, şehirlerarası rota kıyasını ve Türkiye günlük/aylık/yıllık emisyon grafiklerini sekmelerle incele."
+  },
+  {
+    sel: "#ai-fab",
+    title: "6 · KarbonAI v8 & 3D Biyosfer Stüdyosu",
+    desc: "Her an buradan KarbonAI v8'i açabilir veya sol menüden KarbonAI & 3D sayfasına geçerek ayak izini 360° 3D Kuleler/Gezegen/Orman olarak keşfedebilirsin!"
+  }
+];
+let tourIdx = -1;
+
+function positionTourSpotlight() {
+  if (tourIdx < 0 || tourIdx >= TOUR_STEPS.length) return;
+  const st = TOUR_STEPS[tourIdx];
+  const el = document.querySelector(st.sel);
+  const ring = $("tour-ring");
+  const card = $("tour-card");
+  if (!el || !ring || !card) return;
+  const r = el.getBoundingClientRect();
+  const pad = 6;
+  const top = Math.max(8, r.top - pad);
+  const left = Math.max(8, r.left - pad);
+  const width = Math.min(window.innerWidth - 16, r.width + pad * 2);
+  const height = Math.min(window.innerHeight - 16, r.height + pad * 2);
+  ring.style.top = `${top}px`;
+  ring.style.left = `${left}px`;
+  ring.style.width = `${width}px`;
+  ring.style.height = `${height}px`;
+
+  // Position popover card cleanly below or above spotlight within viewport
+  const cardW = Math.min(350, window.innerWidth - 24);
+  const cardLeft = Math.max(12, Math.min(window.innerWidth - cardW - 12, left + width / 2 - cardW / 2));
+  const spaceBelow = window.innerHeight - (top + height);
+  const cardTop = spaceBelow >= 190
+    ? top + height + 12
+    : Math.max(16, Math.min(window.innerHeight - 210, top - 196));
+  card.style.left = `${cardLeft}px`;
+  card.style.top = `${cardTop}px`;
+}
+
+function renderTourStep() {
+  if (tourIdx < 0 || tourIdx >= TOUR_STEPS.length) { endInteractiveTour(); return; }
+  const st = TOUR_STEPS[tourIdx];
+  const el = document.querySelector(st.sel);
+  if (!el) { stepInteractiveTour(1); return; }
+  $("tour-step-pill").textContent = `Adım ${tourIdx + 1} / ${TOUR_STEPS.length}`;
+  $("tour-title").textContent = st.title;
+  $("tour-desc").textContent = st.desc;
+  $("tour-prev-btn").disabled = tourIdx === 0;
+  $("tour-prev-btn").style.opacity = tourIdx === 0 ? "0.4" : "1";
+  $("tour-next-btn").textContent = tourIdx === TOUR_STEPS.length - 1 ? "Turu Bitir ✓" : "İleri →";
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(positionTourSpotlight, 260);
+}
+
+function startInteractiveTour() {
+  if (currentView !== "overview") switchView("overview", true);
+  tourIdx = 0;
+  $("tour-backdrop")?.classList.remove("hidden");
+  $("tour-ring")?.classList.remove("hidden");
+  $("tour-card")?.classList.remove("hidden");
+  setTimeout(renderTourStep, 80);
+}
+
+function stepInteractiveTour(dir) {
+  tourIdx += dir;
+  if (tourIdx >= TOUR_STEPS.length) {
+    endInteractiveTour();
+    showToast("Tebrikler! Canlı site turunu tamamladın — artık hazırsın.");
+    return;
+  }
+  if (tourIdx < 0) tourIdx = 0;
+  renderTourStep();
+}
+
+function endInteractiveTour() {
+  tourIdx = -1;
+  $("tour-backdrop")?.classList.add("hidden");
+  $("tour-ring")?.classList.add("hidden");
+  $("tour-card")?.classList.add("hidden");
+}
+
+window.addEventListener("scroll", () => { if (tourIdx >= 0) positionTourSpotlight(); }, { passive: true });
+window.addEventListener("resize", () => { if (tourIdx >= 0) positionTourSpotlight(); });
 
 window.addEventListener("DOMContentLoaded", () => {
   try {

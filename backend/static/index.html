@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202n" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202p" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -175,12 +175,13 @@
       </div>
 
       <div class="side-footer">
-        <button class="icon-btn side-theme-btn" style="flex:1;justify-content:center;" onclick="toggleTheme()" id="theme-btn" aria-label="Toggle theme" data-tip="Tema Değiştir">
+        <button class="icon-btn side-theme-btn" style="flex:1;justify-content:center;" onclick="toggleTheme(event)" id="theme-btn" aria-label="Toggle theme" data-tip="Akışkan Tema (T)">
           <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
           <span class="side-lbl" id="theme-lbl" data-i18n="themeDark">Koyu Mod</span>
         </button>
-        <button class="icon-btn side-lang-btn" onclick="toggleLang()" id="lang-btn" style="min-width:46px;justify-content:center;" data-tip="Dil (TR/EN)">EN</button>
+        <button class="icon-btn side-lang-btn" onclick="openUserGuide()" id="side-guide-btn" style="min-width:36px;padding:0 9px;justify-content:center;" title="Kullanım Kılavuzu &amp; Canlı Tur (?)" data-tip="Kullanım Kılavuzu (?)">?</button>
+        <button class="icon-btn side-lang-btn" onclick="toggleLang()" id="lang-btn" style="min-width:42px;justify-content:center;" data-tip="Dil (TR/EN)">EN</button>
       </div>
     </aside>
     <div class="mobile-side-backdrop" id="mobile-side-backdrop" onclick="toggleSidebar(false)"></div>
@@ -275,6 +276,10 @@
               <span class="how-num">3</span>
               <span class="how-txt"><strong>Azalt, 3D İzle &amp; PDF Al</strong><small>Kişisel tasarruf planı + KarbonAI v8</small></span>
             </button>
+            <div class="how-guide-btns">
+              <button type="button" class="icon-btn" style="height:32px;font-size:11.5px;padding:0 10px;" onclick="openUserGuide()">📖 Kılavuz</button>
+              <button type="button" class="btn-primary btn-emerald" style="height:32px;font-size:11.5px;padding:0 11px;" onclick="startInteractiveTour()">🎯 Canlı Tur</button>
+            </div>
           </section>
 
           <!-- FLAGSHIP CLIMATE INTELLIGENCE HERO BANNER -->
@@ -388,7 +393,28 @@
                   <span class="tag tag-emerald mono" id="wb-step-badge">Adım 1 / 5 · Ulaşım</span>
                   <span style="font-size:12px;color:var(--ink-2);" id="wb-step-hint">Kaydırıcıları değiştir, sonucun sağda anında güncellensin.</span>
                 </div>
-                <button type="button" class="q-btn" onclick="loadPersona('ankara'); showToast('Varsayılan Ankara Aile profiline sıfırlandı.');">↺ Sıfırla</button>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="q-btn" onclick="exportProfileJson()" title="Mevcut tüm kaydırıcı ayarlarını JSON dosya olarak indir">⬇ JSON</button>
+                  <button type="button" class="q-btn" onclick="triggerProfileImport()" title="Önceden kaydedilmiş .json profilini yükle">⬆ Yükle</button>
+                  <input type="file" id="profile-import-input" accept="application/json,.json" class="hidden" onchange="handleProfileImport(event)" />
+                  <button type="button" class="q-btn" onclick="loadPersona('ankara'); showToast('Varsayılan Ankara Aile profiline sıfırlandı.');">↺ Sıfırla</button>
+                </div>
+              </div>
+              <!-- PERSONAL ANNUAL CARBON GOAL TRACKER -->
+              <div class="goal-tracker-bar" id="goal-tracker-bar">
+                <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                  <span style="font-size:11.5px;font-weight:700;color:var(--ink);">🎯 Kişisel Yıllık Hedefin:</span>
+                  <div class="goal-pills" id="goal-pills">
+                    <button type="button" class="q-btn" data-g="2.0" onclick="setPersonalGoal(2.0)">2.0 t (Paris)</button>
+                    <button type="button" class="q-btn active-scen" data-g="3.0" onclick="setPersonalGoal(3.0)">3.0 t</button>
+                    <button type="button" class="q-btn" data-g="4.0" onclick="setPersonalGoal(4.0)">4.0 t</button>
+                    <button type="button" class="q-btn" data-g="5.0" onclick="setPersonalGoal(5.0)">5.0 t</button>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="mono" style="font-size:11.5px;font-weight:700;" id="goal-gap-txt">Hedefe 1.89 t kaldı</span>
+                  <button type="button" class="q-btn" style="border-color:var(--accent-border);color:var(--accent);" onclick="solveGoalWithAi()">🤖 AI ile Çöz →</button>
+                </div>
               </div>
               <div class="wb-progress-track" aria-hidden="true"><div class="wb-progress-fill" id="wb-progress-fill" style="width:20%;"></div></div>
               <div class="workbench-tabs" role="tablist">
@@ -2140,8 +2166,113 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m18 15-6-6-6 6"/></svg>
   </button>
 
+  <!-- INTERACTIVE USER MANUAL MODAL (📖 KULLANIM KILAVUZU — 4 TABS) -->
+  <div class="modal-backdrop" id="guide-modal-backdrop" onclick="if(event.target===this) closeUserGuide()">
+    <div class="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+      <div class="modal-head">
+        <div>
+          <div class="mono" style="font-size:10.5px;font-weight:700;color:var(--accent);letter-spacing:0.06em;">KARBONTR PRO · REHBER</div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;margin-top:2px;" id="guide-modal-title">📖 Kullanım Kılavuzu &amp; Hızlı Rehber</div>
+        </div>
+        <div style="display:flex;gap:7px;align-items:center;">
+          <button type="button" class="btn-primary btn-emerald" style="height:32px;font-size:11.5px;" onclick="closeUserGuide(); startInteractiveTour();">🎯 60 sn Canlı Tur</button>
+          <button type="button" class="icon-btn" onclick="closeUserGuide()" aria-label="Kılavuzu kapat">✕</button>
+        </div>
+      </div>
+
+      <div class="guide-tabs" role="tablist">
+        <button type="button" class="guide-tab active" data-gt="start" onclick="setGuideTab('start')">🚀 3 Adımda Başla</button>
+        <button type="button" class="guide-tab" data-gt="pages" onclick="setGuideTab('pages')">✨ Sayfalar &amp; Özellikler</button>
+        <button type="button" class="guide-tab" data-gt="ai" onclick="setGuideTab('ai')">🤖 KarbonAI &amp; 3D</button>
+        <button type="button" class="guide-tab" data-gt="keys" onclick="setGuideTab('keys')">⌨️ Kısayollar &amp; KVKK</button>
+      </div>
+
+      <div class="guide-body">
+        <!-- TAB 1: QUICK START -->
+        <div id="gt-start" class="guide-pane">
+          <div class="guide-step-card">
+            <span class="how-num">1</span>
+            <div>
+              <strong>Yaşam Tarzı Bilgilerini Gir (1–5. Adımlar)</strong>
+              <p>Ana sayfadaki <strong>5 adımlı hesaplayıcıda</strong> önce sana yakın hazır profili seçebilir veya doğrudan <code>Ulaşım → Elektrik → Isınma → Beslenme → Atık</code> kaydırıcılarını ayarlayabilirsin. Elektrik ve doğalgazı istersen doğrudan <strong>TL Fatura</strong> modunda girebilirsin.</p>
+            </div>
+          </div>
+          <div class="guide-step-card">
+            <span class="how-num">2</span>
+            <div>
+              <strong>Canlı Sonucunu &amp; Kişisel Hedefini Takip Et</strong>
+              <p>Her harekette sağdaki <strong>Kategori Dağılımı</strong>, <strong>5-Eksenli Radar</strong> ve üstteki <strong>Paris 2050 Ölçeği</strong> anında güncellenir. <em>🎯 Kişisel Yıllık Hedefin</em> çubuğundan hedefini seçip (örn. <code>2.0 t Paris</code>) hedefe ne kadar kaldığını görebilirsin.</p>
+            </div>
+          </div>
+          <div class="guide-step-card">
+            <span class="how-num">3</span>
+            <div>
+              <strong>Azaltım Simüle Et, 3D İzle veya PDF/JSON Al</strong>
+              <p><strong>Azaltım Simülatörü</strong>'nde elektrikli araç, çatı GES, YHT veya beslenme değişiminin <strong>10 yıllık TL kazancını</strong> gör; tek tıkla <strong>Türkçe PDF Rapor</strong>, <strong>İklim Pasaportu PNG</strong> veya <strong>JSON Profil Yedeği</strong> indir!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PAGES & FEATURES -->
+        <div id="gt-pages" class="guide-pane hidden">
+          <div class="guide-feat-grid">
+            <div class="guide-feat-card"><strong>🏠 Hesapla (Ana Sayfa)</strong><p>5 adımlı sihirbaz, kişisel hedef takibi, JSON içe/dışa aktar, 81 il haritası ve Türkiye ulusal verileri.</p><button type="button" class="q-btn" onclick="closeUserGuide(); switchView('overview');">Sayfaya Git →</button></div>
+            <div class="guide-feat-card"><strong>📈 Azaltım Simülatörü</strong><p>S0–S3 senaryoları, Waterfall şelale grafiği, A vs B sabitleme ve 10 yıllık TL getiri (ROI).</p><button type="button" class="q-btn" onclick="closeUserGuide(); switchView('whatif');">Sayfaya Git →</button></div>
+            <div class="guide-feat-card"><strong>🧊 KarbonAI v8 &amp; 3D Stüdyo</strong><p>360° 3D Karbon Kuleleri, 3D Biyosfer Gezegeni, 3D Dengeleme Ormanı ve 25 niyetli Nöral AI.</p><button type="button" class="q-btn" onclick="closeUserGuide(); switchView('karbonai');">Sayfaya Git →</button></div>
+            <div class="guide-feat-card"><strong>🧾 Detaylı Döküm</strong><p>GHG Protocol Kapsam 1–2–3, Pareto sıcak nokta sıralaması ve kalem bazlı tam formüller.</p><button type="button" class="q-btn" onclick="closeUserGuide(); switchView('audit');">Sayfaya Git →</button></div>
+            <div class="guide-feat-card"><strong>🛡️ Geçmiş &amp; KVKK</strong><p>5 Türkiye personası kıyaslama matrisi, bulut/yerel geçmiş trendi ve KVKK Madde 7/11 kontrolleri.</p><button type="button" class="q-btn" onclick="closeUserGuide(); switchView('privacy');">Sayfaya Git →</button></div>
+            <div class="guide-feat-card"><strong>📚 40 Faktör &amp; Tez</strong><p>EVÇED v2024.1 canlı birim dönüştürücü, EVÇED vs AB-27 ablasyonu, 2.000 Monte Carlo ve SUS anketi.</p><button type="button" class="q-btn" onclick="closeUserGuide(); switchView('academic');">Sayfaya Git →</button></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: KARBONAI & 3D COMMANDS -->
+        <div id="gt-ai" class="guide-pane hidden">
+          <p style="margin:0 0 10px;font-size:12.5px;color:var(--ink-2);">Ücretsiz giriş yaptıktan sonra <strong>KarbonAI v8</strong>'e aşağıdakilerden birini tıklayarak veya mikrofonla sorabilirsin:</p>
+          <div class="guide-prompt-list">
+            <button type="button" class="guide-prompt-btn" onclick="closeUserGuide(); switchView('karbonai'); sendAiPrompt('Togg elektrikli araç ve ısı pompası 10 yıllık ROI ve batarya başa baş km nedir?')">⚡ "Togg elektrikli araç ve ısı pompası 10 yıllık ROI nedir?"</button>
+            <button type="button" class="guide-prompt-btn" onclick="closeUserGuide(); switchView('karbonai'); sendAiPrompt('3D biyosfer gezegenini Paris 2050 modunda göster')">🌍 "3D biyosfer gezegenini Paris 2050 modunda göster"</button>
+            <button type="button" class="guide-prompt-btn" onclick="closeUserGuide(); switchView('karbonai'); sendAiPrompt('Karbon ayak izimi dengelemek için kaç ağaç ve hektar orman lazım?')">🌲 "Karbon ayak izimi dengelemek için kaç ağaç ve hektar orman lazım?"</button>
+            <button type="button" class="guide-prompt-btn" onclick="closeUserGuide(); switchView('karbonai'); sendAiPrompt('Aylık 2000 TL elektrik faturası kaç kg CO2?')">💡 "Aylık 2000 TL elektrik faturası kaç kg CO₂?"</button>
+            <button type="button" class="guide-prompt-btn" onclick="closeUserGuide(); switchView('karbonai'); sendAiPrompt('Mardin')">🗺️ "Mardin" (81 ilin herhangi biri için canlı hava, AQI &amp; GES dosyası)</button>
+          </div>
+        </div>
+
+        <!-- TAB 4: SHORTCUTS & KVKK -->
+        <div id="gt-keys" class="guide-pane hidden">
+          <div class="guide-key-grid">
+            <div class="guide-key-row"><span class="kbd">Ctrl + K</span><span>Hızlı Arama (81 il, 40 faktör, sayfalar)</span></div>
+            <div class="guide-key-row"><span class="kbd">?</span><span>Kullanım Kılavuzunu Aç / Kapat</span></div>
+            <div class="guide-key-row"><span class="kbd">T</span><span>Akışkan Açık / Koyu Tema Geçişi</span></div>
+            <div class="guide-key-row"><span class="kbd">1 – 8</span><span>Sayfalar arası anlık geçiş</span></div>
+            <div class="guide-key-row"><span class="kbd">[</span><span>Masaüstü sol menüyü daralt / genişlet</span></div>
+            <div class="guide-key-row"><span class="kbd">Orta Tık</span><span>Herhangi bir menü öğesini yeni sekmede aç</span></div>
+          </div>
+          <div class="auth-status-banner" style="margin-top:12px;">
+            <strong>KVKK 6698 Güvencesi:</strong> Varsayılan <strong>Anonim Modda</strong> sunucuya sıfır veri yazılır; hesap açarsanız bulut geçmişinizi Madde 11 ile JSON indirebilir, Madde 7 ile kalıcı olarak silebilirsiniz.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE 6-STEP INTERACTIVE SPOTLIGHT TOUR OVERLAY -->
+  <div class="tour-backdrop hidden" id="tour-backdrop" onclick="endInteractiveTour()"></div>
+  <div class="tour-ring hidden" id="tour-ring" aria-hidden="true"></div>
+  <div class="tour-card hidden" id="tour-card" role="dialog" aria-modal="true" aria-label="Etkileşimli Site Turu">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+      <span class="tag tag-emerald mono" id="tour-step-pill">Adım 1 / 6</span>
+      <button type="button" class="icon-btn" style="height:26px;padding:0 7px;font-size:11px;" onclick="endInteractiveTour()">Kapat ✕</button>
+    </div>
+    <strong style="font-size:14.5px;display:block;margin-bottom:4px;" id="tour-title">—</strong>
+    <p style="margin:0 0 12px;font-size:12px;color:var(--ink-2);line-height:1.55;" id="tour-desc">—</p>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <button type="button" class="icon-btn" style="height:30px;font-size:11.5px;" id="tour-prev-btn" onclick="stepInteractiveTour(-1)">← Geri</button>
+      <button type="button" class="btn-primary btn-emerald" style="height:30px;font-size:11.5px;" id="tour-next-btn" onclick="stepInteractiveTour(1)">İleri →</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/studio3d.js?v=20261202n"></script>
-  <script src="/static/app.js?v=20261202n"></script>
+  <script src="/static/studio3d.js?v=20261202p"></script>
+  <script src="/static/app.js?v=20261202p"></script>
 </body>
 </html>

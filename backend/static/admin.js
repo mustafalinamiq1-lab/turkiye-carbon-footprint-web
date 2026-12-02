@@ -68,10 +68,24 @@ function applyTheme() {
   if ($("theme-btn")) $("theme-btn").textContent = cur === "dark" ? "Açık Mod" : "Koyu Mod";
 }
 
-function toggleTheme() {
+function toggleTheme(ev) {
   const cur = document.documentElement.getAttribute("data-theme") || "dark";
-  localStorage.setItem(THEME_KEY, cur === "dark" ? "light" : "dark");
-  applyTheme();
+  const next = cur === "dark" ? "light" : "dark";
+  const swap = () => {
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme();
+  };
+  if (typeof document.startViewTransition !== "function") { swap(); return; }
+  const x = ev?.clientX || window.innerWidth - 120;
+  const y = ev?.clientY || 30;
+  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const tr = document.startViewTransition(swap);
+  tr.ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
+    );
+  }).catch(() => {});
 }
 
 function showLoginScreen(errMsg = "") {

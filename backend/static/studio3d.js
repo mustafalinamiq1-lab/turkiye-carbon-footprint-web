@@ -227,7 +227,7 @@
       ctx.fillStyle = l.color;
       ctx.fillText(l.val, l.sx, l.sy - 4);
       ctx.font = "600 10.5px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillStyle = "#e2e8f0";
+      ctx.fillStyle = document.documentElement.getAttribute("data-theme") === "light" ? "#0f172a" : "#e2e8f0";
       ctx.fillText(l.text, l.sx, l.sy + 9);
     });
 
@@ -421,11 +421,18 @@
     ctx.scale(dpr, dpr);
     const w = rect.width, h = rect.height;
 
-    // Deep Aurora Void Background
+    // Adaptive Light/Dark Aurora Canvas Background
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
     const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-    bg.addColorStop(0, "#0b1726");
-    bg.addColorStop(0.65, "#060b14");
-    bg.addColorStop(1, "#04070d");
+    if (isLight) {
+      bg.addColorStop(0, "#f0fdf9");
+      bg.addColorStop(0.65, "#e6f0f9");
+      bg.addColorStop(1, "#dce7f4");
+    } else {
+      bg.addColorStop(0, "#0b1726");
+      bg.addColorStop(0.65, "#060b14");
+      bg.addColorStop(1, "#04070d");
+    }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
