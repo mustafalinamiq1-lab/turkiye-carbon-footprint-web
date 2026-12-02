@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202k" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202m" />
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -38,20 +38,20 @@
 
       <div class="side-scroll">
         <div class="side-section">
-          <div class="side-group-lbl" data-i18n="sideWorkspace">Analiz Stüdyosu</div>
-          <nav class="side-nav" aria-label="Workspace navigation">
-            <a class="side-item active" href="/" data-view="overview" data-tip="Genel Bakış (1)" onclick="return handleNavLink(event, 'overview')">
+          <div class="side-group-lbl" data-i18n="sideWorkspace">Hesapla &amp; Azalt</div>
+          <nav class="side-nav" aria-label="Primary user flow">
+            <a class="side-item active" href="/" data-view="overview" data-tip="Hesapla (1)" onclick="return handleNavLink(event, 'overview')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
-                <span class="side-lbl" data-i18n="navOverview">Genel Bakış</span>
+                <span class="side-lbl" data-i18n="navOverview">Hesapla</span>
               </span>
               <span class="side-right-meta"><span class="kbd">1</span></span>
             </a>
 
-            <a class="side-item" href="/what-if" data-view="whatif" data-tip="What-If Simülatör (2)" onclick="return handleNavLink(event, 'whatif')">
+            <a class="side-item" href="/what-if" data-view="whatif" data-tip="Azaltım Simülatörü (2)" onclick="return handleNavLink(event, 'whatif')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                <span class="side-lbl" data-i18n="navWhatIf">What-If Simülatör</span>
+                <span class="side-lbl" data-i18n="navWhatIf">Azaltım Simülatörü</span>
               </span>
               <span class="side-right-meta">
                 <span class="nav-pill-live mono" id="nav-whatif-pill">-1.9t</span>
@@ -59,20 +59,44 @@
               </span>
             </a>
 
-            <a class="side-item" href="/hesaplama-dokumu" data-view="audit" data-tip="Hesaplama Dökümü (3)" onclick="return handleNavLink(event, 'audit')">
+            <a class="side-item" href="/karbon-ai" data-view="karbonai" data-tip="KarbonAI v8 &amp; 3D Stüdyo (8)" onclick="return handleNavLink(event, 'karbonai')">
               <span class="side-item-l">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
-                <span class="side-lbl" data-i18n="navAudit">Hesaplama Dökümü</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                <span class="side-lbl" data-i18n="navKarbonAi">KarbonAI &amp; 3D</span>
               </span>
-              <span class="side-right-meta"><span class="kbd">3</span></span>
+              <span class="side-right-meta">
+                <span class="nav-pill-live mono">3D·AI</span>
+                <span class="kbd">8</span>
+              </span>
             </a>
           </nav>
         </div>
 
         <div class="side-section">
-          <div class="side-group-lbl">Bilim &amp; Veri</div>
-          <nav class="side-nav" aria-label="Science and governance navigation">
-            <a class="side-item" href="/faktor-defteri" data-view="registry" data-tip="Faktör Defteri (4)" onclick="return handleNavLink(event, 'registry')">
+          <div class="side-group-lbl">Rapor &amp; Geçmiş</div>
+          <nav class="side-nav" aria-label="Reports and history navigation">
+            <a class="side-item" href="/hesaplama-dokumu" data-view="audit" data-tip="Detaylı Döküm (3)" onclick="return handleNavLink(event, 'audit')">
+              <span class="side-item-l">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+                <span class="side-lbl" data-i18n="navAudit">Detaylı Döküm</span>
+              </span>
+              <span class="side-right-meta"><span class="kbd">3</span></span>
+            </a>
+
+            <a class="side-item" href="/kiyaslama-kvkk" data-view="privacy" data-tip="Geçmiş &amp; KVKK (5)" onclick="return handleNavLink(event, 'privacy')">
+              <span class="side-item-l">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span class="side-lbl" data-i18n="navPrivacy">Geçmiş &amp; KVKK</span>
+              </span>
+              <span class="side-right-meta"><span class="kbd">5</span></span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="side-section">
+          <div class="side-group-lbl">Bilim &amp; Hakkında</div>
+          <nav class="side-nav" aria-label="Science and about navigation">
+            <a class="side-item" href="/faktor-defteri" data-view="registry" data-tip="40 Faktör Defteri (4)" onclick="return handleNavLink(event, 'registry')">
               <span class="side-item-l">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
                 <span class="side-lbl" data-i18n="navRegistry">Faktör Defteri</span>
@@ -81,14 +105,6 @@
                 <span class="nav-pill-muted mono">40</span>
                 <span class="kbd">4</span>
               </span>
-            </a>
-
-            <a class="side-item" href="/kiyaslama-kvkk" data-view="privacy" data-tip="Kıyaslama &amp; KVKK (5)" onclick="return handleNavLink(event, 'privacy')">
-              <span class="side-item-l">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <span class="side-lbl" data-i18n="navPrivacy">Kıyaslama &amp; KVKK</span>
-              </span>
-              <span class="side-right-meta"><span class="kbd">5</span></span>
             </a>
 
             <a class="side-item" href="/tez-metodoloji" data-view="academic" data-tip="Tez &amp; Metodoloji (6)" onclick="return handleNavLink(event, 'academic')">
@@ -110,17 +126,6 @@
               <span class="side-right-meta">
                 <span class="nav-pill-muted mono">v8</span>
                 <span class="kbd">7</span>
-              </span>
-            </a>
-
-            <a class="side-item" href="/karbon-ai" data-view="karbonai" data-tip="KarbonAI v8 &amp; 3D Stüdyo (8)" onclick="return handleNavLink(event, 'karbonai')">
-              <span class="side-item-l">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-                <span class="side-lbl" data-i18n="navKarbonAi">KarbonAI &amp; 3D</span>
-              </span>
-              <span class="side-right-meta">
-                <span class="nav-pill-live mono">3D·AI</span>
-                <span class="kbd">8</span>
               </span>
             </a>
           </nav>
@@ -254,31 +259,21 @@
         <div id="view-overview" style="display:flex;flex-direction:column;gap:18px;">
           <!-- ADMIN CUSTOM EXTRA MODULES (OVERVIEW) -->
           <section id="custom-modules-overview" class="custom-mod-grid hidden no-print"></section>
-          <!-- REAL-TIME OPEN-METEO & NOAA LIVE CLIMATE TELEMETRY STRIP -->
-          <section class="live-telemetry-bar no-print" id="live-telemetry-bar" aria-label="Canlı İklim ve Hava Kalitesi Telemetrisi">
-            <div class="lt-badge">
-              <span class="lt-dot" aria-hidden="true"></span>
-              <span class="mono" id="lt-source-tag">CANLI TELEMETRİ</span>
-            </div>
-            <div class="lt-items">
-              <div class="lt-pill" title="NOAA Mauna Loa Gözlemevi — Küresel Atmosferik CO₂ (Ücretsiz Canlı Veri)">
-                <span class="lt-lbl">NOAA Küresel CO₂</span>
-                <strong class="mono" id="lt-co2">429.2 ppm</strong>
-              </div>
-              <div class="lt-pill" title="Open-Meteo Canlı Meteoroloji & Güneş Işınımı">
-                <span class="lt-lbl" id="lt-city-lbl">Ankara Canlı</span>
-                <strong class="mono" id="lt-weather">Yükleniyor...</strong>
-              </div>
-              <div class="lt-pill" title="Open-Meteo Avrupa Hava Kalitesi İndeksi (EAQI), PM2.5 ve NO₂">
-                <span class="lt-lbl">Hava Kalitesi</span>
-                <strong class="mono" id="lt-aqi">EAQI —</strong>
-              </div>
-              <div class="lt-advice" id="lt-advice">
-                Canlı atmosfer, güneş ışınımı ve hava kalitesi verileri çekiliyor...
-              </div>
-            </div>
-            <button type="button" class="icon-btn" style="height:28px;font-size:11px;padding:0 9px;flex-shrink:0;" onclick="fetchLiveClimate(activeTrCity, true)" title="Canlı Veriyi Yenile">
-              <span>↻ Yenile</span>
+          <!-- 3-STEP HUMAN-FIRST QUICK START GUIDE -->
+          <section class="how-strip no-print" id="how-it-works-strip" aria-label="3 Adımda Nasıl Kullanılır">
+            <button type="button" class="how-step active" onclick="scrollToCalculator()">
+              <span class="how-num">1</span>
+              <span class="how-txt"><strong>Bilgilerini Gir</strong><small>Ulaşım, elektrik, ısınma, beslenme &amp; atık</small></span>
+            </button>
+            <span class="how-arr" aria-hidden="true">→</span>
+            <button type="button" class="how-step" onclick="document.querySelector('.viz-stack')?.scrollIntoView({behavior:'smooth',block:'start'})">
+              <span class="how-num">2</span>
+              <span class="how-txt"><strong>Canlı Sonucunu Gör</strong><small>Yıllık ton, ağaç eşdeğeri &amp; Türkiye kıyası</small></span>
+            </button>
+            <span class="how-arr" aria-hidden="true">→</span>
+            <button type="button" class="how-step" onclick="switchView('whatif')">
+              <span class="how-num">3</span>
+              <span class="how-txt"><strong>Azalt, 3D İzle &amp; PDF Al</strong><small>Kişisel tasarruf planı + KarbonAI v8</small></span>
             </button>
           </section>
 
@@ -344,23 +339,31 @@
                 Canlı profiliniz analiz ediliyor...
               </div>
               <div class="coach-actions">
-                <button type="button" class="btn-primary btn-emerald" style="height:32px;font-size:11.5px;" onclick="applyTop3WhatIf()">
-                  <span>İlk 3 Aksiyonu Simüle Et →</span>
+                <button type="button" class="btn-primary btn-emerald" style="height:33px;font-size:11.5px;" onclick="scrollToCalculator()">
+                  <span>↓ Bilgilerini Gir &amp; Hesapla</span>
                 </button>
-                <button type="button" class="icon-btn" id="btn-climate-passport" style="height:32px;font-size:11.5px;" onclick="downloadClimatePassport()" title="Yüksek çözünürlüklü 1200×630 İklim Pasaportu PNG kartını indir">
-                  <span>İklim Pasaportu (PNG)</span>
+                <button type="button" class="icon-btn" style="height:33px;font-size:11.5px;border-color:var(--accent-border);color:var(--accent);" onclick="applyTop3WhatIf()">
+                  <span>⚡ Azaltım Planı Yap →</span>
                 </button>
-                <button type="button" class="icon-btn" id="btn-share-url" style="height:32px;font-size:11.5px;" onclick="copyShareUrl()" title="Aktif profili canlı URL olarak kopyala">
+                <button type="button" class="icon-btn" style="height:33px;font-size:11.5px;" onclick="exportPdf()">
+                  <span>📄 PDF Rapor</span>
+                </button>
+                <a href="/karbon-ai" class="icon-btn" style="height:33px;font-size:11.5px;text-decoration:none;" onclick="return handleNavLink(event, 'karbonai')">
+                  <span>🧊 3D &amp; AI</span>
+                </a>
+                <button type="button" class="icon-btn" id="btn-climate-passport" style="height:32px;font-size:11px;" onclick="downloadClimatePassport()" title="1200×630 İklim Pasaportu PNG kartını indir">
+                  <span>Pasaport PNG</span>
+                </button>
+                <button type="button" class="icon-btn" id="btn-share-url" style="height:32px;font-size:11px;" onclick="copyShareUrl()" title="Aktif profili canlı URL olarak kopyala">
                   <span>Link Paylaş</span>
                 </button>
-                <a href="/tez-metodoloji" class="icon-btn" style="height:32px;font-size:11.5px;text-decoration:none;" onclick="return handleNavLink(event, 'academic')">
-                  <span>EVÇED Ablasyonu</span>
-                </a>
               </div>
             </div>
           </section>
 
           <!-- PERSONA SWITCHER BAR -->
+          <div class="persona-wrap no-print">
+            <div class="persona-lead">🚀 <strong>Hızlı Başla:</strong> Sana en yakın hazır profili seç veya doğrudan aşağıdaki 5 adımdan kendi bilgilerini gir:</div>
           <div class="persona-bar no-print">
             <div class="persona-pills">
               <button class="p-chip" data-persona="student" onclick="loadPersona('student')"><span class="p-avatar">İS</span><span data-i18n="pStudent">İstanbul Öğrenci</span></button>
@@ -375,218 +378,43 @@
             </span>
           </div>
 
-          <!-- 4-CARD TELEMETRY KPI ROW -->
-          <section class="kpi-grid">
-            <div class="card kpi-card">
-              <div class="kpi-head">
-                <span data-i18n="kpiAnnual">Yıllık Toplam Ayak İzi</span>
-                <span class="delta-pill delta-good" id="kpi-vs-tr">-23.6% TR</span>
-              </div>
-              <div class="kpi-main">
-                <div><span class="kpi-num tnum" id="kpi-total">0.00</span><span class="kpi-unit">t CO₂e</span></div>
-              </div>
-              <div class="kpi-foot">
-                <span id="kpi-paris">Paris 2050: 2.4×</span>
-                <span class="mono" id="kpi-kg-yr">0 kg/yıl</span>
-              </div>
-            </div>
-
-            <div class="card kpi-card">
-              <div class="kpi-head">
-                <span data-i18n="kpiMonthly">Aylık Ortalama &amp; Mevsimsellik</span>
-                <span class="mono" style="font-size:11px;color:var(--ink-3);" id="kpi-daily">0 kg/gün</span>
-              </div>
-              <div class="kpi-main">
-                <div><span class="kpi-num tnum" id="kpi-mo">0.0</span><span class="kpi-unit">kg/ay</span></div>
-                <svg id="sparkline-svg" width="94" height="30" viewBox="0 0 94 30" aria-hidden="true"></svg>
-              </div>
-              <div class="kpi-foot">
-                <span data-i18n="kpiSeasonNote">Oca–Ara tahmini ısınma eğrisi</span>
-              </div>
-            </div>
-
-            <div class="card kpi-card">
-              <div class="kpi-head">
-                <span data-i18n="kpiUnc">Belirsizlik Bandı (RSS)</span>
-                <span class="delta-pill delta-neutral" id="kpi-unc-pct">±16.3%</span>
-              </div>
-              <div class="kpi-main">
-                <div class="mono" style="font-size:21px;font-weight:700;letter-spacing:-0.02em;" id="kpi-rss">0.00 – 0.00 t</div>
-              </div>
-              <div class="kpi-foot">
-                <span data-i18n="kpiUncNote">Kareler toplamı (quadrature) yayılımı</span>
-              </div>
-            </div>
-
-            <div class="card kpi-card">
-              <div class="kpi-head">
-                <span data-i18n="kpiPot">Azaltım Potansiyeli (İlk 3)</span>
-                <span class="delta-pill delta-good" id="kpi-pot-pct">-0%</span>
-              </div>
-              <div class="kpi-main">
-                <div><span class="kpi-num tnum" style="color:var(--accent);" id="kpi-pot-t">-0.00</span><span class="kpi-unit">t/yıl</span></div>
-                <a href="/what-if" class="icon-btn" style="height:26px;font-size:11px;padding:0 8px;text-decoration:none;" onclick="return handleNavLink(event, 'whatif')" data-i18n="kpiSimBtn">Simülatör →</a>
-              </div>
-              <div class="kpi-foot">
-                <span id="kpi-top-action" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</span>
-              </div>
-            </div>
-          </section>
-
-          <!-- INTERACTIVE INTELLIGENCE ROW: ALL 81 PROVINCES TÜRKİYE MAP + 2050 TRAJECTORY STUDIO -->
-          <section class="intel-grid no-print">
-            <!-- LEFT: INTERACTIVE 81-PROVINCE 3-MODE TÜRKİYE GEOGRAPHIC STUDIO -->
-            <div class="card viz-card" id="map-81-card">
-              <div class="viz-head" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-                <div>
-                  <div class="viz-title" data-i18n="mapTitle">İnteraktif 81 İl Türkiye İklim, Rota &amp; GES Haritası</div>
-                  <div class="wb-sub" id="tr-city-note">81 ilin tamamı (01 Adana – 81 Düzce) · Tıklayın veya arayın: canlı hava/AQI, iklim profili, A→B rota veya GES hesabı.</div>
-                </div>
-                <div class="seg" role="tablist" aria-label="Harita çalışma modu">
-                  <button type="button" id="seg-map-climate" class="active" onclick="setMapMode('climate')">İklim (HDD)</button>
-                  <button type="button" id="seg-map-route" onclick="setMapMode('route')">Rota (A→B)</button>
-                  <button type="button" id="seg-map-solar" onclick="setMapMode('solar')">Güneş (GES)</button>
-                </div>
-              </div>
-              <!-- 81-PROVINCE SEARCH, SELECTOR & 7-REGION FILTER BAR -->
-              <div class="map-controls-bar">
-                <input type="text" id="tr-city-search" class="map-search-inp" placeholder="81 ilde ara (örn. Mardin, Rize, 34, Urfa)..." oninput="filterProvinceSearch(this.value)" />
-                <select id="tr-city-select" class="map-select" onchange="handleProvinceDropdown(this.value)" aria-label="81 İl Seçici">
-                  <option value="ankara">06 · Ankara (İç Anadolu)</option>
-                </select>
-              </div>
-              <div class="map-region-pills" id="map-region-pills">
-                <button type="button" class="reg-pill active" data-region="all" onclick="setMapRegion('all')">Tümü (81)</button>
-                <button type="button" class="reg-pill" data-region="Marmara" onclick="setMapRegion('Marmara')">Marmara</button>
-                <button type="button" class="reg-pill" data-region="Ege" onclick="setMapRegion('Ege')">Ege</button>
-                <button type="button" class="reg-pill" data-region="Akdeniz" onclick="setMapRegion('Akdeniz')">Akdeniz</button>
-                <button type="button" class="reg-pill" data-region="İç Anadolu" onclick="setMapRegion('İç Anadolu')">İç Anadolu</button>
-                <button type="button" class="reg-pill" data-region="Karadeniz" onclick="setMapRegion('Karadeniz')">Karadeniz</button>
-                <button type="button" class="reg-pill" data-region="Doğu Anadolu" onclick="setMapRegion('Doğu Anadolu')">Doğu</button>
-                <button type="button" class="reg-pill" data-region="Güneydoğu Anadolu" onclick="setMapRegion('Güneydoğu Anadolu')">Güneydoğu</button>
-              </div>
-              <div class="tr-map-wrap">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:11px;">
-                  <span class="mono" style="color:var(--ink-3);" id="map-mode-hint">Mod: 81 ilin tamamı aktif (HDD &amp; Canlı Telemetri)</span>
-                  <span class="tag tag-emerald mono" id="tr-city-badge">06 · Ankara · 3.200 HDD</span>
-                </div>
-                <svg id="tr-map-svg" viewBox="0 0 640 250" width="100%" height="218" role="img" aria-label="Türkiye 81-Province Interactive Map">
-                  <defs>
-                    <linearGradient id="trLandGrad" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stop-color="rgba(16,185,129,0.22)"/>
-                      <stop offset="52%" stop-color="rgba(6,182,212,0.14)"/>
-                      <stop offset="100%" stop-color="rgba(56,189,248,0.20)"/>
-                    </linearGradient>
-                    <filter id="cityGlow" x="-50%" y="-50%" width="200%" height="200%">
-                      <feGaussianBlur stdDeviation="3.2" result="blur"/>
-                      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                    </filter>
-                  </defs>
-                  <!-- Subtle Geo Coordinate Grid -->
-                  <g stroke="var(--border)" stroke-width="0.6" stroke-dasharray="2 4">
-                    <line x1="0" y1="70" x2="640" y2="70"/><line x1="0" y1="140" x2="640" y2="140"/><line x1="0" y1="210" x2="640" y2="210"/>
-                    <line x1="160" y1="0" x2="160" y2="250"/><line x1="320" y1="0" x2="320" y2="250"/><line x1="480" y1="0" x2="480" y2="250"/>
-                  </g>
-                  <!-- Thrace + Marmara + Detailed Anatolian Coastline -->
-                  <path d="M52,62 L78,34 L126,42 L152,60 L132,74 L94,76 L72,82 Z"
-                        fill="url(#trLandGrad)" stroke="var(--accent-border)" stroke-width="1.4" stroke-linejoin="round"/>
-                  <path d="M108,86 L154,70 L196,64 L256,42 L318,34 L388,46 L448,54 L512,50 L574,40 L608,64 L616,112 L606,162 L582,196 L516,192 L454,196 L402,202 L374,220 L348,204 L294,218 L242,226 L194,210 L146,214 L98,196 L72,164 L66,122 L86,98 Z"
-                        fill="url(#trLandGrad)" stroke="var(--accent-border)" stroke-width="1.5" stroke-linejoin="round"/>
-                  <!-- Lake Van & Salt Lake -->
-                  <ellipse cx="566" cy="136" rx="14" ry="8" fill="rgba(56,189,248,0.28)" stroke="rgba(56,189,248,0.5)" stroke-width="0.8"/>
-                  <ellipse cx="294" cy="136" rx="7" ry="11" fill="rgba(56,189,248,0.22)" stroke="rgba(56,189,248,0.4)" stroke-width="0.7"/>
-                  <!-- Regional Intercity Grid Lines -->
-                  <g stroke="var(--accent)" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="3 4" fill="none">
-                    <path d="M148,64 L182,72 L278,104 L368,138 L552,98"/>
-                    <path d="M148,64 L146,96 L86,148 L208,198 L270,164 L278,104"/>
-                    <path d="M270,164 L362,194 L430,190 L552,98"/>
-                    <path d="M278,104 L396,54 L502,62"/>
-                  </g>
-                  <!-- Active Route Arc Layer -->
-                  <g id="tr-route-layer"></g>
-                  <!-- 16 City Nodes -->
-                  <g id="tr-city-nodes"></g>
-                </svg>
-                <div class="chart-tooltip" id="map-tooltip"></div>
-              </div>
-              <!-- Dynamic Map Action Output (Route 4-Mode Comparison or Solar GES Payback) -->
-              <div class="map-result-bar hidden" id="map-result-bar"></div>
-            </div>
-
-            <!-- RIGHT: INTERACTIVE 2026-2050 TRAJECTORY & 12-MONTH SEASONALITY STUDIO -->
-            <div class="card viz-card">
-              <div class="viz-head" style="margin-bottom:10px;">
-                <div>
-                  <div class="viz-title" id="traj-title">2026–2050 Kümülatif Karbon Yörüngesi</div>
-                  <div class="wb-sub" id="traj-sub">Mevcut rotanız vs optimize What-If rotanız ve Paris 1.5°C koridoru (fareyle yıl seçin).</div>
-                </div>
-                <div class="seg">
-                  <button type="button" id="seg-traj-2050" class="active" onclick="setTrajMode('2050')">2050 Yörüngesi</button>
-                  <button type="button" id="seg-traj-season" onclick="setTrajMode('season')">12 Ay Türkiye</button>
-                </div>
-              </div>
-              <div class="traj-wrap" id="traj-wrap">
-                <svg id="traj-svg" viewBox="0 0 560 196" width="100%" height="196"></svg>
-                <div class="chart-tooltip" id="traj-tooltip"></div>
-              </div>
-            </div>
-          </section>
-
-          <!-- TÜRKİYE NATIONAL LIVE DATA CENTER (GÜNLÜK · AYLIK · YILLIK) -->
-          <section class="card viz-card no-print" id="national-data-card">
-            <div class="viz-head" style="margin-bottom:12px;flex-wrap:wrap;gap:10px;">
-              <div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <div class="viz-title" style="font-size:15px;">Türkiye Ulusal İklim &amp; Sera Gazı Veri Merkezi</div>
-                  <span class="tag tag-emerald mono" id="nat-source-pill">CANLI · WORLD BANK + OPEN-METEO</span>
-                </div>
-                <div class="wb-sub" id="nat-sub">Türkiye'nin günlük canlı emisyon/AQI nabzı, son 12 aylık gerçek mevsimsel yükü ve World Bank 10 yıllık ulusal sera gazı envanteri (0 TL · açık veri).</div>
-              </div>
-              <div class="seg" role="tablist" aria-label="Türkiye ulusal veri zaman aralığı">
-                <button type="button" id="seg-nat-daily" class="active" onclick="setNationalPeriod('daily')">Günlük (7 Gün)</button>
-                <button type="button" id="seg-nat-monthly" onclick="setNationalPeriod('monthly')">Aylık (12 Ay)</button>
-                <button type="button" id="seg-nat-annual" onclick="setNationalPeriod('annual')">Yıllık (10 Yıl)</button>
-              </div>
-            </div>
-
-            <div class="nat-kpi-row" id="nat-kpi-row">
-              <div class="nat-kpi"><span class="nat-kpi-lbl">Canlı Ulusal Veri</span><strong class="mono">Yükleniyor...</strong></div>
-            </div>
-
-            <div class="nat-chart-wrap" id="nat-chart-wrap">
-              <svg id="national-svg" width="100%" height="198" viewBox="0 0 860 198" preserveAspectRatio="xMidYMid meet"></svg>
-              <div class="chart-tooltip" id="national-tooltip"></div>
-            </div>
-          </section>
-
+          </div>
           <!-- MAIN STUDIO: INPUT WORKBENCH + DATA VISUALIZATION STACK -->
-          <div class="studio-grid">
+          <div class="studio-grid" id="calculator-studio">
             <!-- LEFT: PRECISION INPUT WORKBENCH -->
             <section class="card no-print">
+              <div class="wb-progress-head">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="tag tag-emerald mono" id="wb-step-badge">Adım 1 / 5 · Ulaşım</span>
+                  <span style="font-size:12px;color:var(--ink-2);" id="wb-step-hint">Kaydırıcıları değiştir, sonucun sağda anında güncellensin.</span>
+                </div>
+                <button type="button" class="q-btn" onclick="loadPersona('ankara'); showToast('Varsayılan Ankara Aile profiline sıfırlandı.');">↺ Sıfırla</button>
+              </div>
+              <div class="wb-progress-track" aria-hidden="true"><div class="wb-progress-fill" id="wb-progress-fill" style="width:20%;"></div></div>
               <div class="workbench-tabs" role="tablist">
                 <button class="wb-tab active" onclick="setStep(0)" id="wt-0">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                  <span data-i18n="catTransport">Ulaşım</span>
+                  <span data-i18n="catTransport">1. Ulaşım</span>
                   <span class="tab-val" id="tv-transport">0.00t</span>
                 </button>
                 <button class="wb-tab" onclick="setStep(1)" id="wt-1">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                  <span data-i18n="catElec">Elektrik</span>
+                  <span data-i18n="catElec">2. Elektrik</span>
                   <span class="tab-val" id="tv-electricity">0.00t</span>
                 </button>
                 <button class="wb-tab" onclick="setStep(2)" id="wt-2">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-                  <span data-i18n="catHeat">Isınma</span>
+                  <span data-i18n="catHeat">3. Isınma</span>
                   <span class="tab-val" id="tv-heating">0.00t</span>
                 </button>
                 <button class="wb-tab" onclick="setStep(3)" id="wt-3">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
-                  <span data-i18n="catDiet">Beslenme</span>
+                  <span data-i18n="catDiet">4. Beslenme</span>
                   <span class="tab-val" id="tv-diet">0.00t</span>
                 </button>
                 <button class="wb-tab" onclick="setStep(4)" id="wt-4">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.78 1.78 0 0 0 0-1.78l-1.22-2.11"/><path d="m14 16-3 3 3 3"/></svg>
-                  <span data-i18n="catWaste">Atık</span>
+                  <span data-i18n="catWaste">5. Atık</span>
                   <span class="tab-val" id="tv-waste">0.00t</span>
                 </button>
               </div>
@@ -951,6 +779,13 @@
                 </div>
                 <input type="hidden" id="waste_household_size" value="3" />
               </div>
+
+              <!-- GUIDED STEP-BY-STEP FOOTER NAVIGATION -->
+              <div class="wb-step-footer" id="wb-step-footer">
+                <button type="button" class="icon-btn" id="wb-prev-btn" onclick="prevCalcStep()" disabled style="opacity:0.45;">← Önceki Adım</button>
+                <span class="mono" style="font-size:11.5px;color:var(--ink-3);" id="wb-step-counter">1 / 5</span>
+                <button type="button" class="btn-primary btn-emerald" id="wb-next-btn" onclick="nextCalcStep()">Sonraki: 2. Elektrik →</button>
+              </div>
             </section>
 
             <!-- RIGHT: INTERACTIVE VISUALIZATION STACK -->
@@ -1009,6 +844,233 @@
               </section>
             </div>
           </div>
+          <!-- 4-CARD TELEMETRY KPI ROW -->
+          <section class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span data-i18n="kpiAnnual">Yıllık Toplam Ayak İzi</span>
+                <span class="delta-pill delta-good" id="kpi-vs-tr">-23.6% TR</span>
+              </div>
+              <div class="kpi-main">
+                <div><span class="kpi-num tnum" id="kpi-total">0.00</span><span class="kpi-unit">t CO₂e</span></div>
+              </div>
+              <div class="kpi-foot">
+                <span id="kpi-paris">Paris 2050: 2.4×</span>
+                <span class="mono" id="kpi-kg-yr">0 kg/yıl</span>
+              </div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span data-i18n="kpiMonthly">Aylık Ortalama &amp; Mevsimsellik</span>
+                <span class="mono" style="font-size:11px;color:var(--ink-3);" id="kpi-daily">0 kg/gün</span>
+              </div>
+              <div class="kpi-main">
+                <div><span class="kpi-num tnum" id="kpi-mo">0.0</span><span class="kpi-unit">kg/ay</span></div>
+                <svg id="sparkline-svg" width="94" height="30" viewBox="0 0 94 30" aria-hidden="true"></svg>
+              </div>
+              <div class="kpi-foot">
+                <span data-i18n="kpiSeasonNote">Oca–Ara tahmini ısınma eğrisi</span>
+              </div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span data-i18n="kpiUnc">Belirsizlik Bandı (RSS)</span>
+                <span class="delta-pill delta-neutral" id="kpi-unc-pct">±16.3%</span>
+              </div>
+              <div class="kpi-main">
+                <div class="mono" style="font-size:21px;font-weight:700;letter-spacing:-0.02em;" id="kpi-rss">0.00 – 0.00 t</div>
+              </div>
+              <div class="kpi-foot">
+                <span data-i18n="kpiUncNote">Kareler toplamı (quadrature) yayılımı</span>
+              </div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span data-i18n="kpiPot">Azaltım Potansiyeli (İlk 3)</span>
+                <span class="delta-pill delta-good" id="kpi-pot-pct">-0%</span>
+              </div>
+              <div class="kpi-main">
+                <div><span class="kpi-num tnum" style="color:var(--accent);" id="kpi-pot-t">-0.00</span><span class="kpi-unit">t/yıl</span></div>
+                <a href="/what-if" class="icon-btn" style="height:26px;font-size:11px;padding:0 8px;text-decoration:none;" onclick="return handleNavLink(event, 'whatif')" data-i18n="kpiSimBtn">Simülatör →</a>
+              </div>
+              <div class="kpi-foot">
+                <span id="kpi-top-action" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ORGANIZED LIVE TÜRKİYE CLIMATE & NATIONAL DATA HUB -->
+          <section class="live-hub-wrap no-print" id="live-hub-section">
+            <div class="live-hub-head">
+              <div>
+                <h2 style="margin:0;font-size:16px;font-weight:800;letter-spacing:-0.02em;">🌍 Türkiye Canlı İklim Haritası &amp; Ulusal Veriler</h2>
+                <p style="margin:3px 0 0;font-size:12px;color:var(--ink-2);">81 ilin canlı hava/AQI/güneş verisi, 2050 yörüngen ve Türkiye günlük/aylık/yıllık emisyon grafikleri tek sekmede.</p>
+              </div>
+              <div class="seg" role="tablist" aria-label="Canlı veri görünümü">
+                <button type="button" id="hub-tab-map" class="active" onclick="setLiveHubTab('map')">🗺️ 81 İl &amp; 2050</button>
+                <button type="button" id="hub-tab-national" onclick="setLiveHubTab('national')">📊 Ulusal Veriler</button>
+                <button type="button" id="hub-tab-all" onclick="setLiveHubTab('all')">Tümü</button>
+              </div>
+            </div>
+          <!-- REAL-TIME OPEN-METEO & NOAA LIVE CLIMATE TELEMETRY STRIP -->
+          <section class="live-telemetry-bar no-print" id="live-telemetry-bar" aria-label="Canlı İklim ve Hava Kalitesi Telemetrisi">
+            <div class="lt-badge">
+              <span class="lt-dot" aria-hidden="true"></span>
+              <span class="mono" id="lt-source-tag">CANLI TELEMETRİ</span>
+            </div>
+            <div class="lt-items">
+              <div class="lt-pill" title="NOAA Mauna Loa Gözlemevi — Küresel Atmosferik CO₂ (Ücretsiz Canlı Veri)">
+                <span class="lt-lbl">NOAA Küresel CO₂</span>
+                <strong class="mono" id="lt-co2">429.2 ppm</strong>
+              </div>
+              <div class="lt-pill" title="Open-Meteo Canlı Meteoroloji & Güneş Işınımı">
+                <span class="lt-lbl" id="lt-city-lbl">Ankara Canlı</span>
+                <strong class="mono" id="lt-weather">Yükleniyor...</strong>
+              </div>
+              <div class="lt-pill" title="Open-Meteo Avrupa Hava Kalitesi İndeksi (EAQI), PM2.5 ve NO₂">
+                <span class="lt-lbl">Hava Kalitesi</span>
+                <strong class="mono" id="lt-aqi">EAQI —</strong>
+              </div>
+              <div class="lt-advice" id="lt-advice">
+                Canlı atmosfer, güneş ışınımı ve hava kalitesi verileri çekiliyor...
+              </div>
+            </div>
+            <button type="button" class="icon-btn" style="height:28px;font-size:11px;padding:0 9px;flex-shrink:0;" onclick="fetchLiveClimate(activeTrCity, true)" title="Canlı Veriyi Yenile">
+              <span>↻ Yenile</span>
+            </button>
+          </section>
+
+          <!-- INTERACTIVE INTELLIGENCE ROW: ALL 81 PROVINCES TÜRKİYE MAP + 2050 TRAJECTORY STUDIO -->
+          <section class="intel-grid no-print" id="live-hub-map-pane">
+            <!-- LEFT: INTERACTIVE 81-PROVINCE 3-MODE TÜRKİYE GEOGRAPHIC STUDIO -->
+            <div class="card viz-card" id="map-81-card">
+              <div class="viz-head" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <div class="viz-title" data-i18n="mapTitle">İnteraktif 81 İl Türkiye İklim, Rota &amp; GES Haritası</div>
+                  <div class="wb-sub" id="tr-city-note">81 ilin tamamı (01 Adana – 81 Düzce) · Tıklayın veya arayın: canlı hava/AQI, iklim profili, A→B rota veya GES hesabı.</div>
+                </div>
+                <div class="seg" role="tablist" aria-label="Harita çalışma modu">
+                  <button type="button" id="seg-map-climate" class="active" onclick="setMapMode('climate')">İklim (HDD)</button>
+                  <button type="button" id="seg-map-route" onclick="setMapMode('route')">Rota (A→B)</button>
+                  <button type="button" id="seg-map-solar" onclick="setMapMode('solar')">Güneş (GES)</button>
+                </div>
+              </div>
+              <!-- 81-PROVINCE SEARCH, SELECTOR & 7-REGION FILTER BAR -->
+              <div class="map-controls-bar">
+                <input type="text" id="tr-city-search" class="map-search-inp" placeholder="81 ilde ara (örn. Mardin, Rize, 34, Urfa)..." oninput="filterProvinceSearch(this.value)" />
+                <select id="tr-city-select" class="map-select" onchange="handleProvinceDropdown(this.value)" aria-label="81 İl Seçici">
+                  <option value="ankara">06 · Ankara (İç Anadolu)</option>
+                </select>
+              </div>
+              <div class="map-region-pills" id="map-region-pills">
+                <button type="button" class="reg-pill active" data-region="all" onclick="setMapRegion('all')">Tümü (81)</button>
+                <button type="button" class="reg-pill" data-region="Marmara" onclick="setMapRegion('Marmara')">Marmara</button>
+                <button type="button" class="reg-pill" data-region="Ege" onclick="setMapRegion('Ege')">Ege</button>
+                <button type="button" class="reg-pill" data-region="Akdeniz" onclick="setMapRegion('Akdeniz')">Akdeniz</button>
+                <button type="button" class="reg-pill" data-region="İç Anadolu" onclick="setMapRegion('İç Anadolu')">İç Anadolu</button>
+                <button type="button" class="reg-pill" data-region="Karadeniz" onclick="setMapRegion('Karadeniz')">Karadeniz</button>
+                <button type="button" class="reg-pill" data-region="Doğu Anadolu" onclick="setMapRegion('Doğu Anadolu')">Doğu</button>
+                <button type="button" class="reg-pill" data-region="Güneydoğu Anadolu" onclick="setMapRegion('Güneydoğu Anadolu')">Güneydoğu</button>
+              </div>
+              <div class="tr-map-wrap">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:11px;">
+                  <span class="mono" style="color:var(--ink-3);" id="map-mode-hint">Mod: 81 ilin tamamı aktif (HDD &amp; Canlı Telemetri)</span>
+                  <span class="tag tag-emerald mono" id="tr-city-badge">06 · Ankara · 3.200 HDD</span>
+                </div>
+                <svg id="tr-map-svg" viewBox="0 0 640 250" width="100%" height="218" role="img" aria-label="Türkiye 81-Province Interactive Map">
+                  <defs>
+                    <linearGradient id="trLandGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="rgba(16,185,129,0.22)"/>
+                      <stop offset="52%" stop-color="rgba(6,182,212,0.14)"/>
+                      <stop offset="100%" stop-color="rgba(56,189,248,0.20)"/>
+                    </linearGradient>
+                    <filter id="cityGlow" x="-50%" y="-50%" width="200%" height="200%">
+                      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+                      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                  </defs>
+                  <!-- Subtle Geo Coordinate Grid -->
+                  <g stroke="var(--border)" stroke-width="0.6" stroke-dasharray="2 4">
+                    <line x1="0" y1="70" x2="640" y2="70"/><line x1="0" y1="140" x2="640" y2="140"/><line x1="0" y1="210" x2="640" y2="210"/>
+                    <line x1="160" y1="0" x2="160" y2="250"/><line x1="320" y1="0" x2="320" y2="250"/><line x1="480" y1="0" x2="480" y2="250"/>
+                  </g>
+                  <!-- Thrace + Marmara + Detailed Anatolian Coastline -->
+                  <path d="M52,62 L78,34 L126,42 L152,60 L132,74 L94,76 L72,82 Z"
+                        fill="url(#trLandGrad)" stroke="var(--accent-border)" stroke-width="1.4" stroke-linejoin="round"/>
+                  <path d="M108,86 L154,70 L196,64 L256,42 L318,34 L388,46 L448,54 L512,50 L574,40 L608,64 L616,112 L606,162 L582,196 L516,192 L454,196 L402,202 L374,220 L348,204 L294,218 L242,226 L194,210 L146,214 L98,196 L72,164 L66,122 L86,98 Z"
+                        fill="url(#trLandGrad)" stroke="var(--accent-border)" stroke-width="1.5" stroke-linejoin="round"/>
+                  <!-- Lake Van & Salt Lake -->
+                  <ellipse cx="566" cy="136" rx="14" ry="8" fill="rgba(56,189,248,0.28)" stroke="rgba(56,189,248,0.5)" stroke-width="0.8"/>
+                  <ellipse cx="294" cy="136" rx="7" ry="11" fill="rgba(56,189,248,0.22)" stroke="rgba(56,189,248,0.4)" stroke-width="0.7"/>
+                  <!-- Regional Intercity Grid Lines -->
+                  <g stroke="var(--accent)" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="3 4" fill="none">
+                    <path d="M148,64 L182,72 L278,104 L368,138 L552,98"/>
+                    <path d="M148,64 L146,96 L86,148 L208,198 L270,164 L278,104"/>
+                    <path d="M270,164 L362,194 L430,190 L552,98"/>
+                    <path d="M278,104 L396,54 L502,62"/>
+                  </g>
+                  <!-- Active Route Arc Layer -->
+                  <g id="tr-route-layer"></g>
+                  <!-- 16 City Nodes -->
+                  <g id="tr-city-nodes"></g>
+                </svg>
+                <div class="chart-tooltip" id="map-tooltip"></div>
+              </div>
+              <!-- Dynamic Map Action Output (Route 4-Mode Comparison or Solar GES Payback) -->
+              <div class="map-result-bar hidden" id="map-result-bar"></div>
+            </div>
+
+            <!-- RIGHT: INTERACTIVE 2026-2050 TRAJECTORY & 12-MONTH SEASONALITY STUDIO -->
+            <div class="card viz-card">
+              <div class="viz-head" style="margin-bottom:10px;">
+                <div>
+                  <div class="viz-title" id="traj-title">2026–2050 Kümülatif Karbon Yörüngesi</div>
+                  <div class="wb-sub" id="traj-sub">Mevcut rotanız vs optimize What-If rotanız ve Paris 1.5°C koridoru (fareyle yıl seçin).</div>
+                </div>
+                <div class="seg">
+                  <button type="button" id="seg-traj-2050" class="active" onclick="setTrajMode('2050')">2050 Yörüngesi</button>
+                  <button type="button" id="seg-traj-season" onclick="setTrajMode('season')">12 Ay Türkiye</button>
+                </div>
+              </div>
+              <div class="traj-wrap" id="traj-wrap">
+                <svg id="traj-svg" viewBox="0 0 560 196" width="100%" height="196"></svg>
+                <div class="chart-tooltip" id="traj-tooltip"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TÜRKİYE NATIONAL LIVE DATA CENTER (GÜNLÜK · AYLIK · YILLIK) -->
+          <section class="card viz-card no-print hidden" id="national-data-card">
+            <div class="viz-head" style="margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div class="viz-title" style="font-size:15px;">Türkiye Ulusal İklim &amp; Sera Gazı Veri Merkezi</div>
+                  <span class="tag tag-emerald mono" id="nat-source-pill">CANLI · WORLD BANK + OPEN-METEO</span>
+                </div>
+                <div class="wb-sub" id="nat-sub">Türkiye'nin günlük canlı emisyon/AQI nabzı, son 12 aylık gerçek mevsimsel yükü ve World Bank 10 yıllık ulusal sera gazı envanteri (0 TL · açık veri).</div>
+              </div>
+              <div class="seg" role="tablist" aria-label="Türkiye ulusal veri zaman aralığı">
+                <button type="button" id="seg-nat-daily" class="active" onclick="setNationalPeriod('daily')">Günlük (7 Gün)</button>
+                <button type="button" id="seg-nat-monthly" onclick="setNationalPeriod('monthly')">Aylık (12 Ay)</button>
+                <button type="button" id="seg-nat-annual" onclick="setNationalPeriod('annual')">Yıllık (10 Yıl)</button>
+              </div>
+            </div>
+
+            <div class="nat-kpi-row" id="nat-kpi-row">
+              <div class="nat-kpi"><span class="nat-kpi-lbl">Canlı Ulusal Veri</span><strong class="mono">Yükleniyor...</strong></div>
+            </div>
+
+            <div class="nat-chart-wrap" id="nat-chart-wrap">
+              <svg id="national-svg" width="100%" height="198" viewBox="0 0 860 198" preserveAspectRatio="xMidYMid meet"></svg>
+              <div class="chart-tooltip" id="national-tooltip"></div>
+            </div>
+          </section>
+
+          </section>
+
         </div>
 
         <!-- VIEW 2: MULTI-SCENARIO WHAT-IF SIMULATION STUDIO -->
@@ -2079,7 +2141,7 @@
   </button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/studio3d.js?v=20261202k"></script>
-  <script src="/static/app.js?v=20261202k"></script>
+  <script src="/static/studio3d.js?v=20261202m"></script>
+  <script src="/static/app.js?v=20261202m"></script>
 </body>
 </html>

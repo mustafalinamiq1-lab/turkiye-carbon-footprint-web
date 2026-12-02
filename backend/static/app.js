@@ -2,9 +2,9 @@
 
 const I18N = {
   tr: {
-    brandTag: "Emisyon Stüdyosu", sideWorkspace: "Çalışma Alanı",
-    navOverview: "Genel Bakış", navWhatIf: "What-If Simülatör", navAudit: "Hesaplama Dökümü",
-    navRegistry: "Faktör Defteri", navPrivacy: "Kıyaslama & KVKK", navAcademic: "Tez & Metodoloji", navAbout: "Site Hakkında", navKarbonAi: "KarbonAI & 3D", cmdSearch: "Hızlı ara...",
+    brandTag: "Emisyon Stüdyosu", sideWorkspace: "Hesapla & Azalt",
+    navOverview: "Hesapla", navWhatIf: "Azaltım Simülatörü", navAudit: "Detaylı Döküm",
+    navRegistry: "Faktör Defteri", navPrivacy: "Geçmiş & KVKK", navAcademic: "Tez & Metodoloji", navAbout: "Site Hakkında", navKarbonAi: "KarbonAI & 3D", cmdSearch: "Hızlı ara...",
     acadTitle: "Türkiye'ye Özgü Yaşam Tarzı Emisyonları İçin Kişisel Karbon Ayak İzi Hesaplama Sistemi",
     eqTreesLbl: "Dengelemek için yıllık yetişkin ağaç", eqIceLbl: "Yıllık Arktik buz kaybı eşdeğeri", eqKmLbl: "Benzinli otomobil sürüş eşdeğeri",
     coachTitle: "AKILLI İKLİM KOÇU", mapTitle: "İnteraktif Türkiye Bölgesel İklim & Tüketim Haritası",
@@ -14,9 +14,9 @@ const I18N = {
     btnSaveShort: "Kaydet", btnLogout: "Çıkış Yap", btnCopy: "Paylaş", anonBadge: "Anonim Mod · KVKK 6698",
     pStudent: "İstanbul Öğrenci", pAnkara: "Ankara Aile", pIzmir: "İzmir Sık Uçan", pEco: "Düşük Karbon", pAnatolia: "Anadolu (LPG+Kömür)",
     kpiAnnual: "Yıllık Toplam Ayak İzi", kpiMonthly: "Aylık Ortalama & Mevsimsellik", kpiSeasonNote: "Oca–Ara tahmini mevsimsel eğri",
-    kpiUnc: "Belirsizlik Bandı (RSS)", kpiUncNote: "Kareler toplamı (quadrature) yayılımı",
+    kpiUnc: "Hata Payı Aralığı (RSS)", kpiUncNote: "Bilimsel güven aralığı (IPCC RSS)",
     kpiPot: "Azaltım Potansiyeli (İlk 3)", kpiSimBtn: "Simülatör →",
-    catTransport: "Ulaşım", catElec: "Elektrik", catHeat: "Isınma", catDiet: "Beslenme", catWaste: "Atık",
+    catTransport: "1. Ulaşım", catElec: "2. Elektrik", catHeat: "3. Isınma", catDiet: "4. Beslenme", catWaste: "5. Atık",
     hTransport: "Bireysel ve Toplu Ulaşım Parametreleri", nTransport: "Kaydırma çubukları ve rota kısayolları ile anlık modelleme.",
     carFuelLbl: "Otomobil Yakıt Tipi", fuelPetrol: "Benzin", fuelDiesel: "Dizel", fuelHybrid: "Hibrit", fuelEv: "Elektrikli (BEV)", fuelNone: "Araç Yok",
     carKmLbl: "Otomobil Mesafesi", carOccLbl: "Araç Doluluğu", unitPpl: "kişi",
@@ -332,7 +332,21 @@ window.addEventListener("resize", () => {
 });
 function jumpToLiveMap() {
   switchView("overview", true);
+  setLiveHubTab("map");
   setTimeout(() => document.querySelector(".tr-map-wrap")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+}
+function scrollToCalculator() {
+  if (currentView !== "overview") switchView("overview", true);
+  setTimeout(() => $("calculator-studio")?.scrollIntoView({ behavior: "smooth", block: "start" }), 40);
+}
+function setLiveHubTab(tab) {
+  ["map", "national", "all"].forEach(k => $(`hub-tab-${k}`)?.classList.toggle("active", k === tab));
+  $("live-hub-map-pane")?.classList.toggle("hidden", tab === "national");
+  const natEl = $("national-data-card");
+  if (natEl) {
+    const allowed = siteConfigState?.flags?.national_data_center !== false;
+    natEl.classList.toggle("hidden", !allowed || tab === "map");
+  }
 }
 function switchView(v, updateUrl = true) {
   const target = VIEW_KEYS[v] ? v : "overview";
@@ -378,11 +392,49 @@ window.addEventListener("popstate", () => {
   switchView(resolveViewFromPath(window.location.pathname), false);
 });
 
+const STEP_META = [
+  { nameTr: "1. Ulaşım", nameEn: "1. Transport", hintTr: "Aracını, toplu taşımayı ve yıllık uçuşlarını ayarla." },
+  { nameTr: "2. Elektrik", nameEn: "2. Electricity", hintTr: "Aylık elektrik kWh (veya TL faturanı) ve hane sayısını gir." },
+  { nameTr: "3. Isınma", nameEn: "3. Heating", hintTr: "Doğalgaz, LPG tüp veya kömür tüketimini belirt." },
+  { nameTr: "4. Beslenme", nameEn: "4. Diet", hintTr: "Sana en yakın beslenme düzenini tek tıkla seç." },
+  { nameTr: "5. Atık", nameEn: "5. Waste", hintTr: "Haftalık ev atığı ve geri dönüşüm oranını seç — son adım!" }
+];
+
 function setStep(idx) {
-  currentStep = idx;
+  currentStep = Math.max(0, Math.min(4, Number(idx) || 0));
   for (let i = 0; i < 5; i++) {
-    $(`step-${i}`).classList.toggle("hidden", i !== idx);
-    $(`wt-${i}`).classList.toggle("active", i === idx);
+    $(`step-${i}`)?.classList.toggle("hidden", i !== currentStep);
+    $(`wt-${i}`)?.classList.toggle("active", i === currentStep);
+  }
+  const m = STEP_META[currentStep];
+  if ($("wb-step-badge")) $("wb-step-badge").textContent = `Adım ${currentStep + 1} / 5 · ${lang === "tr" ? m.nameTr : m.nameEn}`;
+  if ($("wb-step-hint")) $("wb-step-hint").textContent = m.hintTr;
+  if ($("wb-progress-fill")) $("wb-progress-fill").style.width = `${(currentStep + 1) * 20}%`;
+  if ($("wb-step-counter")) $("wb-step-counter").textContent = `${currentStep + 1} / 5`;
+  const prevBtn = $("wb-prev-btn");
+  if (prevBtn) {
+    prevBtn.disabled = currentStep === 0;
+    prevBtn.style.opacity = currentStep === 0 ? "0.42" : "1";
+  }
+  const nextBtn = $("wb-next-btn");
+  if (nextBtn) {
+    nextBtn.textContent = currentStep < 4
+      ? `Sonraki: ${STEP_META[currentStep + 1].nameTr} →`
+      : "✨ Tamamla & Azaltım Planı Yap →";
+  }
+}
+
+function prevCalcStep() {
+  if (currentStep > 0) setStep(currentStep - 1);
+}
+
+function nextCalcStep() {
+  if (currentStep < 4) {
+    setStep(currentStep + 1);
+    $("calculator-studio")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } else {
+    switchView("whatif", true);
+    showToast("Harika! Şimdi ayak izini nasıl düşürebileceğini simüle edebilirsin.");
   }
 }
 
@@ -3440,7 +3492,8 @@ function executeAiAction(idx) {
     document.querySelector(".tr-map-wrap")?.scrollIntoView({ behavior: "smooth", block: "center" });
   } else if (act.type === "open_national") {
     switchView("overview");
-    $("national-data-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setLiveHubTab("national");
+    setTimeout(() => $("national-data-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
   } else if (act.type === "switch_view" && act.view) {
     switchView(act.view);
   } else if (act.type === "export_pdf") {
@@ -3829,7 +3882,8 @@ function applySiteConfig(cfg) {
   // 1) Toggle live platform sections cleanly
   $("live-telemetry-bar")?.classList.toggle("hidden", f.live_telemetry_bar === false);
   $("map-81-card")?.classList.toggle("hidden", f.turkiye_map_81 === false);
-  $("national-data-card")?.classList.toggle("hidden", f.national_data_center === false);
+  const natTabActive = $("hub-tab-national")?.classList.contains("active") || $("hub-tab-all")?.classList.contains("active");
+  $("national-data-card")?.classList.toggle("hidden", f.national_data_center === false || !natTabActive);
   $("radar-card")?.classList.toggle("hidden", f.radar_chart === false);
   $("mc-card")?.classList.toggle("hidden", f.monte_carlo === false);
   $("btn-climate-passport")?.classList.toggle("hidden", f.climate_passport_png === false);
