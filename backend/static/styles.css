@@ -4668,6 +4668,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .exec-header.flagship-hero {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 20px;
   padding: 2px 0 24px 0;
   background: transparent;
@@ -4678,6 +4679,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   overflow: visible;
 }
 .exec-top-row {
+  width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 32px;
@@ -4745,10 +4747,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .exec-insight strong { color: var(--ink); font-weight: 600; }
 
 .exec-bars {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 }
+.exec-bars .budget-meter { width: 100%; }
+.exec-stats-strip {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  gap: 0;
+}
+#hero-live-ticker { display: none !important; }
 .hero-share-bar {
   height: 5px;
   gap: 2px;
@@ -4928,8 +4941,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .workbench-tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 22px;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 0 20px;
   background: transparent;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
@@ -4939,15 +4953,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .wb-tab {
   flex: 0 0 auto;
   flex-direction: row;
-  gap: 7px;
-  padding: 11px 10px;
+  gap: 5px;
+  padding: 11px 6px;
   margin-bottom: -1px;
   border: none;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
 }
 .wb-tab:hover {
@@ -5039,6 +5053,11 @@ input[type="range"].pro-range::-webkit-slider-thumb {
 .telemetry-rail { gap: 20px; }
 .viz-card { padding: 20px 22px; }
 .viz-title { font-size: 14px; font-weight: 600; letter-spacing: -0.015em; }
+.leg-row { padding: 6px 6px; }
+.leg-row .mono { white-space: nowrap; flex-shrink: 0; }
+.donut-wrap { grid-template-columns: 162px minmax(0, 1fr); gap: 14px; }
+.donut-svg-box { width: 162px; height: 162px; }
+.donut-svg-box svg { width: 162px; height: 162px; }
 .rec-item {
   border-radius: 8px;
   background: transparent;
