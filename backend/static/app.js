@@ -94,11 +94,11 @@ const I18N = {
 };
 
 const CAT_COLORS = {
-  transport: "#10b981",
-  electricity: "#2563eb",
-  heating: "#f59e0b",
-  diet: "#06b6d4",
-  waste: "#8b5cf6"
+  transport: "#1f8a5b",
+  electricity: "#2f6fd6",
+  heating: "#c97a1e",
+  diet: "#217a8a",
+  waste: "#7c5cc4"
 };
 const CAT_KEYS = { transport: "catTransport", electricity: "catElec", heating: "catHeat", diet: "catDiet", waste: "catWaste" };
 const VIEW_KEYS = { overview: "navOverview", whatif: "navWhatIf", audit: "navAudit", registry: "navRegistry", privacy: "navPrivacy", academic: "navAcademic", about: "navAbout", karbonai: "navKarbonAi", location: "navLocation" };
@@ -185,6 +185,8 @@ function escHtml(v) {
 function applyTheme() {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("karbontr_theme_v2", theme);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0A0A0B" : "#F7F7F5");
   $("icon-moon")?.classList.toggle("hidden", theme === "dark");
   $("icon-sun")?.classList.toggle("hidden", theme !== "dark");
   if ($("theme-lbl")) $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
@@ -428,32 +430,32 @@ function startAuthAuroraCanvas() {
     t += 0.016;
     ctx.clearRect(0, 0, w, h);
 
-    // Drifting emerald & cyan aurora blobs
+    // Subtle architectural charcoal glow (zero neon AI aurora)
     const g1 = ctx.createRadialGradient(
-      w * (0.3 + Math.sin(t * 0.7) * 0.22), h * (0.25 + Math.cos(t * 0.5) * 0.16), 10,
-      w * 0.35, h * 0.3, w * 0.85
+      w * (0.28 + Math.sin(t * 0.45) * 0.14), h * (0.22 + Math.cos(t * 0.35) * 0.10), 10,
+      w * 0.32, h * 0.25, w * 0.9
     );
-    g1.addColorStop(0, "rgba(16, 185, 129, 0.34)");
-    g1.addColorStop(1, "rgba(16, 185, 129, 0)");
+    g1.addColorStop(0, "rgba(255, 255, 255, 0.06)");
+    g1.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = g1;
     ctx.fillRect(0, 0, w, h);
 
     const g2 = ctx.createRadialGradient(
-      w * (0.75 + Math.cos(t * 0.6) * 0.18), h * (0.78 + Math.sin(t * 0.45) * 0.14), 10,
-      w * 0.7, h * 0.75, w * 0.75
+      w * (0.76 + Math.cos(t * 0.4) * 0.12), h * (0.8 + Math.sin(t * 0.32) * 0.10), 10,
+      w * 0.72, h * 0.78, w * 0.78
     );
-    g2.addColorStop(0, "rgba(6, 182, 212, 0.26)");
-    g2.addColorStop(1, "rgba(6, 182, 212, 0)");
+    g2.addColorStop(0, "rgba(52, 179, 126, 0.09)");
+    g2.addColorStop(1, "rgba(52, 179, 126, 0)");
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, w, h);
 
-    // Update & draw constellation nodes
+    // Update & draw precision geometric constellation
     for (const p of pts) {
-      p.x = (p.x + p.vx + 1) % 1;
-      p.y = (p.y + p.vy + 1) % 1;
+      p.x = (p.x + p.vx * 0.7 + 1) % 1;
+      p.y = (p.y + p.vy * 0.7 + 1) % 1;
     }
-    ctx.strokeStyle = "rgba(52, 211, 153, 0.16)";
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = "rgba(244, 244, 245, 0.09)";
+    ctx.lineWidth = 0.75;
     for (let i = 0; i < pts.length; i++) {
       const ax = pts[i].x * w, ay = pts[i].y * h;
       for (let j = i + 1; j < pts.length; j++) {
@@ -464,8 +466,8 @@ function startAuthAuroraCanvas() {
         }
       }
       ctx.beginPath();
-      ctx.arc(ax, ay, pts[i].r, 0, Math.PI * 2);
-      ctx.fillStyle = i % 2 === 0 ? "rgba(52,211,153,0.75)" : "rgba(34,211,238,0.68)";
+      ctx.arc(ax, ay, pts[i].r * 0.85, 0, Math.PI * 2);
+      ctx.fillStyle = i % 5 === 0 ? "rgba(52, 179, 126, 0.65)" : "rgba(244, 244, 245, 0.34)";
       ctx.fill();
     }
   }
@@ -3401,34 +3403,33 @@ function initCarbonGlobe() {
     }
     ctx.clearRect(0, 0, W, H);
     const total = displayedTotal || 4.89;
+    const isLight = theme === "light";
     const isHigh = total > 7.5;
     const isMid = total > 3.5 && total <= 7.5;
-    const rgb = isHigh ? "251,113,133" : (isMid ? "245,158,11" : "16,185,129");
-    const rgb2 = "6,182,212";
+    const rgb = isHigh
+      ? (isLight ? "190,18,60" : "230,106,124")
+      : (isMid ? (isLight ? "180,83,9" : "226,160,63") : (isLight ? "20,122,82" : "52,179,126"));
+    const wireRgb = isLight ? "24,24,27" : "244,244,245";
 
-    // Outer Atmospheric Halo
-    const glow = ctx.createRadialGradient(cx, cy, R * 0.35, cx, cy, R * 1.48);
-    glow.addColorStop(0, `rgba(${rgb}, 0.26)`);
-    glow.addColorStop(0.65, `rgba(${rgb2}, 0.09)`);
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R * 1.48, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Sphere Body
-    const sphereGrad = ctx.createRadialGradient(cx - 34, cy - 34, 16, cx, cy, R);
-    sphereGrad.addColorStop(0, `rgba(${rgb}, 0.34)`);
-    sphereGrad.addColorStop(0.55, `rgba(${rgb2}, 0.14)`);
-    sphereGrad.addColorStop(1, "rgba(5, 10, 18, 0.55)");
+    // Subtle Editorial Sphere Body (Theme-Aware, Zero Neon Haze)
+    const sphereGrad = ctx.createRadialGradient(cx - 38, cy - 38, 14, cx, cy, R);
+    if (isLight) {
+      sphereGrad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+      sphereGrad.addColorStop(0.68, "rgba(244, 244, 241, 0.92)");
+      sphereGrad.addColorStop(1, "rgba(228, 228, 223, 0.88)");
+    } else {
+      sphereGrad.addColorStop(0, "rgba(39, 39, 44, 0.72)");
+      sphereGrad.addColorStop(0.68, "rgba(20, 20, 24, 0.85)");
+      sphereGrad.addColorStop(1, "rgba(10, 10, 12, 0.96)");
+    }
     ctx.fillStyle = sphereGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fill();
 
-    // Wireframe Latitudes
-    ctx.strokeStyle = `rgba(${rgb}, 0.34)`;
-    ctx.lineWidth = 1.15;
+    // Precision Swiss Wireframe Latitudes
+    ctx.strokeStyle = `rgba(${wireRgb}, ${isLight ? 0.13 : 0.14})`;
+    ctx.lineWidth = 1;
     for (let lat = -60; lat <= 60; lat += 30) {
       const rad = (lat * Math.PI) / 180;
       const y = cy + Math.sin(rad) * R;
@@ -3442,31 +3443,35 @@ function initCarbonGlobe() {
     for (let i = 0; i < 6; i++) {
       const a = rot + (i * Math.PI) / 6;
       const rx = Math.abs(Math.cos(a)) * R;
-      ctx.strokeStyle = `rgba(${i % 2 === 0 ? rgb : rgb2}, 0.32)`;
+      ctx.strokeStyle = i === 0
+        ? `rgba(${rgb}, ${isLight ? 0.45 : 0.48})`
+        : `rgba(${wireRgb}, ${isLight ? 0.12 : 0.13})`;
       ctx.beginPath();
       ctx.ellipse(cx, cy, Math.max(2, rx), R, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Crisp Rim Ring
-    ctx.strokeStyle = `rgba(${rgb}, 0.72)`;
-    ctx.lineWidth = 2;
+    // Crisp Architectural Rim Ring
+    ctx.strokeStyle = `rgba(${wireRgb}, ${isLight ? 0.22 : 0.24})`;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Orbiting CO2 Telemetry Particles (count & velocity react to footprint)
-    const activeCount = Math.min(particles.length, Math.max(12, Math.round(total * 4.5)));
-    const velMult = Math.min(2.6, 0.7 + total * 0.14);
+    // Orbiting Telemetry Dots (restrained Swiss precision)
+    const activeCount = Math.min(particles.length, Math.max(10, Math.round(total * 3.8)));
+    const velMult = Math.min(2.1, 0.65 + total * 0.11);
     for (let i = 0; i < activeCount; i++) {
       const p = particles[i];
       p.angle += p.speed * velMult;
       const px = cx + Math.cos(p.angle) * p.orbit;
       const py = cy + Math.sin(p.angle) * p.orbit * 0.38 + Math.sin(p.angle + p.tilt) * 44 * p.tilt;
       const depth = (Math.sin(p.angle) + 1) / 2;
-      ctx.fillStyle = `rgba(${i % 3 === 0 ? rgb2 : rgb}, ${(0.25 + depth * 0.75).toFixed(2)})`;
+      ctx.fillStyle = i % 3 === 0
+        ? `rgba(${rgb}, ${(0.35 + depth * 0.6).toFixed(2)})`
+        : `rgba(${wireRgb}, ${(0.18 + depth * 0.42).toFixed(2)})`;
       ctx.beginPath();
-      ctx.arc(px, py, p.size * (0.7 + depth * 0.5), 0, Math.PI * 2);
+      ctx.arc(px, py, p.size * (0.62 + depth * 0.42), 0, Math.PI * 2);
       ctx.fill();
     }
 
