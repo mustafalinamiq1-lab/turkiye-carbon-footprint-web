@@ -150,7 +150,7 @@ const BENCHMARK_MATRIX = [
 ];
 
 let lang = "tr";
-let theme = localStorage.getItem("karbontr_theme_v2") || "dark";
+let theme = localStorage.getItem("karbontr_theme_v2") || "light";
 let activeTrCity = "ankara";
 let trajMode = "2050";
 let currentView = "overview";
@@ -186,7 +186,7 @@ function applyTheme() {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("karbontr_theme_v2", theme);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0A0A0B" : "#F7F7F5");
+  if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#09090B" : "#FFFFFF");
   $("icon-moon")?.classList.toggle("hidden", theme === "dark");
   $("icon-sun")?.classList.toggle("hidden", theme !== "dark");
   if ($("theme-lbl")) $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
