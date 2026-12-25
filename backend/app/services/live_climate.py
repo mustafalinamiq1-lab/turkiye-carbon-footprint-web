@@ -18,7 +18,7 @@ from .ai_nlp_model import TURKIYE_CITIES, fold_tr
 
 logger = logging.getLogger(__name__)
 
-_UA = {"User-Agent": "KarbonTR-PRO/8.0 (https://karbontr-web.onrender.com)"}
+_UA = {"User-Agent": "KarbonTR-PRO/9.0 (https://karbontr.vercel.app)"}
 
 
 def _eaqi_label(aqi: float | None, is_tr: bool = True) -> tuple[str, str]:

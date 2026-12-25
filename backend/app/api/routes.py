@@ -5,6 +5,8 @@ from __future__ import annotations
 import csv
 import hmac
 import io
+import os
+import secrets
 import statistics
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -148,6 +150,9 @@ def _save_site_config_key(db: Session, key: str, value: dict[str, Any], actor_em
     db.commit()
 
 
+_DELETED_USER_KEYS: set[tuple[int, str]] = set()
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
@@ -159,12 +164,42 @@ def get_current_user(
     try:
         payload = decode_access_token(credentials.credentials)
         user_id = int(payload["sub"])
+        email_claim = str(payload.get("email") or "").strip().lower()
+        name_claim = str(payload.get("name") or "").strip()
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token."
         ) from exc
 
     user = db.get(User, user_id)
+    if (
+        user is None
+        and email_claim
+        and (user_id, email_claim) not in _DELETED_USER_KEYS
+        and os.environ.get("VERCEL") == "1"
+        and "sqlite" in settings.database_url
+    ):
+        # On Vercel serverless cold starts, /tmp SQLite resets across instances;
+        # gracefully rehydrate verified JWT sessions so users are never logged out mid-chat.
+        existing_by_email = db.query(User).filter(User.email == email_claim).first()
+        if existing_by_email is not None:
+            return existing_by_email
+        user = User(
+            id=user_id,
+            email=email_claim,
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+            display_name=name_claim or email_claim.split("@")[0],
+            preferred_language="tr",
+            email_verified=True,
+            is_admin=email_claim in settings.admin_emails,
+        )
+        db.add(user)
+        try:
+            db.commit()
+            db.refresh(user)
+        except Exception:
+            db.rollback()
+            user = db.query(User).filter(User.email == email_claim).first()
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found.")
     return user
@@ -559,11 +594,12 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenRe
     db.add(user)
     db.commit()
     db.refresh(user)
+    _DELETED_USER_KEYS.discard((user.id, email_norm))
 
     delivery, delivery_err = send_verification_email_detailed(
         user.email, user.display_name, code, user.preferred_language
     )
-    token = create_access_token(user.id, user.email)
+    token = create_access_token(user.id, user.email, user.display_name or "")
     return AuthTokenResponse(
         access_token=token,
         user=_build_user_profile(user),
@@ -674,7 +710,7 @@ def login(req: LoginRequest, db: Session = Depends(get_db)) -> AuthTokenResponse
         user.is_admin = True
         db.commit()
         db.refresh(user)
-    token = create_access_token(user.id, user.email)
+    token = create_access_token(user.id, user.email, user.display_name or "")
     return AuthTokenResponse(
         access_token=token,
         user=_build_user_profile(user),
@@ -818,6 +854,7 @@ def kvkk_delete_account(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """KVKK Art. 7 & Art. 11: permanently erase user account and all linked calculations."""
+    _DELETED_USER_KEYS.add((user.id, user.email.strip().lower()))
     db.delete(user)
     db.commit()
     return {
@@ -1331,6 +1368,7 @@ def admin_create_user(
     db.add(user)
     db.commit()
     db.refresh(user)
+    _DELETED_USER_KEYS.discard((user.id, email_norm))
     _record_audit(
         db,
         admin.email,

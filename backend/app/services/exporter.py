@@ -122,19 +122,26 @@ def generate_csv_report(result: CalculationResult, language: str = "tr") -> byte
 
 
 def _register_unicode_fonts() -> tuple[str, str]:
-    """Register a Turkish-capable TrueType font pair (regular, bold) if available on OS."""
+    """Register a Turkish-capable TrueType font pair (bundled first for Vercel Linux, then OS fallback)."""
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
+    bundled_dir = Path(__file__).resolve().parent.parent / "assets" / "fonts"
     candidates = [
-        (Path("C:/Windows/Fonts/arial.ttf"), Path("C:/Windows/Fonts/arialbd.ttf"), "KarbonTRReg", "KarbonTRBold"),
-        (Path("C:/Windows/Fonts/segoeui.ttf"), Path("C:/Windows/Fonts/segoeuib.ttf"), "KarbonTRReg", "KarbonTRBold"),
+        (
+            bundled_dir / "DejaVuSans.ttf",
+            bundled_dir / "DejaVuSans-Bold.ttf",
+            "KarbonTRReg",
+            "KarbonTRBold",
+        ),
         (
             Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
             Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
             "KarbonTRReg",
             "KarbonTRBold",
         ),
+        (Path("C:/Windows/Fonts/arial.ttf"), Path("C:/Windows/Fonts/arialbd.ttf"), "KarbonTRReg", "KarbonTRBold"),
+        (Path("C:/Windows/Fonts/segoeui.ttf"), Path("C:/Windows/Fonts/segoeuib.ttf"), "KarbonTRReg", "KarbonTRBold"),
     ]
     for reg_path, bold_path, reg_name, bold_name in candidates:
         if reg_path.is_file():

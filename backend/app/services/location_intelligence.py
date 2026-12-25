@@ -285,7 +285,7 @@ def _fetch_overpass_parks(lat: float, lon: float, province: str) -> list[dict[st
     return spots[:8]
 
 
-_UA = {"User-Agent": "KarbonTR-PRO/8.0 (https://karbontr-web.onrender.com)"}
+_UA = {"User-Agent": "KarbonTR-PRO/9.0 (https://karbontr.vercel.app)"}
 
 
 def _met_symbol_to_tr(sym: str) -> str:

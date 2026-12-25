@@ -186,7 +186,7 @@ function applyTheme() {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("karbontr_theme_v2", theme);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#09090B" : "#FFFFFF");
+  if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#07080B" : "#FFFFFF");
   $("icon-moon")?.classList.toggle("hidden", theme === "dark");
   $("icon-sun")?.classList.toggle("hidden", theme !== "dark");
   if ($("theme-lbl")) $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
@@ -485,64 +485,91 @@ let _themeAnimTimer = null;
 function toggleTheme(ev) {
   const nextTheme = theme === "light" ? "dark" : "light";
   const root = document.documentElement;
-  let x = window.innerWidth * 0.5;
-  let y = window.innerHeight * 0.5;
+  const tBtn = $("theme-btn");
+  const btnRect = tBtn ? tBtn.getBoundingClientRect() : null;
+  let x = window.innerWidth - 90;
+  let y = 48;
   if (ev && typeof ev.clientX === "number" && (ev.clientX > 0 || ev.clientY > 0)) {
     x = ev.clientX;
     y = ev.clientY;
-  } else {
-    const btnRect = document.querySelector(".side-theme-btn")?.getBoundingClientRect();
-    if (btnRect && btnRect.width > 0) {
-      x = btnRect.left + btnRect.width / 2;
-      y = btnRect.top + btnRect.height / 2;
-    }
+  } else if (btnRect && btnRect.width > 0) {
+    x = btnRect.left + btnRect.width / 2;
+    y = btnRect.top + btnRect.height / 2;
   }
   playThemeWhoosh(nextTheme === "dark");
 
-  // 100% GPU compositor-only ripple (transform + opacity only — ZERO repaint lag!)
-  const wave = $("theme-ripple-wave");
-  if (wave) {
-    wave.classList.remove("active", "to-dark", "to-light");
-    wave.style.setProperty("--tx", `${Math.round(x)}px`);
-    wave.style.setProperty("--ty", `${Math.round(y)}px`);
-    void wave.offsetWidth;
-    wave.classList.add(nextTheme === "dark" ? "to-dark" : "to-light", "active");
+  // ReconLab Zero-Freeze 120FPS Pure-GPU Theme Morph + Burst Veil
+  root.style.setProperty("--theme-x", `${Math.round(x)}px`);
+  root.style.setProperty("--theme-y", `${Math.round(y)}px`);
+  const veil = document.createElement("div");
+  veil.className = "theme-burst-veil";
+  document.body.appendChild(veil);
+  root.classList.add("theme-morph");
+
+  if (tBtn) {
+    tBtn.classList.remove("theme-spinning");
+    void tBtn.offsetWidth;
+    tBtn.classList.add("theme-spinning");
   }
 
-  const tBtn = $("theme-btn");
-  tBtn?.classList.add("theme-spin");
-
-  // Single-frame instant CSS var swap avoids 30-frame backdrop-filter repaint storm!
-  root.classList.add("theme-instant-swap");
-  theme = nextTheme;
-  applyTheme();
   requestAnimationFrame(() => {
-    requestAnimationFrame(() => root.classList.remove("theme-instant-swap"));
+    theme = nextTheme;
+    applyTheme();
   });
 
   clearTimeout(_themeAnimTimer);
   _themeAnimTimer = setTimeout(() => {
-    tBtn?.classList.remove("theme-spin");
-    wave?.classList.remove("active");
-  }, 540);
+    root.classList.remove("theme-morph");
+    tBtn?.classList.remove("theme-spinning");
+  }, 420);
+  setTimeout(() => veil.remove(), 680);
 }
 
 function applyI18n() {
   document.documentElement.lang = lang;
-  $("lang-btn").textContent = lang === "tr" ? "EN" : "TR";
+  if ($("lang-btn")) $("lang-btn").textContent = lang === "tr" ? "EN" : "TR";
+  document.querySelectorAll("[data-lang-btn]").forEach(btn => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-lang-btn") === lang);
+  });
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
-    if (I18N[lang][k]) el.textContent = I18N[lang][k];
+    if (I18N[lang] && I18N[lang][k]) el.textContent = I18N[lang][k];
   });
-  $("crumb-title").textContent = t(VIEW_KEYS[currentView]);
-  $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
+  if ($("crumb-title")) $("crumb-title").textContent = t(VIEW_KEYS[currentView]);
+  if ($("theme-lbl")) $("theme-lbl").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
   if (lastResult) renderAll(lastResult, lastWhatIf);
   if (allFactors.length) renderFactors();
   renderHistory();
+  requestAnimationFrame(updateNavSpringPill);
+}
+function setLang(code) {
+  const next = code === "en" ? "en" : "tr";
+  if (lang === next) return;
+  lang = next;
+  applyI18n();
 }
 function toggleLang() {
   lang = lang === "tr" ? "en" : "tr";
   applyI18n();
+}
+
+function dismissTopStrip() {
+  const st = $("top-strip");
+  if (st) st.classList.add("hidden");
+  try { sessionStorage.setItem("karbontr_strip_closed", "1"); } catch {}
+}
+
+function updateNavSpringPill() {
+  const nav = $("main-nav-pill");
+  const pill = $("nav-spring-pill");
+  if (!nav || !pill) return;
+  const active = nav.querySelector(".nav-item.active");
+  if (!active || nav.offsetWidth === 0) return;
+  const navRect = nav.getBoundingClientRect();
+  const actRect = active.getBoundingClientRect();
+  const left = actRect.left - navRect.left;
+  pill.style.width = `${Math.round(actRect.width)}px`;
+  pill.style.transform = `translate3d(${Math.round(left)}px, 0, 0)`;
 }
 
 /* NAVIGATION, MULTI-PAGE URL ROUTING (MIDDLE-CLICK / NEW TAB / BACK-FORWARD) & COLLAPSIBLE RAIL */
@@ -631,12 +658,12 @@ function restoreStudioStateIfAny() {
 }
 
 function toggleSidebar(force) {
-  const sb = $("sidebar");
-  if (!sb) return;
-  const open = typeof force === "boolean" ? force : !sb.classList.contains("open");
-  sb.classList.toggle("open", open);
-  $("mobile-side-backdrop")?.classList.toggle("open", open);
-  document.body.classList.toggle("mobile-drawer-open", open && window.innerWidth <= 860);
+  const drawer = $("mobile-drawer");
+  if (!drawer) return;
+  const open = typeof force === "boolean" ? force : !drawer.classList.contains("open");
+  drawer.classList.toggle("open", open);
+  document.body.classList.toggle("modal-open", open);
+  document.body.classList.toggle("mobile-drawer-open", open);
 }
 function toggleSidebarCollapse(forceState) {
   // On mobile/tablet drawer mode, tapping the sidebar chevron closes the drawer instead of collapsing the rail
@@ -680,13 +707,15 @@ function setLiveHubTab(tab) {
 function switchView(v, updateUrl = true) {
   const target = VIEW_KEYS[v] ? v : "overview";
   currentView = target;
-  $("sidebar")?.classList.remove("open");
-  $("mobile-side-backdrop")?.classList.remove("open");
-  document.body.classList.remove("mobile-drawer-open");
+  $("mobile-drawer")?.classList.remove("open");
+  document.body.classList.remove("modal-open", "mobile-drawer-open");
   Object.keys(VIEW_KEYS).forEach(k => {
     $(`view-${k}`)?.classList.toggle("hidden", k !== target);
-    document.querySelector(`.side-item[data-view="${k}"]`)?.classList.toggle("active", k === target);
+    document.querySelectorAll(`.side-item[data-view="${k}"]`).forEach(el => {
+      el.classList.toggle("active", k === target);
+    });
   });
+  requestAnimationFrame(updateNavSpringPill);
   const viewTitle = t(VIEW_KEYS[target]);
   if ($("crumb-title")) $("crumb-title").textContent = viewTitle;
   document.title = target === "overview"
@@ -2595,6 +2624,116 @@ function populateProvinceSelect(filterText = "") {
   if (filtered.length === 1 && q.length >= 2) {
     handleMapCityClick(filtered[0].key);
   }
+  populateCityCompareSelects();
+}
+
+/* ========== NEW FEATURE 1: INSTANT TURKISH TL BILL & FUEL CONVERTER ========== */
+function updateQuickBillPreview() {
+  const elecTl = Math.max(0, Number($("qb-elec-tl")?.value || 0));
+  const gasTl = Math.max(0, Number($("qb-gas-tl")?.value || 0));
+  const fuelTl = Math.max(0, Number($("qb-fuel-tl")?.value || 0));
+  const kwh = Math.round(elecTl / 2.59);
+  const m3 = Math.round(gasTl / 8.20);
+  const km = Math.round(fuelTl / 3.51);
+  const hh = Math.max(1, Number($("elec_household_size")?.value || 3));
+  const annualT = ((kwh * 12 * 0.474) / hh + (m3 * 12 * 2.02) / hh + (km * 12 * 0.171) / 1.5) / 1000;
+  const pill = $("qb-preview-pill");
+  if (pill) {
+    pill.textContent = `≈ ${kwh} kWh · ${m3} m³ · ${km} km → ${annualT.toFixed(2)} t CO₂e/yıl`;
+  }
+}
+
+function applyQuickBillToWorkbench() {
+  const elecTl = Math.max(0, Number($("qb-elec-tl")?.value || 0));
+  const gasTl = Math.max(0, Number($("qb-gas-tl")?.value || 0));
+  const fuelTl = Math.max(0, Number($("qb-fuel-tl")?.value || 0));
+  const kwh = Math.round(elecTl / 2.59);
+  const m3 = Math.round(gasTl / 8.20);
+  const km = Math.round(fuelTl / 3.51);
+
+  if (typeof setVal === "function") {
+    setVal("monthly_kwh", kwh);
+    setVal("monthly_bill_try", elecTl);
+    setVal("natural_gas_m3_per_month", m3);
+    setVal("natural_gas_bill_try_per_month", gasTl);
+    setVal("car_km_per_month", km);
+  }
+  if (km > 0 && state.carFuel === "none") setFuel("petrol");
+  scheduleCalc();
+  showToast(lang === "tr"
+    ? `Fatura değerleri uygulandı: ${kwh} kWh · ${m3} m³ · ${km} km/ay`
+    : `Bills applied: ${kwh} kWh · ${m3} m³ · ${km} km/mo`);
+}
+
+/* ========== NEW FEATURE 2: 2-CITY SIDE-BY-SIDE CLIMATE & SOLAR COMPARATOR ========== */
+let _cityCmpPopulated = false;
+function populateCityCompareSelects() {
+  const selA = $("cmp-city-a");
+  const selB = $("cmp-city-b");
+  if (!selA || !selB || !TR_CITIES.length || _cityCmpPopulated) return;
+  _cityCmpPopulated = true;
+  const opts = TR_CITIES.map(c =>
+    `<option value="${c.key}">${c.plate || ""} · ${escHtml(c.name)}</option>`
+  ).join("");
+  selA.innerHTML = opts;
+  selB.innerHTML = opts;
+  selA.value = TR_CITIES.some(c => c.key === "istanbul") ? "istanbul" : TR_CITIES[0].key;
+  selB.value = TR_CITIES.some(c => c.key === "ankara") ? "ankara" : (TR_CITIES[1]?.key || TR_CITIES[0].key);
+  runCityCompare();
+}
+
+async function runCityCompare() {
+  const selA = $("cmp-city-a");
+  const selB = $("cmp-city-b");
+  const out = $("city-compare-result");
+  if (!selA || !selB || !out) return;
+  const keyA = selA.value || "istanbul";
+  const keyB = selB.value || "ankara";
+  const cA = TR_CITIES.find(c => c.key === keyA) || TR_CITIES[0];
+  const cB = TR_CITIES.find(c => c.key === keyB) || TR_CITIES[1] || TR_CITIES[0];
+  if (!cA || !cB) return;
+
+  out.innerHTML = `<div class="cmp-col"><span class="mono" style="font-size:12px;color:var(--ink-3);">Canlı iklim verisi çekiliyor (${escHtml(cA.name)})...</span></div>
+                   <div class="cmp-col"><span class="mono" style="font-size:12px;color:var(--ink-3);">Canlı iklim verisi çekiliyor (${escHtml(cB.name)})...</span></div>`;
+  try {
+    const [rA, rB] = await Promise.all([
+      fetch(`/api/v1/live/climate?city=${encodeURIComponent(keyA)}`).then(r => r.json()).catch(() => ({})),
+      fetch(`/api/v1/live/climate?city=${encodeURIComponent(keyB)}`).then(r => r.json()).catch(() => ({}))
+    ]);
+    const renderCol = (c, d, otherC, otherD) => {
+      const temp = d?.weather?.temperature_c != null ? `${Number(d.weather.temperature_c).toFixed(1)}°C` : "—";
+      const eaqi = d?.air_quality?.european_aqi;
+      const otherEaqi = otherD?.air_quality?.european_aqi;
+      const pm25 = d?.air_quality?.pm2_5 != null ? `${Number(d.air_quality.pm2_5).toFixed(1)} µg/m³` : "—";
+      const solar = Number(c.solar || 1450);
+      const otherSolar = Number(otherC.solar || 1450);
+      const hdd = Number(c.hdd || 2500);
+      const otherHdd = Number(otherC.hdd || 2500);
+      const solar5kwOffsetT = ((solar * 5 * 0.474) / 1000).toFixed(2);
+      const cleanerAir = eaqi != null && otherEaqi != null && eaqi < otherEaqi;
+      const moreSolar = solar > otherSolar;
+      const milderWinter = hdd < otherHdd;
+      return `
+        <div class="cmp-col">
+          <div class="cmp-col-head">
+            <span class="cmp-city-name">${escHtml(c.plate || "")} · ${escHtml(c.name)}</span>
+            <span class="tag mono">${escHtml(c.region || "")}</span>
+          </div>
+          <div class="cmp-metrics">
+            <div class="cmp-stat"><span>Canlı Sıcaklık</span><strong class="mono">${temp}</strong></div>
+            <div class="cmp-stat ${cleanerAir ? "cmp-win" : ""}"><span>Hava Kalitesi (EAQI)</span><strong class="mono">${eaqi != null ? `${Math.round(eaqi)} · ${escHtml(d?.air_quality?.aqi_label_tr || "")}` : "—"}</strong></div>
+            <div class="cmp-stat"><span>PM2.5 Partikül</span><strong class="mono">${pm25}</strong></div>
+            <div class="cmp-stat ${milderWinter ? "cmp-win" : ""}"><span>Isınma Derece-Gün (HDD)</span><strong class="mono">${hdd.toLocaleString()} HDD</strong></div>
+            <div class="cmp-stat ${moreSolar ? "cmp-win" : ""}"><span>GEPA Güneş Verimi</span><strong class="mono">${solar.toLocaleString()} kWh/kWp</strong></div>
+            <div class="cmp-stat ${moreSolar ? "cmp-win" : ""}"><span>5 kW Çatı GES Azaltımı</span><strong class="mono" style="color:var(--accent);">-${solar5kwOffsetT} t/yıl</strong></div>
+          </div>
+        </div>
+      `;
+    };
+    out.innerHTML = renderCol(cA, rA, cB, rB) + renderCol(cB, rB, cA, rA);
+  } catch {
+    out.innerHTML = `<div class="cmp-col"><span class="mono" style="font-size:12px;color:var(--ink-3);">Karşılaştırma şu an yüklenemedi.</span></div>`;
+  }
 }
 
 function filterProvinceSearch(val) {
@@ -4451,34 +4590,34 @@ function setGuideTab(tab) {
 
 const TOUR_STEPS = [
   {
-    sel: ".flagship-hero",
+    sel: "#hero-spotlight",
     title: "1 · Canlı Karbon Sonucun & Paris Ölçeği",
-    desc: "Burada yıllık toplam ayak izini, Türkiye ortalamasına göre konumunu, ağaç eşdeğerini ve Akıllı Koç'un tek tık PDF / Azaltım aksiyonlarını görürsün."
+    desc: "Burada yıllık toplam ayak izini, Türkiye ortalamasına göre konumunu, hızlı azaltım potansiyelini ve tek tık PDF / Pasaport PNG aksiyonlarını görürsün."
   },
   {
-    sel: ".persona-wrap",
+    sel: ".persona-bar-clean",
     title: "2 · Hazır Profillerle 1 Saniyede Başla",
     desc: "Sıfırdan girmek istemiyorsan sana en yakın Türkiye yaşam profilini (İstanbul Öğrenci, Ankara Aile vb.) tek tıkla seçip ardından ince ayar yapabilirsin."
   },
   {
-    sel: "#calculator-studio",
-    title: "3 · 5 Adımlı Rehberli Hesaplayıcı & Hedefin",
-    desc: "Ulaşım → Elektrik → Isınma → Beslenme → Atık adımlarını İleri/Geri düğmeleriyle doldur; Kişisel Hedefini belirle veya ayarlarını JSON yedekle."
+    sel: "#bill-converter-card",
+    title: "3 · Hızlı TL Fatura Dönüştürücü",
+    desc: "kWh veya m³ bilmesen bile aylık TL elektrik, doğalgaz ve akaryakıt tutarını yazıp tek tıkla hesaplayıcıya aktarabilirsin."
   },
   {
-    sel: ".viz-stack",
-    title: "4 · Canlı Kategori Dağılımı & İklim Radarı",
-    desc: "Kaydırıcıyı oynattığın anda hangi kategorinin (ör. Beslenme veya Ulaşım) ayak izini en çok büyüttüğünü grafiklerde anlık görürsün."
+    sel: "#calculator-studio",
+    title: "4 · 5 Adımlı Rehberli Hesaplayıcı & Hedefin",
+    desc: "Ulaşım → Elektrik → Isınma → Beslenme → Atık adımlarını doldur; Kişisel Hedefini belirle ve sağdaki grafiklerin anlık değişimini izle."
   },
   {
     sel: "#live-hub-section",
-    title: "5 · 81 İl Canlı Harita & Ulusal Veriler",
-    desc: "81 ilin canlı hava/AQI/güneş verilerini, şehirlerarası rota kıyasını ve Türkiye günlük/aylık/yıllık emisyon grafiklerini sekmelerle incele."
+    title: "5 · 81 İl Canlı Harita, İki İl Kıyası & Ulusal Veriler",
+    desc: "81 ilin canlı hava/AQI/güneş verilerini, iki ili yan yana kıyaslamayı ve Türkiye günlük/aylık/yıllık emisyon grafiklerini incele."
   },
   {
     sel: "#ai-fab",
-    title: "6 · KarbonAI v8 & 3D Biyosfer Stüdyosu",
-    desc: "Her an buradan KarbonAI v8'i açabilir veya sol menüden KarbonAI & 3D sayfasına geçerek ayak izini 360° 3D Kuleler/Gezegen/Orman olarak keşfedebilirsin!"
+    title: "6 · KarbonAI & 3D Biyosfer Stüdyosu",
+    desc: "Her an buradan KarbonAI'yi açabilir veya üst menüden KarbonAI sayfasına geçerek ayak izini 360° 3D Kuleler/Gezegen/Orman olarak keşfedebilirsin!"
   }
 ];
 let tourIdx = -1;
@@ -4555,14 +4694,15 @@ function endInteractiveTour() {
 }
 
 window.addEventListener("scroll", () => { if (tourIdx >= 0) positionTourSpotlight(); }, { passive: true });
-window.addEventListener("resize", () => { if (tourIdx >= 0) positionTourSpotlight(); });
+window.addEventListener("resize", () => {
+  if (tourIdx >= 0) positionTourSpotlight();
+  updateNavSpringPill();
+});
 
 window.addEventListener("DOMContentLoaded", () => {
   try {
-    if (window.innerWidth > 860 && localStorage.getItem("karbontr_rail_collapsed") === "1") {
-      document.body.classList.add("sidebar-collapsed");
-    } else {
-      document.body.classList.remove("sidebar-collapsed");
+    if (sessionStorage.getItem("karbontr_strip_closed") === "1") {
+      $("top-strip")?.classList.add("hidden");
     }
   } catch {}
   restoreStudioStateIfAny();
@@ -4571,8 +4711,13 @@ window.addEventListener("DOMContentLoaded", () => {
   syncSoundBtnUi();
   applyI18n();
   paintAllRanges();
+  updateQuickBillPreview();
   const initialView = resolveViewFromPath(window.location.pathname);
   if (initialView !== "overview") switchView(initialView, false);
+  requestAnimationFrame(updateNavSpringPill);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => updateNavSpringPill());
+  }
   loadAll81Provinces();
   renderTurkiyeMap();
   initCarbonGlobe();
