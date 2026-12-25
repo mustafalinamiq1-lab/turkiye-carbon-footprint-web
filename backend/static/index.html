@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261225r" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261225r2" />
 </head>
 <body>
   <!-- GPU THEME TRANSITION RADIAL WAVE OVERLAY -->
@@ -69,44 +69,45 @@
         <nav class="glass-pill has-spring-pill" id="main-nav-pill" aria-label="Ana navigasyon">
           <div class="nav-spring-pill" id="nav-spring-pill" aria-hidden="true"></div>
           <a class="nav-item side-item active" href="/" data-view="overview" onclick="return handleNavLink(event, 'overview')">
-            <span data-i18n="navOverview">Genel Bakış</span>
+            <span>Hesapla</span>
           </a>
           <a class="nav-item side-item" href="/what-if" data-view="whatif" onclick="return handleNavLink(event, 'whatif')">
-            <span data-i18n="navWhatIf">Azaltım</span>
+            <span>Azaltım</span>
             <span class="nav-badge mono" id="nav-whatif-pill">-1.9t</span>
           </a>
           <a class="nav-item side-item" href="/canli-konum" data-view="location" onclick="return handleNavLink(event, 'location')">
             <span class="live-dot-green" aria-hidden="true"></span>
-            <span data-i18n="navLocation">Hava &amp; Konum</span>
+            <span>Konum</span>
           </a>
           <a class="nav-item side-item" href="/karbon-ai" data-view="karbonai" onclick="return handleNavLink(event, 'karbonai')">
-            <span data-i18n="navKarbonAi">KarbonAI</span>
+            <span>KarbonAI</span>
           </a>
           <a class="nav-item side-item" href="/hesaplama-dokumu" data-view="audit" onclick="return handleNavLink(event, 'audit')">
-            <span data-i18n="navAudit">Döküm</span>
+            <span>Döküm</span>
           </a>
           <a class="nav-item side-item" href="/faktor-defteri" data-view="registry" onclick="return handleNavLink(event, 'registry')">
-            <span data-i18n="navRegistry">Faktörler</span>
+            <span>Faktörler</span>
           </a>
           <a class="nav-item side-item" href="/kiyaslama-kvkk" data-view="privacy" onclick="return handleNavLink(event, 'privacy')">
-            <span data-i18n="navPrivacy">Geçmiş</span>
+            <span>Geçmiş</span>
           </a>
           <a class="nav-item side-item" href="/tez-metodoloji" data-view="academic" onclick="return handleNavLink(event, 'academic')">
-            <span data-i18n="navAcademic">Metodoloji</span>
+            <span>Bilim</span>
           </a>
           <a class="nav-item side-item" href="/hakkinda" data-view="about" onclick="return handleNavLink(event, 'about')">
-            <span data-i18n="navAbout">Hakkında</span>
+            <span>Hakkında</span>
           </a>
         </nav>
 
-        <div class="glass-pill">
-          <button type="button" class="nav-utility-btn" onclick="openCmdPalette()" title="81 İl, Faktör veya Sayfa Ara (Ctrl+K)">
+        <div class="glass-pill nav-util-pill">
+          <button type="button" class="nav-utility-btn" onclick="openCmdPalette()" title="81 İl, Faktör veya Sayfa Ara (Ctrl+K)" aria-label="Ara">
             <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-            <span data-i18n="cmdSearch">Ara</span>
+            <span class="nav-util-lbl" data-i18n="cmdSearch">Ara</span>
             <span class="kbd-mini">⌘K</span>
           </button>
-          <button type="button" class="nav-utility-btn" id="side-manual-nav" onclick="openUserGuide()" title="Kullanım Kılavuzu (?)">
-            <span>Kılavuz</span>
+          <button type="button" class="nav-utility-btn" id="side-manual-nav" onclick="openUserGuide()" title="Kullanım Kılavuzu (?)" aria-label="Kullanım Kılavuzu">
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>
+            <span class="nav-util-lbl">Kılavuz</span>
           </button>
         </div>
       </div>
@@ -2510,6 +2511,6 @@
   <script src="/static/studio3d.js?v=20261225r"></script>
   <script src="/static/cinema_video.js?v=20261225r"></script>
   <script src="/static/location_studio.js?v=20261225r"></script>
-  <script src="/static/app.js?v=20261225r"></script>
+  <script src="/static/app.js?v=20261225r2"></script>
 </body>
 </html>

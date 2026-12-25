@@ -2110,7 +2110,7 @@ function syncAuthUi() {
   if (topLbl) {
     topLbl.textContent = signedIn && authUser
       ? (authUser.display_name || authUser.email.split("@")[0])
-      : (lang === "tr" ? "Giriş / Kayıt" : "Sign In / Up");
+      : (lang === "tr" ? "Giriş Yap" : "Sign In");
   }
   const verifyBar = $("verify-bar");
   if (signedIn && authUser) {
@@ -3365,7 +3365,7 @@ function renderFlagshipHero(r) {
   const top3 = r.recommendations.slice(0, 3);
   const top3Sum = top3.reduce((s, x) => s + x.estimated_saving_t_co2e_year, 0);
   const topAction = top3[0];
-  if ($("coach-save-pill")) $("coach-save-pill").textContent = `-${top3Sum.toFixed(2)} t potansiyel`;
+  if ($("coach-save-pill")) $("coach-save-pill").textContent = `-${top3Sum.toFixed(2)} t`;
   const coachEl = $("coach-body");
   if (coachEl && topCat) {
     const catName = t(CAT_KEYS[topCat.category] || topCat.category);

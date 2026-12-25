@@ -5717,10 +5717,16 @@ html.theme-morph .icon-ctrl {
 .ribbon-btn-lime:hover { background: #D4FF63; }
 
 /* 5. EDUTRACK HIGH-CONTRAST CARBON SPOTLIGHT BENTO + ACID-LIME KPI CARD */
-.edutrack-resume-grid {
+.edutrack-resume-grid,
+.edutrack-resume-grid.flagship-hero {
   display: grid;
   grid-template-columns: 1.68fr 1fr;
   gap: 16px;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left !important;
 }
 .edutrack-spotlight {
   background: var(--spotlight-bg);
@@ -6197,12 +6203,24 @@ html.theme-morph .icon-ctrl {
   padding-top: 12px;
 }
 
-/* 10. RESPONSIVE BREAKPOINTS (Zero-Overflow Desktop, Tablet & 390px Mobile) */
-@media (max-width: 1380px) and (min-width: 1181px) {
-  .floating-nav-wrap { padding: 0 12px; }
-  .glass-pill .nav-item { padding: 5px 8px; font-size: 0.74rem; }
-  .nav-utility-btn { padding: 5px 8px; font-size: 0.74rem; }
-  .kbd-mini { display: none; }
+/* 10. RESPONSIVE BREAKPOINTS (Zero-Overflow & Zero-Occlusion 1440px, 1280px, Tablet & 390px Mobile) */
+@media (max-width: 1460px) and (min-width: 1181px) {
+  .floating-nav-wrap { padding: 0 14px; }
+  .floating-nav { gap: 6px; }
+  .brand-link { height: 36px; padding: 0 10px 0 5px; gap: 7px; }
+  .brand-link .wordmark { font-size: 0.9rem; }
+  .nav-center-cluster { gap: 5px; }
+  .glass-pill { padding: 3px; gap: 1px; }
+  .glass-pill .nav-item { padding: 5px 8px; font-size: 0.74rem; gap: 4px; }
+  .nav-badge { display: none; }
+  .nav-utility-btn { padding: 5px 8px; font-size: 0.74rem; gap: 4px; }
+  .nav-util-lbl, .kbd-mini { display: none; }
+  .icon-ctrl { width: 32px; height: 32px; }
+  .rl-auth-pill { height: 32px; padding: 0 11px; font-size: 0.74rem; }
+}
+@media (max-width: 1240px) and (min-width: 1181px) {
+  .glass-pill .nav-item { padding: 5px 6.5px; font-size: 0.72rem; }
+  #sound-toggle-btn { display: none; }
 }
 @media (max-width: 1180px) {
   .nav-center-cluster { display: none; }
@@ -6223,10 +6241,18 @@ html.theme-morph .icon-ctrl {
 }
 @media (max-width: 560px) {
   .top-strip { font-size: 0.72rem; padding: 6px 10px; gap: 6px; }
+  .floating-nav-wrap { padding: 0 10px; }
+  .floating-nav { gap: 5px; }
+  .brand-link { padding: 0 9px 0 4px; height: 34px; gap: 6px; }
+  .brand-link .wordmark { font-size: 0.85rem; }
+  .rl-brand-mark svg { width: 24px; height: 24px; }
+  .nav-right-cluster { gap: 4px; }
+  .lang-switch { padding: 2px; }
+  .lang-btn { padding: 3px 6px; font-size: 0.62rem; }
+  .icon-ctrl { width: 30px; height: 30px; }
+  .rl-auth-pill { height: 30px; padding: 0 10px; font-size: 0.72rem; max-width: 108px; }
+  #sound-toggle-btn { display: none; }
   .edutrack-kpi-col { grid-template-columns: 1fr; }
   .bill-conv-grid { grid-template-columns: 1fr; }
   .hx-footer-grid { grid-template-columns: 1fr; gap: 22px; }
-  #sound-toggle-btn { display: none; }
-  .rl-auth-pill { padding: 0 11px; font-size: 0.74rem; }
-  .brand-link { padding: 0 10px 0 5px; height: 36px; }
 }
