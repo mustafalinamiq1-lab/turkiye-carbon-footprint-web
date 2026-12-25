@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 
 
 def normalize_database_url(raw_url: str) -> str:
@@ -16,14 +18,25 @@ def normalize_database_url(raw_url: str) -> str:
     return url
 
 
+def _default_database_url() -> str:
+    env_url = os.getenv("DATABASE_URL", "").strip()
+    if env_url:
+        return normalize_database_url(env_url)
+    # Vercel Serverless mounts /var/task read-only; OS temp dir (/tmp on Linux) is writable.
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        tmp_db = (Path(tempfile.gettempdir()) / "karbontr.db").as_posix()
+        return f"sqlite:///{tmp_db}"
+    return "sqlite:///./carbon_footprint.db"
+
+
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "Türkiye Personal Carbon Footprint API"
     app_version: str = "1.0.0"
-    environment: str = os.getenv("ENVIRONMENT", "development")
-    database_url: str = normalize_database_url(
-        os.getenv("DATABASE_URL", "sqlite:///./carbon_footprint.db")
+    environment: str = os.getenv(
+        "ENVIRONMENT", "production" if (os.getenv("VERCEL") or os.getenv("VERCEL_ENV")) else "development"
     )
+    database_url: str = _default_database_url()
     redis_url: str = os.getenv("REDIS_URL", "")
     jwt_secret_key: str = os.getenv(
         "JWT_SECRET_KEY", "dev-only-change-in-production-min-32-bytes-secret"

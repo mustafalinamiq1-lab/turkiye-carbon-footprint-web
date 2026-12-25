@@ -42,10 +42,21 @@ def _sync_factor_versions_to_db() -> None:
         db.close()
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+_db_bootstrapped = False
+
+
+def _ensure_db_ready() -> None:
+    global _db_bootstrapped
+    if _db_bootstrapped:
+        return
     init_db()
     _sync_factor_versions_to_db()
+    _db_bootstrapped = True
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    _ensure_db_ready()
     yield
 
 
@@ -99,6 +110,7 @@ def _client_ip(request: Request) -> str:
 
 @app.middleware("http")
 async def security_headers_and_rate_limit(request: Request, call_next) -> Response:
+    _ensure_db_ready()
     path = request.url.path
     if path.startswith("/api/") and path != "/api/v1/health":
         ip = _client_ip(request)
@@ -135,7 +147,7 @@ async def security_headers_and_rate_limit(request: Request, call_next) -> Respon
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(self), camera=(), payment=()"
+    response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(self), camera=(), payment=()"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
