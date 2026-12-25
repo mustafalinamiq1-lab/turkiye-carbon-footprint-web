@@ -25,7 +25,7 @@ class KarbonTRWidgetProvider : AppWidgetProvider() {
             var grade = "A"
 
             try {
-                val conn = URL("https://karbontr-web.onrender.com/api/v1/live/widget-summary?lat=$lat&lon=$lon")
+                val conn = URL("https://karbontr.vercel.app/api/v1/live/widget-summary?lat=$lat&lon=$lon")
                     .openConnection() as HttpURLConnection
                 conn.connectTimeout = 5000
                 conn.readTimeout = 5000
@@ -40,7 +40,7 @@ class KarbonTRWidgetProvider : AppWidgetProvider() {
                 // Keep cached/fallback text if offline
             }
 
-            val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://karbontr-web.onrender.com/canli-konum"))
+            val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://karbontr.vercel.app/canli-konum"))
             val pending = PendingIntent.getActivity(context, 0, openIntent, PendingIntent.FLAG_IMMUTABLE)
 
             for (widgetId in appWidgetIds) {

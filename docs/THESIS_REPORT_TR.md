@@ -3,7 +3,7 @@
 **Kurum:** İstanbul Aydın Üniversitesi — Mühendislik Fakültesi  
 **Öğrenci:** Namig Mustafayev (`B2105.010145`)  
 **Danışman:** Dr. Öğr. Üyesi Selçuk Şener  
-**Canlı Sistem:** https://karbontr-web.onrender.com  
+**Canlı Sistem:** https://karbontr.vercel.app  
 **Kaynak Kod & CI/CD:** https://github.com/mustafalinamiq1-lab/turkiye-carbon-footprint-web  
 
 ---

@@ -5,9 +5,9 @@ const config: CapacitorConfig = {
   appName: 'KarbonTR PRO',
   webDir: '../backend/static',
   server: {
-    url: 'https://karbontr-web.onrender.com',
+    url: 'https://karbontr.vercel.app',
     cleartext: false,
-    allowNavigation: ['karbontr-web.onrender.com']
+    allowNavigation: ['karbontr.vercel.app']
   },
   ios: {
     contentInset: 'automatic',

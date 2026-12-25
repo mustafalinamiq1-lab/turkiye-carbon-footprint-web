@@ -49,7 +49,7 @@ struct KarbonProvider: TimelineProvider {
         let shared = UserDefaults(suiteName: "group.com.karbontr.pro")
         let lat = shared?.double(forKey: "last_lat") ?? 40.9909
         let lon = shared?.double(forKey: "last_lon") ?? 29.0293
-        let urlStr = "https://karbontr-web.onrender.com/api/v1/live/widget-summary?lat=\(lat)&lon=\(lon)"
+        let urlStr = "https://karbontr.vercel.app/api/v1/live/widget-summary?lat=\(lat)&lon=\(lon)"
 
         guard let url = URL(string: urlStr) else {
             completion(Timeline(entries: [KarbonEntry(date: Date(), data: fallback)], policy: .after(Date().addingTimeInterval(1800))))
