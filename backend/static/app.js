@@ -44,7 +44,23 @@ const I18N = {
     bmTitle: "5 Türkiye Personası × 3 Hesaplayıcı Tutarlılık Matrisi (Katkı C5)", bmSub: "Carbon Footprint Ltd. (MAD: 0.315 t), CoolClimate/EPA (MAD: 1.095 t) ve WWF-UK MRIO (MAD: 1.405 t). Yüklemek için satıra tıklayın.",
     kvkkH: "6698 Sayılı KVKK Gizlilik Merkezi & Yerel Geçmiş", kvkkSub: "Varsayılan Anonim Modda sunucuya sıfır veri yazılır. Tarayıcı geçmişinizi JSON olarak dışa aktarabilir veya silebilirsiniz.",
     kvkkExport: "KVKK JSON İndir", kvkkDelete: "Tüm Kayıtları Sil", drawerTag: "Faktör & Kaynak İnceleyici",
-    noHist: "Henüz kaydedilmiş anlık görüntü yok. Üst bardaki Kaydet düğmesiyle kaydedebilirsiniz."
+    noHist: "Henüz kaydedilmiş anlık görüntü yok. Üst bardaki Kaydet düğmesiyle kaydedebilirsiniz.",
+    stripMsg: "Türkiye şebekesine özel karbon ayak izini hesapla, ilçe hava kalitesini izle ve azaltım planını indir",
+    stripCta: "Azaltım Planı →",
+    navOverviewShort: "Hesapla", navWhatIfShort: "Azaltım", navLocationShort: "Konum",
+    navAuditShort: "Döküm", navRegistryShort: "Faktörler", navPrivacyShort: "Geçmiş",
+    navAcademicShort: "Bilim", navAboutShort: "Hakkında", navManualShort: "Kılavuz",
+    cmdSearchShort: "Ara", navAdminShort: "Yönetim",
+    heroEyebrow: "EVÇED v2024.1 · CANLI KARBON PROFİLİ", heroUnit: "t CO₂e / yıl",
+    heroBtnPlan: "Azaltım Planı →", heroBtnPdf: "PDF Rapor", heroBtnPassport: "Pasaport PNG",
+    limeKicker: "Hızlı Azaltım Potansiyeli", limeSub: "İlk 3 yüksek etkili hamleyle yıllık düşüş", limeCta: "Simülatörü Aç →",
+    eqLocCta: "İlçe Hava Kalitesi →", personaLbl: "Hazır Profil:", howToUse: "Nasıl Kullanılır?",
+    billEyebrow: "HIZLI FATURA DÖNÜŞTÜRÜCÜ · EPDK & BOTAŞ",
+    billTitle: "Aylık TL Faturanı Gir, Karbon Karşılığını Anında Hesaplayıcıya Aktar",
+    billElecLbl: "Elektrik Faturası (TL/ay)", billGasLbl: "Doğalgaz Ort. (TL/ay)", billFuelLbl: "Akaryakıt Harcaması (TL/ay)",
+    billApplyBtn: "Hesaplayıcıya Uygula →",
+    cmpEyebrow: "81 İL KIYASLAMA STÜDYOSU",
+    cmpTitle: "İki İl Yan Yana İklim, Hava Kalitesi & Çatı GES Karşılaştırması"
   },
   en: {
     brandTag: "Emissions Studio", sideWorkspace: "Workspace",
@@ -89,7 +105,23 @@ const I18N = {
     bmTitle: "5 Türkiye Personas × 3 Calculators Consistency Matrix (C5)", bmSub: "Carbon Footprint Ltd. (MAD: 0.315 t), CoolClimate/EPA (MAD: 1.095 t), WWF-UK MRIO (MAD: 1.405 t). Click any row to load.",
     kvkkH: "KVKK (Law No. 6698) Privacy Center & Local History", kvkkSub: "Zero server persistence in Anonymous Mode. Export your browser snapshots as JSON or permanently erase anytime.",
     kvkkExport: "Export KVKK JSON", kvkkDelete: "Erase All Local Data", drawerTag: "Factor & Provenance Inspector",
-    noHist: "No saved snapshots yet. Use the Save button in the top bar to record one."
+    noHist: "No saved snapshots yet. Use the Save button in the top bar to record one.",
+    stripMsg: "Calculate your Türkiye-calibrated carbon footprint, track district air quality & download your mitigation plan",
+    stripCta: "Mitigation Plan →",
+    navOverviewShort: "Calculate", navWhatIfShort: "Mitigate", navLocationShort: "Location",
+    navAuditShort: "Audit", navRegistryShort: "Factors", navPrivacyShort: "History",
+    navAcademicShort: "Science", navAboutShort: "About", navManualShort: "Guide",
+    cmdSearchShort: "Search", navAdminShort: "Admin",
+    heroEyebrow: "EVÇED v2024.1 · LIVE CARBON PROFILE", heroUnit: "t CO₂e / yr",
+    heroBtnPlan: "Mitigation Plan →", heroBtnPdf: "PDF Report", heroBtnPassport: "Passport PNG",
+    limeKicker: "Quick Reduction Potential", limeSub: "Annual drop from top 3 high-impact actions", limeCta: "Open Simulator →",
+    eqLocCta: "District Air Quality →", personaLbl: "Preset:", howToUse: "How It Works?",
+    billEyebrow: "INSTANT BILL CONVERTER · EPDK & BOTAŞ",
+    billTitle: "Enter Your Monthly TL Bills & Apply Carbon Equivalents to Calculator",
+    billElecLbl: "Electricity Bill (TL/mo)", billGasLbl: "Natural Gas Avg (TL/mo)", billFuelLbl: "Fuel Spend (TL/mo)",
+    billApplyBtn: "Apply to Calculator →",
+    cmpEyebrow: "81-PROVINCE COMPARISON STUDIO",
+    cmpTitle: "Two-City Side-by-Side Climate, Air Quality & Rooftop Solar Comparison"
   }
 };
 
@@ -540,7 +572,10 @@ function applyI18n() {
   if (lastResult) renderAll(lastResult, lastWhatIf);
   if (allFactors.length) renderFactors();
   renderHistory();
-  requestAnimationFrame(updateNavSpringPill);
+  requestAnimationFrame(() => {
+    updateNavSpringPill();
+    updateWbSpringPill();
+  });
 }
 function setLang(code) {
   const next = code === "en" ? "en" : "tr";
@@ -635,22 +670,67 @@ function restoreStudioStateIfAny() {
     }
     if (p?.electricity) {
       if (typeof p.electricity.household_size === "number") syncHouseholds(p.electricity.household_size, true);
-      if (typeof p.electricity.monthly_kwh === "number" && $("monthly_kwh")) {
-        $("monthly_kwh").value = p.electricity.monthly_kwh;
-        if ($("r_monthly_kwh")) $("r_monthly_kwh").value = Math.min(Number($("r_monthly_kwh").max), p.electricity.monthly_kwh);
+      if (p.electricity.grid_accounting_mode) {
+        state.gridMode = p.electricity.grid_accounting_mode;
+        document.querySelectorAll("#grid-choices .opt-card").forEach(b => b.classList.toggle("active", b.dataset.grid === state.gridMode));
       }
-      if (typeof p.electricity.renewable_share_pct === "number" && $("renewable_share_pct")) {
-        $("renewable_share_pct").value = p.electricity.renewable_share_pct;
-        if ($("r_renewable_share_pct")) $("r_renewable_share_pct").value = p.electricity.renewable_share_pct;
+      if (p.electricity.input_mode === "bill_try" || p.electricity.input_mode === "kwh") {
+        state.elecMode = p.electricity.input_mode;
+        $("seg-elec-kwh")?.classList.toggle("active", state.elecMode === "kwh");
+        $("seg-elec-bill")?.classList.toggle("active", state.elecMode === "bill_try");
+        $("box-elec-kwh")?.classList.toggle("hidden", state.elecMode !== "kwh");
+        $("box-elec-bill")?.classList.toggle("hidden", state.elecMode !== "bill_try");
       }
+      ["monthly_kwh", "monthly_bill_try", "renewable_share_pct"].forEach(f => {
+        if ($(f) && typeof p.electricity[f] === "number") {
+          $(f).value = p.electricity[f];
+          if ($(`r_${f}`)) $(`r_${f}`).value = Math.min(Number($(`r_${f}`).max), p.electricity[f]);
+        }
+      });
     }
-    if (p?.heating && typeof p.heating.natural_gas_m3_per_month === "number" && $("natural_gas_m3_per_month")) {
-      $("natural_gas_m3_per_month").value = p.heating.natural_gas_m3_per_month;
-      if ($("r_natural_gas_m3_per_month")) $("r_natural_gas_m3_per_month").value = Math.min(Number($("r_natural_gas_m3_per_month").max), p.heating.natural_gas_m3_per_month);
+    if (p?.heating) {
+      if (p.heating.natural_gas_input_mode === "bill_try" || p.heating.natural_gas_input_mode === "m3") {
+        state.ngMode = p.heating.natural_gas_input_mode;
+        $("seg-ng-m3")?.classList.toggle("active", state.ngMode === "m3");
+        $("seg-ng-bill")?.classList.toggle("active", state.ngMode === "bill_try");
+        $("box-ng-m3")?.classList.toggle("hidden", state.ngMode !== "m3");
+        $("box-ng-bill")?.classList.toggle("hidden", state.ngMode !== "bill_try");
+      }
+      ["natural_gas_m3_per_month", "natural_gas_bill_try_per_month", "lpg_kg_per_month",
+        "coal_kg_per_month", "wood_kg_per_month", "fuel_oil_liters_per_month"].forEach(f => {
+        if ($(f) && typeof p.heating[f] === "number") {
+          $(f).value = p.heating[f];
+          if ($(`r_${f}`)) $(`r_${f}`).value = Math.min(Number($(`r_${f}`).max), p.heating[f]);
+        }
+      });
     }
-    if (p?.diet?.diet_profile) {
-      state.dietProfile = p.diet.diet_profile;
-      document.querySelectorAll("#box-diet-profile .opt-card").forEach(b => b.classList.toggle("active", b.dataset.diet === state.dietProfile));
+    if (p?.diet) {
+      if (p.diet.mode === "servings" || p.diet.mode === "profile") {
+        state.dietMode = p.diet.mode;
+        $("seg-diet-prof")?.classList.toggle("active", state.dietMode === "profile");
+        $("seg-diet-srv")?.classList.toggle("active", state.dietMode === "servings");
+        $("box-diet-profile")?.classList.toggle("hidden", state.dietMode !== "profile");
+        $("box-diet-servings")?.classList.toggle("hidden", state.dietMode !== "servings");
+      }
+      if (p.diet.diet_profile) {
+        state.dietProfile = p.diet.diet_profile;
+        document.querySelectorAll("#box-diet-profile .opt-card").forEach(b => b.classList.toggle("active", b.dataset.diet === state.dietProfile));
+      }
+      ["beef_lamb_servings_per_week", "poultry_servings_per_week", "fish_servings_per_week",
+        "dairy_servings_per_week", "eggs_servings_per_week"].forEach(f => {
+        if ($(f) && typeof p.diet[f] === "number") {
+          $(f).value = p.diet[f];
+          if ($(`r_${f}`)) $(`r_${f}`).value = Math.min(Number($(`r_${f}`).max), p.diet[f]);
+        }
+      });
+    }
+    if (p?.waste) {
+      ["weekly_waste_kg_household", "recycling_rate_pct", "compost_rate_pct"].forEach(f => {
+        if ($(f) && typeof p.waste[f] === "number") {
+          $(f).value = p.waste[f];
+          if ($(`r_${f}`)) $(`r_${f}`).value = Math.min(Number($(`r_${f}`).max), p.waste[f]);
+        }
+      });
     }
   } catch {
     // ignore malformed storage
@@ -715,7 +795,11 @@ function switchView(v, updateUrl = true) {
       el.classList.toggle("active", k === target);
     });
   });
-  requestAnimationFrame(updateNavSpringPill);
+  requestAnimationFrame(() => {
+    updateNavSpringPill();
+    if (target === "overview") updateWbSpringPill();
+    triggerViewCascade(`view-${target}`);
+  });
   const viewTitle = t(VIEW_KEYS[target]);
   if ($("crumb-title")) $("crumb-title").textContent = viewTitle;
   document.title = target === "overview"
@@ -761,12 +845,37 @@ const STEP_META = [
   { nameTr: "5. Atık", nameEn: "5. Waste", hintTr: "Haftalık ev atığı ve geri dönüşüm oranını seç — son adım!" }
 ];
 
+function updateWbSpringPill() {
+  const bar = $("workbench-tabs");
+  const pill = $("wb-spring-pill");
+  if (!bar || !pill) return;
+  const active = bar.querySelector(".wb-tab.active");
+  if (!active || bar.offsetWidth === 0) return;
+  const barRect = bar.getBoundingClientRect();
+  const actRect = active.getBoundingClientRect();
+  const left = actRect.left - barRect.left;
+  const top = actRect.top - barRect.top;
+  pill.style.width = `${Math.round(actRect.width)}px`;
+  pill.style.height = `${Math.round(actRect.height)}px`;
+  pill.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+}
+
 function setStep(idx) {
   currentStep = Math.max(0, Math.min(4, Number(idx) || 0));
   for (let i = 0; i < 5; i++) {
-    $(`step-${i}`)?.classList.toggle("hidden", i !== currentStep);
-    $(`wt-${i}`)?.classList.toggle("active", i === currentStep);
+    const pane = $(`step-${i}`);
+    const isAct = i === currentStep;
+    if (pane) {
+      pane.classList.toggle("hidden", !isAct);
+      if (isAct) {
+        pane.classList.remove("wb-step-enter");
+        void pane.offsetWidth;
+        pane.classList.add("wb-step-enter");
+      }
+    }
+    $(`wt-${i}`)?.classList.toggle("active", isAct);
   }
+  requestAnimationFrame(updateWbSpringPill);
   const m = STEP_META[currentStep];
   if ($("wb-step-badge")) $("wb-step-badge").textContent = `Adım ${currentStep + 1} / 5 · ${lang === "tr" ? m.nameTr : m.nameEn}`;
   if ($("wb-step-hint")) $("wb-step-hint").textContent = m.hintTr;
@@ -1707,17 +1816,28 @@ function setAuthMode(mode) {
 }
 
 let modalTab = "login";
-let serverEmailProvider = "in_app_preview";
+let serverEmailProvider = "smtp";
+let serverDbEngine = "SQLite";
+
+function resetAuthPasswordInputs() {
+  ["m-pass", "m-fp-newpass", "auth-pass"].forEach(id => {
+    const el = $(id);
+    if (el) {
+      el.value = "";
+      el.type = "password";
+    }
+  });
+  updatePasswordStrength("m-pass", "pw-bars", "pw-lbl");
+}
 
 async function syncServerHealth() {
   try {
+    localStorage.removeItem("karbontr_preview_code");
     const res = await fetch("/api/v1/health");
     if (!res.ok) return;
     const h = await res.json();
-    serverEmailProvider = h.email_provider || "in_app_preview";
-    if (serverEmailProvider !== "in_app_preview") {
-      localStorage.removeItem("karbontr_preview_code");
-    }
+    serverEmailProvider = h.email_provider || "smtp";
+    serverDbEngine = (h.database || "sqlite").toLowerCase().includes("postgres") ? "PostgreSQL" : "SQLite";
     syncAuthUi();
   } catch {
     // ignore offline health check errors
@@ -1735,9 +1855,10 @@ async function refreshSessionUser() {
     if (res.ok) {
       authUser = await res.json();
       localStorage.setItem("karbontr_user", JSON.stringify(authUser));
-      if (authUser.email_verified) {
-        localStorage.removeItem("karbontr_preview_code");
+      if (authUser.is_admin) {
+        localStorage.setItem("karbontr_admin_jwt", authToken);
       }
+      localStorage.removeItem("karbontr_preview_code");
       syncAuthUi();
     }
   } catch {
@@ -1746,10 +1867,12 @@ async function refreshSessionUser() {
 }
 
 function openAuthView() {
+  localStorage.removeItem("karbontr_preview_code");
   if (authToken && authUser && authUser.email_verified) {
     switchView("privacy");
     return;
   }
+  resetAuthPasswordInputs();
   $("auth-modal-backdrop")?.classList.add("open");
   startAuthAuroraCanvas();
   playLoginOpenChime();
@@ -1763,12 +1886,14 @@ function openAuthView() {
 function closeAuthModal() {
   $("auth-modal-backdrop")?.classList.remove("open");
   stopAuthAuroraCanvas();
+  resetAuthPasswordInputs();
   $("m-err").textContent = "";
 }
 
 function setModalTab(tab) {
   modalTab = tab;
   $("m-err").textContent = "";
+  resetAuthPasswordInputs();
   ["login", "register", "forgot"].forEach(k => {
     $(`m-tab-${k}`)?.classList.toggle("active", k === tab);
   });
@@ -1776,6 +1901,10 @@ function setModalTab(tab) {
   $("m-pane-verify").classList.add("hidden");
   $("m-pane-forgot").classList.toggle("hidden", tab !== "forgot");
   const isReg = tab === "register";
+  const passEl = $("m-pass");
+  if (passEl) {
+    passEl.setAttribute("autocomplete", isReg ? "new-password" : "current-password");
+  }
   $("m-name-wrap")?.classList.toggle("hidden", !isReg);
   $("pw-strength-wrap")?.classList.toggle("hidden", !isReg);
   $("m-kvkk-wrap")?.classList.toggle("hidden", !isReg);
@@ -1786,7 +1915,7 @@ function setModalTab(tab) {
   };
   if ($("modal-auth-title")) $("modal-auth-title").textContent = titleMap[tab] || titleMap.login;
   $("m-submit-btn").textContent = isReg
-    ? (lang === "tr" ? "Kayıt Ol ve 6 Haneli Doğrulama Kodu Gönder →" : "Create Account & Send 6-Digit Code →")
+    ? (lang === "tr" ? "Hesap Oluştur →" : "Create Account →")
     : (lang === "tr" ? "Giriş Yap →" : "Sign In →");
 }
 
@@ -1862,14 +1991,12 @@ function showModalVerifyPane(deliveryMsg, errorMsg = "") {
   $("m-pane-verify").classList.remove("hidden");
   $("m-err").textContent = errorMsg || "";
   if ($("modal-auth-title")) $("modal-auth-title").textContent = "6 Haneli E-posta Doğrulama";
+  resetAuthPasswordInputs();
   clearOtpBoxes();
-  const prevCode = serverEmailProvider === "in_app_preview"
-    ? localStorage.getItem("karbontr_preview_code")
-    : null;
+  localStorage.removeItem("karbontr_preview_code");
   const emailLabel = authUser?.email || "e-posta";
-  $("m-verify-msg").textContent = deliveryMsg || (prevCode
-    ? `Doğrulama kodu (yerel geliştirme önizleme kodu: ${prevCode}):`
-    : `${emailLabel} gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin (gelmediyse Spam/Tanıtımlar klasörünü kontrol edip "Tekrar Gönder"e basın):`);
+  $("m-verify-msg").textContent = deliveryMsg
+    || `${emailLabel} gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin (gelmediyse Spam/Gereksiz klasörünü kontrol edip "Tekrar Gönder"e basın):`;
   setTimeout(() => document.querySelector("#m-otp-boxes .otp-box")?.focus(), 80);
 }
 
@@ -1879,6 +2006,7 @@ async function submitModalAuth() {
   const password = $("m-pass").value || "";
   if (!email || !password) { $("m-err").textContent = "E-posta ve parola gerekli."; return; }
   const isReg = modalTab === "register";
+  if (isReg && password.length < 8) { $("m-err").textContent = "Parola en az 8 karakter olmalıdır."; return; }
   if (isReg && !$("m-kvkk").checked) { $("m-err").textContent = "Kayıt için KVKK onay kutusunu işaretlemelisiniz."; return; }
   const endpoint = isReg ? "/api/v1/auth/register" : "/api/v1/auth/login";
   const body = isReg
@@ -1892,33 +2020,32 @@ async function submitModalAuth() {
     authUser = data.user;
     localStorage.setItem("karbontr_jwt", authToken);
     localStorage.setItem("karbontr_user", JSON.stringify(authUser));
-    if (data.preview_verification_code) {
-      localStorage.setItem("karbontr_preview_code", data.preview_verification_code);
-    } else {
-      localStorage.removeItem("karbontr_preview_code");
+    if (authUser?.is_admin) {
+      localStorage.setItem("karbontr_admin_jwt", authToken);
     }
+    localStorage.removeItem("karbontr_preview_code");
+    resetAuthPasswordInputs();
     syncAuthUi();
     await loadDbHistory();
     if (isReg && !authUser.email_verified) {
       if (data.verification_delivery === "delivery_failed") {
         showModalVerifyPane(
-          `${authUser.email} adresine doğrulama e-postası iletilemedi. Lütfen aşağıdaki hata mesajını kontrol edin veya doğru e-posta adresiyle tekrar deneyin:`,
+          `${authUser.email} adresine doğrulama e-postası iletilemedi. Lütfen aşağıdaki hata mesajını kontrol edin:`,
           data.verification_error || "E-posta sağlayıcısı gönderimi reddetti."
         );
         showToast("E-posta gönderilemedi — hata detayını inceleyin.");
-      } else if (data.verification_delivery && data.verification_delivery !== "in_app_preview") {
-        showModalVerifyPane(
-          `6 haneli doğrulama kodu ${authUser.email} gelen kutunuza gönderildi (${data.verification_delivery}). Spam/Tanıtımlar klasörünü de kontrol edin:`
-        );
-        showToast("Doğrulama e-postası gönderildi!");
       } else {
-        showModalVerifyPane(`Hesabınız oluşturuldu! 6 haneli doğrulama kodunuz: ${data.preview_verification_code}`);
-        showToast("Hesap oluşturuldu — doğrulama bekleniyor.");
+        showModalVerifyPane(
+          `6 haneli doğrulama kodu ${authUser.email} gelen kutunuza gönderildi. Lütfen gelen kutunuzu ve Spam/Gereksiz klasörünü kontrol edin:`
+        );
+        showToast("Doğrulama kodu e-posta adresinize gönderildi.");
       }
     } else {
       closeAuthModal();
       playNetflixIntroSound();
-      showToast(`${authUser.display_name || authUser.email} oturumu açıldı.`);
+      showToast(isReg
+        ? `Hoş geldiniz ${authUser.display_name || authUser.email}! Hesabınız oluşturuldu ve oturum açıldı.`
+        : `${authUser.display_name || authUser.email} oturumu açıldı.`);
     }
   } catch {
     $("m-err").textContent = "Sunucuya bağlanılamadı.";
@@ -1948,10 +2075,12 @@ async function resendVerifyCode(inModal = false) {
   const res = await fetch("/api/v1/auth/resend-verification", { method: "POST", headers: authHeaders() });
   const data = await res.json();
   if (!res.ok) { showToast(data.detail || "Kod gönderilemedi."); return; }
-  if (data.preview_verification_code) {
-    localStorage.setItem("karbontr_preview_code", data.preview_verification_code);
-  } else {
-    localStorage.removeItem("karbontr_preview_code");
+  localStorage.removeItem("karbontr_preview_code");
+  if (data.status === "already_verified") {
+    await refreshSessionUser();
+    closeAuthModal();
+    showToast("Hesabınız doğrulandı!");
+    return;
   }
   syncAuthUi();
   if (inModal) {
@@ -1963,12 +2092,11 @@ async function resendVerifyCode(inModal = false) {
       showToast("E-posta gönderilemedi.");
       return;
     }
-    const msg = data.delivery && data.delivery !== "in_app_preview"
-      ? `Yeni 6 haneli kod ${authUser.email} gelen kutunuza gönderildi (${data.delivery}). Spam/Tanıtımlar klasörünü de kontrol edin:`
-      : `Yeni 6 haneli doğrulama kodunuz: ${data.preview_verification_code}`;
-    showModalVerifyPane(msg);
+    showModalVerifyPane(
+      `Yeni 6 haneli doğrulama kodu ${authUser.email} gelen kutunuza gönderildi. Spam/Gereksiz klasörünü de kontrol edin:`
+    );
   }
-  showToast(data.delivery === "delivery_failed" ? "E-posta gönderilemedi." : "Yeni 6 haneli doğrulama kodu gönderildi.");
+  showToast(data.delivery === "delivery_failed" ? "E-posta gönderilemedi." : "Yeni 6 haneli doğrulama kodu e-postanıza gönderildi.");
 }
 
 async function sendResetCode() {
@@ -1984,9 +2112,7 @@ async function sendResetCode() {
     return;
   }
   $("m-fp-step2").classList.remove("hidden");
-  $("m-fp-hint").textContent = data.preview_reset_code
-    ? `Sıfırlama kodunuz (önizleme): ${data.preview_reset_code}`
-    : "E-posta gelen kutunuza 6 haneli parola sıfırlama kodu gönderildi (15 dk geçerli).";
+  $("m-fp-hint").textContent = "E-posta gelen kutunuza 6 haneli parola sıfırlama kodu gönderildi (15 dk geçerli).";
 }
 
 async function confirmPasswordReset() {
@@ -2000,6 +2126,7 @@ async function confirmPasswordReset() {
   });
   const data = await res.json();
   if (!res.ok) { $("m-err").textContent = data.detail || "Sıfırlama başarısız."; return; }
+  resetAuthPasswordInputs();
   showToast("Parolanız güncellendi! Yeni parolanızla giriş yapabilirsiniz.");
   $("m-email").value = email;
   setModalTab("login");
@@ -2022,11 +2149,11 @@ async function submitAuth() {
     authUser = data.user;
     localStorage.setItem("karbontr_jwt", authToken);
     localStorage.setItem("karbontr_user", JSON.stringify(authUser));
-    if (data.preview_verification_code) {
-      localStorage.setItem("karbontr_preview_code", data.preview_verification_code);
-    } else {
-      localStorage.removeItem("karbontr_preview_code");
+    if (authUser?.is_admin) {
+      localStorage.setItem("karbontr_admin_jwt", authToken);
     }
+    localStorage.removeItem("karbontr_preview_code");
+    resetAuthPasswordInputs();
     syncAuthUi();
     await loadDbHistory();
     playNetflixIntroSound();
@@ -2061,10 +2188,11 @@ async function resendEmailVerify() {
   });
   const data = await res.json();
   if (!res.ok) { showToast(data.detail || "Gönderilemedi."); return; }
-  if (data.preview_verification_code) {
-    localStorage.setItem("karbontr_preview_code", data.preview_verification_code);
-  } else {
-    localStorage.removeItem("karbontr_preview_code");
+  localStorage.removeItem("karbontr_preview_code");
+  if (data.status === "already_verified") {
+    await refreshSessionUser();
+    showToast("Hesabınız doğrulandı!");
+    return;
   }
   syncAuthUi();
   if (data.delivery === "delivery_failed") {
@@ -2073,11 +2201,7 @@ async function resendEmailVerify() {
     showToast("E-posta gönderilemedi — hata detayına bakın.");
     return;
   }
-  showToast(
-    data.delivery && data.delivery !== "in_app_preview"
-      ? `Yeni doğrulama kodu ${authUser?.email || "e-postanıza"} gönderildi (${data.delivery}).`
-      : "Yeni doğrulama kodu oluşturuldu."
-  );
+  showToast(`Yeni doğrulama kodu ${authUser?.email || "e-postanıza"} gönderildi.`);
 }
 
 function logoutUser() {
@@ -2085,8 +2209,10 @@ function logoutUser() {
   authUser = null;
   dbHistory = [];
   localStorage.removeItem("karbontr_jwt");
+  localStorage.removeItem("karbontr_admin_jwt");
   localStorage.removeItem("karbontr_user");
   localStorage.removeItem("karbontr_preview_code");
+  resetAuthPasswordInputs();
   closeAuthModal();
   syncAuthUi();
   renderHistory();
@@ -2095,9 +2221,12 @@ function logoutUser() {
 
 function syncAuthUi() {
   const signedIn = Boolean(authToken && authUser);
+  const isAdmin = Boolean(signedIn && authUser?.is_admin);
   $("auth-panel")?.classList.toggle("hidden", signedIn);
   $("user-bar")?.classList.toggle("hidden", !signedIn);
   $("top-logout-btn")?.classList.toggle("hidden", !signedIn);
+  $("top-admin-link")?.classList.toggle("hidden", !isAdmin);
+  $("mobile-admin-link")?.classList.toggle("hidden", !isAdmin);
   $("kvkk-logout-btn")?.classList.toggle("hidden", !signedIn);
   $("kvkk-danger-zone")?.classList.toggle("hidden", !signedIn);
   syncAiAuthGate(signedIn);
@@ -2115,22 +2244,17 @@ function syncAuthUi() {
   const verifyBar = $("verify-bar");
   if (signedIn && authUser) {
     $("user-bar-name").textContent = authUser.display_name || authUser.email;
-    $("user-bar-email").textContent = `${authUser.email} · JWT Active (DB Persisted)`;
+    $("user-bar-email").textContent = `${authUser.email} · JWT Active${isAdmin ? " · Sistem Yöneticisi" : ""}`;
     const badge = $("user-verified-badge");
     if (badge) {
-      badge.textContent = authUser.email_verified ? "E-posta Doğrulandı" : "Doğrulama Bekliyor";
+      badge.textContent = authUser.email_verified ? "Hesap Aktif" : "Doğrulama Bekliyor";
     }
     const needsVerify = !authUser.email_verified;
     verifyBar?.classList.toggle("hidden", !needsVerify);
     if (needsVerify) {
-      const prevCode = serverEmailProvider === "in_app_preview"
-        ? localStorage.getItem("karbontr_preview_code")
-        : null;
       const hint = $("verify-hint");
       if (hint) {
-        hint.textContent = prevCode
-          ? `Doğrulama kodu (yerel önizleme): ${prevCode}`
-          : `${authUser.email} gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin.`;
+        hint.textContent = `${authUser.email} gelen kutunuza gönderilen 6 haneli doğrulama kodunu girin.`;
       }
     }
   } else {
@@ -2309,7 +2433,7 @@ async function copySummary() {
     `• Türkiye Ortalamasına Göre: ${r.benchmarks.vs_turkiye_avg_pct >= 0 ? "+" : ""}${r.benchmarks.vs_turkiye_avg_pct}%`,
     `• Paris 2050 Hedefi (2.0 t): ${r.benchmarks.vs_paris_target_ratio}×`,
     ...r.categories.map(c => `  - ${t(CAT_KEYS[c.category] || c.category)}: ${c.annual_t_co2e.toFixed(2)} t (%${c.share_pct.toFixed(0)})`),
-    `Canlı Analiz: https://karbontr-web.onrender.com`
+    `Canlı Analiz: https://karbontr.vercel.app`
   ].join("\n");
   try {
     await navigator.clipboard.writeText(txt);
@@ -2330,10 +2454,7 @@ function showToast(msg) {
 async function renderAcademicView() {
   const stackBadge = $("acad-stack-badge");
   if (stackBadge) {
-    const mailLbl = serverEmailProvider === "gmail_relay"
-      ? "Universal Gmail Relay"
-      : serverEmailProvider === "resend" ? "Resend API" : serverEmailProvider;
-    stackBadge.textContent = `Render Cloud · PostgreSQL · ${mailLbl}`;
+    stackBadge.textContent = `Vercel Cloud · FastAPI · ${serverDbEngine}`;
   }
   if (lastResult) {
     const r = lastResult;
@@ -2445,7 +2566,8 @@ function getCmdActions() {
     { group: "Hızlı İşlemler", title: "CSV Veri Tablosu İndir", sub: "Excel uyumlu döküm", kbd: "CSV", run: () => exportCsv() },
     { group: "Hızlı İşlemler", title: "Tema Değiştir (Açık / Obsidian Koyu)", sub: "Anlık görünüm geçişi", kbd: "TEMA", run: () => toggleTheme() },
     { group: "Hızlı İşlemler", title: "Dil Değiştir (TR / EN)", sub: "İki dilli arayüz", kbd: "DİL", run: () => toggleLang() },
-    { group: "Hızlı İşlemler", title: "Hesap / Giriş & Kayıt Penceresi", sub: "E-posta doğrulama ve bulut geçmişi", kbd: "AUTH", run: () => openAuthView() },
+    { group: "Hızlı İşlemler", title: "Hesap / Giriş & Kayıt Penceresi", sub: "Bulut hesap geçmişi ve KVKK kontrolleri", kbd: "AUTH", run: () => openAuthView() },
+    { group: "Yönetim", title: "Yönetim Konsolu (/admin)", sub: "Kullanıcılar, özellik anahtarları, duyuru bandı & denetim günlüğü", kbd: "ADM", run: () => { window.location.href = "/admin"; } },
   ];
   if (TR_CITIES.length) {
     TR_CITIES.forEach(c => {
@@ -2531,12 +2653,11 @@ window.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); runCmdAt(cmdIndex); return; }
     return;
   }
-  if (e.key === "Escape") { closeDrawer(); closeAuthModal(); closeUserGuide(); endInteractiveTour(); toggleAiPanel(false); return; }
+  if (e.key === "Escape") { dismissCinematicIntro(); closeDrawer(); closeAuthModal(); closeUserGuide(); endInteractiveTour(); toggleAiPanel(false); return; }
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
   if (e.key === "?") { openUserGuide(); return; }
   if (e.key.toLowerCase() === "t" && !e.ctrlKey && !e.metaKey) { toggleTheme(); return; }
-  if (e.key === "[") { toggleSidebarCollapse(); return; }
-  const views = ["overview", "whatif", "audit", "registry", "privacy", "academic", "about", "karbonai"];
+  const views = ["overview", "whatif", "audit", "registry", "privacy", "academic", "about", "karbonai", "location"];
   const idx = Number(e.key) - 1;
   if (idx >= 0 && idx < views.length) switchView(views[idx]);
 });
@@ -2658,7 +2779,7 @@ function applyQuickBillToWorkbench() {
     setVal("natural_gas_bill_try_per_month", gasTl);
     setVal("car_km_per_month", km);
   }
-  if (km > 0 && state.carFuel === "none") setFuel("petrol");
+  if (km > 0 && state.fuel === "none") setFuel("petrol");
   scheduleCalc();
   showToast(lang === "tr"
     ? `Fatura değerleri uygulandı: ${kwh} kWh · ${m3} m³ · ${km} km/ay`
@@ -3519,105 +3640,236 @@ function showTrajTip(ev, html) {
 }
 function hideTrajTip() { $("traj-tooltip")?.classList.remove("show"); }
 
-/* 60FPS 3D WIREFRAME CARBON BIOSPHERE GLOBE */
+/* RECONLAB 60FPS PHONG-SHADED 3D GEODESIC BIOSPHERE CORE & GYRO RINGS (ZERO SCROLL JANK) */
 function initCarbonGlobe() {
-  const canvas = $("carbon-globe");
+  const canvas = $("hero-3d-canvas");
   if (!canvas) return;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { alpha: true }) || canvas.getContext("2d");
   if (!ctx) return;
-  const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2, R = 118;
-  const particles = Array.from({ length: 42 }, (_, i) => ({
-    angle: (i / 42) * Math.PI * 2,
-    orbit: R + 16 + (i % 5) * 8,
-    tilt: ((i % 7) - 3) * 0.24,
-    speed: 0.004 + (i % 4) * 0.0022,
-    size: 1.8 + (i % 3) * 1.1
-  }));
-  let rot = 0;
 
-  function draw() {
-    if (document.hidden) {
-      requestAnimationFrame(draw);
+  const phi = (1 + Math.sqrt(5)) / 2;
+  const rawVerts = [
+    [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
+    [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
+    [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1]
+  ].map(([x, y, z]) => {
+    const l = Math.hypot(x, y, z);
+    return [x / l, y / l, z / l];
+  });
+  const baseFaces = [
+    [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+    [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+    [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+    [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+  ];
+  const verts = rawVerts.slice();
+  const midCache = new Map();
+  const midPt = (a, b) => {
+    const k = a < b ? `${a}_${b}` : `${b}_${a}`;
+    if (midCache.has(k)) return midCache.get(k);
+    const va = verts[a], vb = verts[b];
+    const mx = (va[0] + vb[0]) * 0.5, my = (va[1] + vb[1]) * 0.5, mz = (va[2] + vb[2]) * 0.5;
+    const l = Math.hypot(mx, my, mz) || 1;
+    const idx = verts.length;
+    verts.push([mx / l, my / l, mz / l]);
+    midCache.set(k, idx);
+    return idx;
+  };
+  const faces = [];
+  baseFaces.forEach(([a, b, c]) => {
+    const ab = midPt(a, b), bc = midPt(b, c), ca = midPt(c, a);
+    faces.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]);
+  });
+
+  const rings = [
+    { r: 1.32, tx: 1.08, tz: 0.28, speed: 0.72, tone: "lime" },
+    { r: 1.48, tx: -0.92, tz: -0.44, speed: -0.54, tone: "emerald" },
+    { r: 1.62, tx: 0.46, tz: 0.86, speed: 0.36, tone: "muted" }
+  ];
+  const comets = [
+    { ring: 0, ang: 0.3, speed: 1.65, col: "#C4FF33" },
+    { ring: 0, ang: 3.4, speed: 1.65, col: "#34D399" },
+    { ring: 1, ang: 1.7, speed: -1.35, col: "#38BDF8" },
+    { ring: 1, ang: 4.8, speed: -1.35, col: "#C4FF33" }
+  ];
+
+  let rotY = 0, rotX = 0.26, targetRotX = 0.26, targetVelY = 0.55;
+  let visible = true, lastTs = 0;
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      visible = Boolean(entries[0]?.isIntersecting);
+    }, { threshold: 0.05 }).observe(canvas);
+  }
+
+  const spotlightEl = $("hero-spotlight");
+  if (spotlightEl) {
+    spotlightEl.addEventListener("mousemove", (e) => {
+      const r = spotlightEl.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / Math.max(1, r.width)) - 0.5;
+      const ny = ((e.clientY - r.top) / Math.max(1, r.height)) - 0.5;
+      targetRotX = 0.26 + ny * 0.55;
+      targetVelY = 0.55 + nx * 1.15;
+    }, { passive: true });
+    spotlightEl.addEventListener("mouseleave", () => {
+      targetRotX = 0.26;
+      targetVelY = 0.55;
+    }, { passive: true });
+  }
+
+  function renderFrame(ts) {
+    requestAnimationFrame(renderFrame);
+    if (!visible || document.hidden) { lastTs = ts; return; }
+    const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+    lastTs = ts;
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = canvas.clientWidth || 240;
+    const ch = canvas.clientHeight || 200;
+    if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+
+    rotX += (targetRotX - rotX) * 0.08;
+    rotY += targetVelY * dt;
+
+    const cx = cw * 0.54, cy = ch * 0.5, R = Math.min(cw, ch) * 0.285;
+    const total = displayedTotal || 4.89;
+    const coreRgb = total <= 3.5 ? [52, 211, 153] : (total <= 6.5 ? [16, 185, 129] : [245, 158, 11]);
+    const rimHex = total <= 3.5 ? "#C4FF33" : (total <= 6.5 ? "#34D399" : "#FBBF24");
+
+    const aura = ctx.createRadialGradient(cx, cy, R * 0.15, cx, cy, R * 1.9);
+    aura.addColorStop(0, `rgba(${coreRgb[0]}, ${coreRgb[1]}, ${coreRgb[2]}, 0.24)`);
+    aura.addColorStop(0.55, "rgba(196, 255, 51, 0.08)");
+    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+    const proj = verts.map(([vx, vy, vz]) => {
+      const x1 = vx * cosY - vz * sinY;
+      const z1 = vx * sinY + vz * cosY;
+      const y2 = vy * cosX - z1 * sinX;
+      const z2 = vy * sinX + z1 * cosX;
+      const persp = 3.2 / (3.2 - z2 * 0.55);
+      return [cx + x1 * R * persp, cy + y2 * R * persp, z2, x1, y2];
+    });
+
+    const light = [-0.48, -0.58, 0.66];
+    const drawFaces = [];
+    for (let i = 0; i < faces.length; i++) {
+      const [a, b, c] = faces[i];
+      const pa = proj[a], pb = proj[b], pc = proj[c];
+      const ux = pb[0] - pa[0], uy = pb[1] - pa[1];
+      const vx = pc[0] - pa[0], vy = pc[1] - pa[1];
+      if (ux * vy - uy * vx > 0) continue;
+      const nx = (pa[3] + pb[3] + pc[3]) / 3;
+      const ny = (pa[4] + pb[4] + pc[4]) / 3;
+      const nz = (pa[2] + pb[2] + pc[2]) / 3;
+      const diff = Math.max(0.08, nx * light[0] + ny * light[1] + nz * light[2]);
+      const spec = Math.pow(Math.max(0, nz), 6) * 0.35;
+      drawFaces.push({ z: nz, pa, pb, pc, diff, spec });
+    }
+    drawFaces.sort((a, b) => a.z - b.z);
+
+    for (const f of drawFaces) {
+      const r = Math.min(255, Math.round(14 + coreRgb[0] * f.diff * 0.72 + 196 * f.spec));
+      const g = Math.min(255, Math.round(20 + coreRgb[1] * f.diff * 0.78 + 255 * f.spec));
+      const b = Math.min(255, Math.round(28 + coreRgb[2] * f.diff * 0.72 + 80 * f.spec));
+      ctx.beginPath();
+      ctx.moveTo(f.pa[0], f.pa[1]);
+      ctx.lineTo(f.pb[0], f.pb[1]);
+      ctx.lineTo(f.pc[0], f.pc[1]);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.88)`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(196, 255, 51, ${(0.12 + f.diff * 0.24).toFixed(2)})`;
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+    }
+
+    rings.forEach((rg, rIdx) => {
+      const spin = rotY * rg.speed;
+      const cX = Math.cos(rg.tx), sX = Math.sin(rg.tx);
+      const cZ = Math.cos(rg.tz + spin * 0.25), sZ = Math.sin(rg.tz + spin * 0.25);
+      ctx.beginPath();
+      for (let s = 0; s <= 44; s++) {
+        const a = (s / 44) * Math.PI * 2 + spin;
+        const rx0 = Math.cos(a) * rg.r, ry0 = 0, rz0 = Math.sin(a) * rg.r;
+        const y1 = ry0 * cX - rz0 * sX;
+        const x2 = rx0 * cZ - y1 * sZ;
+        const y2 = rx0 * sZ + y1 * cZ;
+        const sx = cx + x2 * R, sy = cy + y2 * R;
+        if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.strokeStyle = rg.tone === "lime"
+        ? "rgba(196, 255, 51, 0.38)"
+        : (rg.tone === "emerald" ? "rgba(52, 211, 153, 0.32)" : "rgba(255, 255, 255, 0.14)");
+      ctx.lineWidth = rg.tone === "muted" ? 0.8 : 1.15;
+      ctx.stroke();
+
+      comets.filter(c => c.ring === rIdx).forEach(cm => {
+        cm.ang += cm.speed * dt;
+        const rx0 = Math.cos(cm.ang) * rg.r, rz0 = Math.sin(cm.ang) * rg.r;
+        const y1 = -rz0 * sX;
+        const x2 = rx0 * cZ - y1 * sZ;
+        const y2 = rx0 * sZ + y1 * cZ;
+        const sx = cx + x2 * R, sy = cy + y2 * R;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = cm.col || rimHex;
+        ctx.shadowColor = cm.col || rimHex;
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+    });
+  }
+  requestAnimationFrame(renderFrame);
+}
+
+/* RECONLAB CINEMATIC STUDIO LAUNCH VEIL (ONCE PER SESSION, INSTANT SKIP) */
+let _introDismissed = false;
+function dismissCinematicIntro() {
+  if (_introDismissed) return;
+  _introDismissed = true;
+  const el = $("cinematic-intro");
+  if (!el || el.hidden) return;
+  el.classList.add("is-exit");
+  try { sessionStorage.setItem("karbontr_intro_seen_v8", "1"); } catch {}
+  setTimeout(() => { el.hidden = true; }, 460);
+}
+
+function initCinematicIntro() {
+  const el = $("cinematic-intro");
+  if (!el) return;
+  try {
+    if (sessionStorage.getItem("karbontr_intro_seen_v8") === "1") {
+      el.hidden = true;
       return;
     }
-    ctx.clearRect(0, 0, W, H);
-    const total = displayedTotal || 4.89;
-    const isLight = theme === "light";
-    const isHigh = total > 7.5;
-    const isMid = total > 3.5 && total <= 7.5;
-    const rgb = isHigh
-      ? (isLight ? "190,18,60" : "230,106,124")
-      : (isMid ? (isLight ? "180,83,9" : "226,160,63") : (isLight ? "20,122,82" : "52,179,126"));
-    const wireRgb = isLight ? "24,24,27" : "244,244,245";
+    sessionStorage.setItem("karbontr_intro_seen_v8", "1");
+  } catch {}
+  el.hidden = false;
+  setTimeout(dismissCinematicIntro, 1380);
+}
 
-    // Subtle Editorial Sphere Body (Theme-Aware, Zero Neon Haze)
-    const sphereGrad = ctx.createRadialGradient(cx - 38, cy - 38, 14, cx, cy, R);
-    if (isLight) {
-      sphereGrad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
-      sphereGrad.addColorStop(0.68, "rgba(244, 244, 241, 0.92)");
-      sphereGrad.addColorStop(1, "rgba(228, 228, 223, 0.88)");
-    } else {
-      sphereGrad.addColorStop(0, "rgba(39, 39, 44, 0.72)");
-      sphereGrad.addColorStop(0.68, "rgba(20, 20, 24, 0.85)");
-      sphereGrad.addColorStop(1, "rgba(10, 10, 12, 0.96)");
-    }
-    ctx.fillStyle = sphereGrad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Precision Swiss Wireframe Latitudes
-    ctx.strokeStyle = `rgba(${wireRgb}, ${isLight ? 0.13 : 0.14})`;
-    ctx.lineWidth = 1;
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const rad = (lat * Math.PI) / 180;
-      const y = cy + Math.sin(rad) * R;
-      const rx = Math.cos(rad) * R;
-      ctx.beginPath();
-      ctx.ellipse(cx, y, rx, rx * 0.24, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Rotating 3D Longitudes
-    for (let i = 0; i < 6; i++) {
-      const a = rot + (i * Math.PI) / 6;
-      const rx = Math.abs(Math.cos(a)) * R;
-      ctx.strokeStyle = i === 0
-        ? `rgba(${rgb}, ${isLight ? 0.45 : 0.48})`
-        : `rgba(${wireRgb}, ${isLight ? 0.12 : 0.13})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, Math.max(2, rx), R, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Crisp Architectural Rim Ring
-    ctx.strokeStyle = `rgba(${wireRgb}, ${isLight ? 0.22 : 0.24})`;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Orbiting Telemetry Dots (restrained Swiss precision)
-    const activeCount = Math.min(particles.length, Math.max(10, Math.round(total * 3.8)));
-    const velMult = Math.min(2.1, 0.65 + total * 0.11);
-    for (let i = 0; i < activeCount; i++) {
-      const p = particles[i];
-      p.angle += p.speed * velMult;
-      const px = cx + Math.cos(p.angle) * p.orbit;
-      const py = cy + Math.sin(p.angle) * p.orbit * 0.38 + Math.sin(p.angle + p.tilt) * 44 * p.tilt;
-      const depth = (Math.sin(p.angle) + 1) / 2;
-      ctx.fillStyle = i % 3 === 0
-        ? `rgba(${rgb}, ${(0.35 + depth * 0.6).toFixed(2)})`
-        : `rgba(${wireRgb}, ${(0.18 + depth * 0.42).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(px, py, p.size * (0.62 + depth * 0.42), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    rot += 0.0055;
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
+/* STAGGERED GPU VIEW ENTRANCE CHOREOGRAPHY (ZERO SCROLL JANK) */
+function triggerViewCascade(viewId) {
+  const root = $(viewId);
+  if (!root) return;
+  const items = root.querySelectorAll(":scope > section, :scope > .card, :scope > .acad-hero, :scope > .studio-grid > *, :scope > .acad-grid > *, :scope > .kpi-grid > *");
+  items.forEach((el, idx) => {
+    el.style.setProperty("--stagger-i", String(Math.min(idx, 8)));
+    el.classList.remove("rl-rise-in");
+    void el.offsetWidth;
+    el.classList.add("rl-rise-in");
+  });
 }
 
 /* LINEAR / STRIPE MOUSE-TRACKING SPOTLIGHT GLOW */
@@ -4327,7 +4579,7 @@ function downloadClimatePassport() {
   // Footer
   ctx.fillStyle = "#64748b";
   ctx.font = "600 16px 'JetBrains Mono', monospace";
-  ctx.fillText(`RSS Bandı: ${r.rss_low_annual_t_co2e.toFixed(2)}–${r.rss_high_annual_t_co2e.toFixed(2)} t · TR Ort. Farkı: ${r.benchmarks.vs_turkiye_avg_pct >= 0 ? "+" : ""}${r.benchmarks.vs_turkiye_avg_pct}% · karbontr-web.onrender.com`, 64, 568);
+  ctx.fillText(`RSS Bandı: ${r.rss_low_annual_t_co2e.toFixed(2)}–${r.rss_high_annual_t_co2e.toFixed(2)} t · TR Ort. Farkı: ${r.benchmarks.vs_turkiye_avg_pct >= 0 ? "+" : ""}${r.benchmarks.vs_turkiye_avg_pct}% · karbontr.vercel.app`, 64, 568);
 
   const a = document.createElement("a");
   a.href = c.toDataURL("image/png");
@@ -4697,9 +4949,12 @@ window.addEventListener("scroll", () => { if (tourIdx >= 0) positionTourSpotligh
 window.addEventListener("resize", () => {
   if (tourIdx >= 0) positionTourSpotlight();
   updateNavSpringPill();
+  updateWbSpringPill();
 });
 
 window.addEventListener("DOMContentLoaded", () => {
+  initCinematicIntro();
+  localStorage.removeItem("karbontr_preview_code");
   try {
     if (sessionStorage.getItem("karbontr_strip_closed") === "1") {
       $("top-strip")?.classList.add("hidden");
@@ -4714,9 +4969,16 @@ window.addEventListener("DOMContentLoaded", () => {
   updateQuickBillPreview();
   const initialView = resolveViewFromPath(window.location.pathname);
   if (initialView !== "overview") switchView(initialView, false);
-  requestAnimationFrame(updateNavSpringPill);
+  else triggerViewCascade("view-overview");
+  requestAnimationFrame(() => {
+    updateNavSpringPill();
+    updateWbSpringPill();
+  });
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => updateNavSpringPill());
+    document.fonts.ready.then(() => {
+      updateNavSpringPill();
+      updateWbSpringPill();
+    });
   }
   loadAll81Provinces();
   renderTurkiyeMap();

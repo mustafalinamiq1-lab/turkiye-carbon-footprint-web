@@ -1,5 +1,5 @@
 /* KarbonTR PRO — Service Worker for Installable PWA, Offline Resilience & Live Alerts */
-const CACHE_NAME = "karbontr-pro-v20261225-recon2";
+const CACHE_NAME = "karbontr-pro-v20261226-recon3";
 const CORE_ASSETS = [
   "/",
   "/canli-konum",
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/yonetim")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/yonetim") || url.pathname.startsWith("/admin")) return;
   event.respondWith(
     fetch(req)
       .then((res) => {

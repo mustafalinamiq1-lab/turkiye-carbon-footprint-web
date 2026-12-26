@@ -24,9 +24,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261225r2" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261226r3" />
 </head>
 <body>
+  <!-- RECONLAB SIGNATURE CINEMATIC STUDIO LAUNCH VEIL (ONCE PER SESSION, INSTANT CLICK-TO-SKIP) -->
+  <div class="cinematic-intro" id="cinematic-intro" hidden onclick="dismissCinematicIntro()" aria-label="KarbonTR Açılış">
+    <div class="intro-grid-bg" aria-hidden="true"></div>
+    <div class="intro-emblem-wrap">
+      <div class="intro-radar-ring" aria-hidden="true"></div>
+      <svg class="intro-logo-svg" width="50" height="50" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="34" height="34" rx="10" fill="#064E3B" stroke="#C4FF33" stroke-width="1.6"/>
+        <polygon points="18,6.5 27.8,12.2 27.8,23.8 18,29.5 8.2,23.8 8.2,12.2" fill="none" stroke="#ECFDF5" stroke-width="1.8"/>
+        <path d="M14.5 12.5v11M22 12.8l-6.2 5.2 6.5 5.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"/>
+        <circle cx="25.5" cy="10.5" r="2.1" fill="#C4FF33"/>
+      </svg>
+      <div class="intro-wordmark">KarbonTR</div>
+    </div>
+    <div class="intro-sub">TÜRKİYE İKLİM ZEKÂSI &amp; KARBON STÜDYOSU</div>
+    <div class="intro-telemetry">EVÇED v2024.1 · 40 FAKTÖR · 81 İL CANLI TELEMETRİ · KVKK 6698</div>
+    <div class="intro-bar"></div>
+    <div class="intro-hint">Atlamak için herhangi bir yere dokunun</div>
+  </div>
+
   <!-- GPU THEME TRANSITION RADIAL WAVE OVERLAY -->
   <div id="theme-ripple-wave" class="theme-ripple-wave" aria-hidden="true"></div>
 
@@ -34,7 +53,7 @@
   <div class="top-strip no-print" id="top-strip">
     <span class="top-strip-badge">EVÇED v2024.1 · 40 Faktör · 81 İl</span>
     <span data-i18n="stripMsg">Türkiye şebekesine özel karbon ayak izini hesapla, ilçe hava kalitesini izle ve azaltım planını indir</span>
-    <button type="button" class="top-strip-cta" onclick="switchView('whatif')">Azaltım Planı →</button>
+    <button type="button" class="top-strip-cta" onclick="switchView('whatif')" data-i18n="stripCta">Azaltım Planı →</button>
     <button type="button" id="btn-dismiss-strip" onclick="dismissTopStrip()" aria-label="Kapat" style="background:none;border:none;color:rgba(255,255,255,0.58);cursor:pointer;padding:2px 6px;font-size:0.95rem;line-height:1;">×</button>
   </div>
 
@@ -69,45 +88,45 @@
         <nav class="glass-pill has-spring-pill" id="main-nav-pill" aria-label="Ana navigasyon">
           <div class="nav-spring-pill" id="nav-spring-pill" aria-hidden="true"></div>
           <a class="nav-item side-item active" href="/" data-view="overview" onclick="return handleNavLink(event, 'overview')">
-            <span>Hesapla</span>
+            <span data-i18n="navOverviewShort">Hesapla</span>
           </a>
           <a class="nav-item side-item" href="/what-if" data-view="whatif" onclick="return handleNavLink(event, 'whatif')">
-            <span>Azaltım</span>
+            <span data-i18n="navWhatIfShort">Azaltım</span>
             <span class="nav-badge mono" id="nav-whatif-pill">-1.9t</span>
           </a>
           <a class="nav-item side-item" href="/canli-konum" data-view="location" onclick="return handleNavLink(event, 'location')">
             <span class="live-dot-green" aria-hidden="true"></span>
-            <span>Konum</span>
+            <span data-i18n="navLocationShort">Konum</span>
           </a>
           <a class="nav-item side-item" href="/karbon-ai" data-view="karbonai" onclick="return handleNavLink(event, 'karbonai')">
             <span>KarbonAI</span>
           </a>
           <a class="nav-item side-item" href="/hesaplama-dokumu" data-view="audit" onclick="return handleNavLink(event, 'audit')">
-            <span>Döküm</span>
+            <span data-i18n="navAuditShort">Döküm</span>
           </a>
           <a class="nav-item side-item" href="/faktor-defteri" data-view="registry" onclick="return handleNavLink(event, 'registry')">
-            <span>Faktörler</span>
+            <span data-i18n="navRegistryShort">Faktörler</span>
           </a>
           <a class="nav-item side-item" href="/kiyaslama-kvkk" data-view="privacy" onclick="return handleNavLink(event, 'privacy')">
-            <span>Geçmiş</span>
+            <span data-i18n="navPrivacyShort">Geçmiş</span>
           </a>
           <a class="nav-item side-item" href="/tez-metodoloji" data-view="academic" onclick="return handleNavLink(event, 'academic')">
-            <span>Bilim</span>
+            <span data-i18n="navAcademicShort">Bilim</span>
           </a>
           <a class="nav-item side-item" href="/hakkinda" data-view="about" onclick="return handleNavLink(event, 'about')">
-            <span>Hakkında</span>
+            <span data-i18n="navAboutShort">Hakkında</span>
           </a>
         </nav>
 
         <div class="glass-pill nav-util-pill">
           <button type="button" class="nav-utility-btn" onclick="openCmdPalette()" title="81 İl, Faktör veya Sayfa Ara (Ctrl+K)" aria-label="Ara">
             <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-            <span class="nav-util-lbl" data-i18n="cmdSearch">Ara</span>
+            <span class="nav-util-lbl" data-i18n="cmdSearchShort">Ara</span>
             <span class="kbd-mini">⌘K</span>
           </button>
           <button type="button" class="nav-utility-btn" id="side-manual-nav" onclick="openUserGuide()" title="Kullanım Kılavuzu (?)" aria-label="Kullanım Kılavuzu">
             <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>
-            <span class="nav-util-lbl">Kılavuz</span>
+            <span class="nav-util-lbl" data-i18n="navManualShort">Kılavuz</span>
           </button>
         </div>
       </div>
@@ -127,6 +146,10 @@
           <svg id="icon-sound-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
           <svg id="icon-sound-off" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
         </button>
+        <a href="/admin" class="rl-admin-pill hidden" id="top-admin-link" title="Yönetim Konsolu (/admin)">
+          <span class="admin-shield-dot" aria-hidden="true"></span>
+          <span data-i18n="navAdminShort">Yönetim</span>
+        </a>
         <button type="button" class="rl-auth-pill" id="top-auth-btn" onclick="openAuthView()">
           <span class="auth-dot-indicator" id="top-auth-dot" aria-hidden="true"></span>
           <span id="top-auth-lbl">Giriş Yap</span>
@@ -157,6 +180,7 @@
       <a class="nav-item side-item" href="/kiyaslama-kvkk" data-view="privacy" onclick="return handleNavLink(event, 'privacy')">Geçmiş &amp; KVKK 6698</a>
       <a class="nav-item side-item" href="/tez-metodoloji" data-view="academic" onclick="return handleNavLink(event, 'academic')">Bilimsel Metodoloji</a>
       <a class="nav-item side-item" href="/hakkinda" data-view="about" onclick="return handleNavLink(event, 'about')">Site Hakkında &amp; Video</a>
+      <a class="nav-item hidden" href="/admin" id="mobile-admin-link" style="color:var(--accent);font-weight:700;">Yönetim Konsolu (/admin) ↗</a>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border);">
         <button type="button" class="rl-btn rl-btn-sm" onclick="toggleSidebar(false); openCmdPalette();">Ara (⌘K)</button>
         <button type="button" class="rl-btn rl-btn-sm" onclick="toggleSidebar(false); openUserGuide();">Kullanım Kılavuzu</button>
@@ -209,20 +233,21 @@
           <!-- ADMIN CUSTOM EXTRA MODULES (OVERVIEW) -->
           <section id="custom-modules-overview" class="custom-mod-grid hidden no-print"></section>
 
-          <!-- EDUTRACK / RECONLAB HIGH-CONTRAST CARBON SPOTLIGHT BENTO -->
+          <!-- EDUTRACK / RECONLAB HIGH-CONTRAST CARBON SPOTLIGHT BENTO + 3D GEODESIC CORE -->
           <section class="edutrack-resume-grid flagship-hero" id="hero-spotlight">
             <div class="edutrack-spotlight">
+              <canvas id="hero-3d-canvas" class="hero-3d-canvas" width="260" height="220" aria-hidden="true"></canvas>
               <div class="edutrack-spotlight-head">
                 <div>
-                  <div class="spotlight-eyebrow mono">EVÇED v2024.1 · CANLI KARBON PROFİLİ</div>
+                  <div class="spotlight-eyebrow mono" data-i18n="heroEyebrow">EVÇED v2024.1 · CANLI KARBON PROFİLİ</div>
                   <div class="spotlight-meta-row">
                     <span id="hero-city-tag">Bölge: Ankara · EVÇED LV</span>
                     <span class="spotlight-sep">·</span>
                     <span id="hero-grade" class="spotlight-grade">İKLİM NOTU: B</span>
                     <span class="spotlight-sep">·</span>
                     <span id="hero-budget-tag">Paris 2050: 2.4×</span>
+                    <span class="spotlight-live-flow mono" id="hero-live-ticker">155 mg/sn</span>
                     <span class="hidden" id="globe-status-pill">TR ORT. ALTINDA</span>
-                    <span class="hidden" id="hero-live-ticker">155 mg/sn</span>
                   </div>
                 </div>
                 <span class="spotlight-delta mono" id="hero-vs-tr">-23.6% TR Ort.</span>
@@ -230,7 +255,7 @@
 
               <div class="spotlight-metric-row">
                 <span class="spotlight-big-num tnum" id="hero-total">4.89</span>
-                <span class="spotlight-big-unit">t CO₂e / yıl</span>
+                <span class="spotlight-big-unit" data-i18n="heroUnit">t CO₂e / yıl</span>
               </div>
 
               <!-- PROPORTION & PARIS 2050 REFERENCE METER -->
@@ -256,11 +281,11 @@
                 <div class="exec-insight" id="coach-body">Canlı profiliniz analiz ediliyor...</div>
                 <div class="spotlight-cta-row">
                   <button type="button" class="rl-btn rl-btn-sm rl-btn-primary" onclick="applyTop3WhatIf()">
-                    <span>Azaltım Planı →</span>
+                    <span data-i18n="heroBtnPlan">Azaltım Planı →</span>
                   </button>
-                  <button type="button" class="rl-btn rl-btn-sm" onclick="exportPdf()">PDF Rapor</button>
-                  <button type="button" class="rl-btn rl-btn-sm" id="btn-climate-passport" onclick="downloadClimatePassport()">Pasaport PNG</button>
-                  <button type="button" class="rl-btn rl-btn-sm" id="btn-share-url" onclick="copyShareUrl()">Paylaş</button>
+                  <button type="button" class="rl-btn rl-btn-sm" onclick="exportPdf()" data-i18n="heroBtnPdf">PDF Rapor</button>
+                  <button type="button" class="rl-btn rl-btn-sm" id="btn-climate-passport" onclick="downloadClimatePassport()" data-i18n="heroBtnPassport">Pasaport PNG</button>
+                  <button type="button" class="rl-btn rl-btn-sm" id="btn-share-url" onclick="copyShareUrl()" data-i18n="btnCopy">Paylaş</button>
                 </div>
               </div>
             </div>
@@ -268,12 +293,12 @@
             <!-- RIGHT KPI COLUMN: ACID-LIME SIGNATURE CARD + PORCELAIN/OBSIDIAN EQUIVALENTS CARD -->
             <div class="edutrack-kpi-col">
               <div class="kpi-lime-card">
-                <div class="kpi-card-kicker">Hızlı Azaltım Potansiyeli</div>
+                <div class="kpi-card-kicker" data-i18n="limeKicker">Hızlı Azaltım Potansiyeli</div>
                 <div>
                   <div class="kpi-big-num tnum" id="coach-save-pill">-1.93 t</div>
-                  <div class="kpi-card-sub">İlk 3 yüksek etkili hamleyle yıllık düşüş</div>
+                  <div class="kpi-card-sub" data-i18n="limeSub">İlk 3 yüksek etkili hamleyle yıllık düşüş</div>
                 </div>
-                <button type="button" class="kpi-lime-cta" onclick="switchView('whatif')">Simülatörü Aç →</button>
+                <button type="button" class="kpi-lime-cta" onclick="switchView('whatif')" data-i18n="limeCta">Simülatörü Aç →</button>
               </div>
               <div class="kpi-clean-card">
                 <div class="kpi-card-kicker" style="color:var(--ink-3);" data-i18n="eqTreesLbl">Dengeleme için yıllık ağaç</div>
@@ -285,7 +310,7 @@
                     <span id="eq-ice">14.7 m² buz</span>
                   </div>
                 </div>
-                <button type="button" class="rl-btn rl-btn-sm" style="align-self:flex-start;" onclick="switchView('location')">İlçe Hava Kalitesi →</button>
+                <button type="button" class="rl-btn rl-btn-sm" style="align-self:flex-start;" onclick="switchView('location')" data-i18n="eqLocCta">İlçe Hava Kalitesi →</button>
               </div>
             </div>
           </section>
@@ -293,7 +318,7 @@
           <!-- SCULPTURAL PERSONA SWITCHER STRIP -->
           <div class="persona-bar-clean no-print">
             <div class="persona-pills" role="group" aria-label="Hazır profiller">
-              <span class="persona-inline-lbl">Hazır Profil:</span>
+              <span class="persona-inline-lbl" data-i18n="personaLbl">Hazır Profil:</span>
               <button class="p-chip" data-persona="student" onclick="loadPersona('student')"><span data-i18n="pStudent">İstanbul Öğrenci</span></button>
               <button class="p-chip active" data-persona="ankara" onclick="loadPersona('ankara')"><span data-i18n="pAnkara">Ankara Aile</span></button>
               <button class="p-chip" data-persona="izmir" onclick="loadPersona('izmir')"><span data-i18n="pIzmir">İzmir Sık Uçan</span></button>
@@ -301,7 +326,7 @@
               <button class="p-chip" data-persona="anatolia" onclick="loadPersona('anatolia')"><span data-i18n="pAnatolia">Anadolu</span></button>
             </div>
             <div class="persona-right-meta">
-              <button type="button" class="text-link-btn" onclick="openUserGuide()">Nasıl Kullanılır?</button>
+              <button type="button" class="text-link-btn" onclick="openUserGuide()" data-i18n="howToUse">Nasıl Kullanılır?</button>
               <span class="exec-sep">·</span>
               <span class="kvkk-inline" data-i18n="anonBadge">Anonim · KVKK 6698</span>
             </div>
@@ -311,27 +336,27 @@
           <section class="card bill-conv-card no-print" id="bill-converter-card">
             <div class="bill-conv-head">
               <div>
-                <div class="bill-conv-eyebrow mono">HIZLI FATURA DÖNÜŞTÜRÜCÜ · EPDK &amp; BOTAŞ</div>
-                <h2 class="bill-conv-title">Aylık TL Faturanı Gir, Karbon Karşılığını Anında Hesaplayıcıya Aktar</h2>
+                <div class="bill-conv-eyebrow mono" data-i18n="billEyebrow">HIZLI FATURA DÖNÜŞTÜRÜCÜ · EPDK &amp; BOTAŞ</div>
+                <h2 class="bill-conv-title" data-i18n="billTitle">Aylık TL Faturanı Gir, Karbon Karşılığını Anında Hesaplayıcıya Aktar</h2>
               </div>
-              <div class="bill-conv-preview mono" id="qb-preview-pill">≈ 261 kWh · 95 m³ · 560 km → 2.64 t/yıl</div>
+              <div class="bill-conv-preview mono" id="qb-preview-pill">≈ 261 kWh · 95 m³ · 627 km → 2.64 t/yıl</div>
             </div>
             <div class="bill-conv-grid">
               <label class="bill-field">
-                <span>Elektrik Faturası (TL/ay)</span>
+                <span data-i18n="billElecLbl">Elektrik Faturası (TL/ay)</span>
                 <input type="number" id="qb-elec-tl" min="0" max="30000" step="25" value="675" oninput="updateQuickBillPreview()" />
               </label>
               <label class="bill-field">
-                <span>Doğalgaz Ort. (TL/ay)</span>
+                <span data-i18n="billGasLbl">Doğalgaz Ort. (TL/ay)</span>
                 <input type="number" id="qb-gas-tl" min="0" max="30000" step="25" value="780" oninput="updateQuickBillPreview()" />
               </label>
               <label class="bill-field">
-                <span>Akaryakıt Harcaması (TL/ay)</span>
+                <span data-i18n="billFuelLbl">Akaryakıt Harcaması (TL/ay)</span>
                 <input type="number" id="qb-fuel-tl" min="0" max="50000" step="100" value="2200" oninput="updateQuickBillPreview()" />
               </label>
               <div class="bill-field-action">
                 <button type="button" class="rl-btn rl-btn-primary" style="width:100%;height:42px;" onclick="applyQuickBillToWorkbench()">
-                  <span>Hesaplayıcıya Uygula →</span>
+                  <span data-i18n="billApplyBtn">Hesaplayıcıya Uygula →</span>
                 </button>
               </div>
             </div>
@@ -370,7 +395,8 @@
                 </div>
               </div>
               <div class="wb-progress-track" aria-hidden="true"><div class="wb-progress-fill" id="wb-progress-fill" style="width:20%;"></div></div>
-              <div class="workbench-tabs" role="tablist">
+              <div class="workbench-tabs has-wb-spring" id="workbench-tabs" role="tablist">
+                <div class="wb-spring-pill" id="wb-spring-pill" aria-hidden="true"></div>
                 <button class="wb-tab active" onclick="setStep(0)" id="wt-0">
                   <span data-i18n="catTransport">Ulaşım</span>
                   <span class="tab-val" id="tv-transport">0.00t</span>
@@ -1050,8 +1076,8 @@
           <section class="card viz-card no-print" id="city-compare-card" style="margin-top:16px;">
             <div class="viz-head" style="margin-bottom:12px;flex-wrap:wrap;gap:10px;">
               <div>
-                <div class="bill-conv-eyebrow mono">81 İL KIYASLAMA STÜDYOSU</div>
-                <div class="viz-title" style="font-size:15.5px;">İki İl Yan Yana İklim, Hava Kalitesi &amp; Çatı GES Karşılaştırması</div>
+                <div class="bill-conv-eyebrow mono" data-i18n="cmpEyebrow">81 İL KIYASLAMA STÜDYOSU</div>
+                <div class="viz-title" style="font-size:15.5px;" data-i18n="cmpTitle">İki İl Yan Yana İklim, Hava Kalitesi &amp; Çatı GES Karşılaştırması</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <select id="cmp-city-a" class="pill-select" onchange="runCityCompare()" aria-label="1. İl Seçimi"></select>
@@ -1470,15 +1496,15 @@
             <section class="card viz-card" id="ai-model-card">
               <div class="wb-section-head" style="margin-bottom:10px;">
                 <div>
-                  <div class="wb-title">KarbonAI v5 — Açık Kaynak ML Model Kartı (0 TL)</div>
-                  <div class="wb-sub">BM25 Topluluk (Top-3 k-NN + Centroid) + 40-Faktör Semantic RAG + Canlı 81 İl Telemetrisi.</div>
+                  <div class="wb-title">KarbonAI v8 Neural — Açık Kaynak ML Model Kartı (0 TL)</div>
+                  <div class="wb-sub">BM25 Topluluk (Top-3 k-NN + Centroid) + 6 Uzman Motor + 40-Faktör RAG + 81 İl Canlı Telemetri.</div>
                 </div>
-                <span class="tag tag-emerald mono" id="mc-ai-loocv">LOOCV %89.0</span>
+                <span class="tag tag-emerald mono" id="mc-ai-loocv">LOOCV %90+</span>
               </div>
               <div class="mc-kpi-row" style="grid-template-columns:repeat(2,1fr);" id="ai-model-kpis">
-                <div class="mc-kpi"><span>Eğitim Seti</span><strong class="mono" id="aim-corpus">118 örnek · 19 niyet</strong></div>
-                <div class="mc-kpi"><span>Özellik Uzayı</span><strong class="mono" id="aim-vocab">3.418 BM25 özellik</strong></div>
-                <div class="mc-kpi"><span>Coğrafi Kapsam</span><strong class="mono">81 / 81 İl · 7 Bölge</strong></div>
+                <div class="mc-kpi"><span>Eğitim Seti</span><strong class="mono" id="aim-corpus">150+ örnek · 26 niyet</strong></div>
+                <div class="mc-kpi"><span>Özellik Uzayı</span><strong class="mono" id="aim-vocab">3.800+ BM25 özellik</strong></div>
+                <div class="mc-kpi"><span>Coğrafi Kapsam</span><strong class="mono">81 / 81 İl · 48+ İlçe</strong></div>
                 <div class="mc-kpi"><span>Maliyet &amp; Lisans</span><strong class="mono" style="color:var(--accent);">0 TL · Açık Kaynak</strong></div>
               </div>
               <div style="margin-top:10px;font-size:11.5px;color:var(--ink-2);line-height:1.55;">
@@ -1615,7 +1641,7 @@
 
             <!-- LIVE PLATFORM HEALTH & TRANSPARENCY GRID -->
             <div class="about-health-grid" id="about-live-grid">
-              <div class="acad-stat"><span class="acad-stat-val" id="ab-db">PostgreSQL</span><span class="acad-stat-lbl">Bulut Veritabanı &amp; Alembic</span></div>
+              <div class="acad-stat"><span class="acad-stat-val" id="ab-db">SQL Engine</span><span class="acad-stat-lbl">Bulut Veritabanı &amp; Alembic</span></div>
               <div class="acad-stat"><span class="acad-stat-val">81 / 81</span><span class="acad-stat-lbl">İl Canlı Hava, AQI &amp; GEPA GES</span></div>
               <div class="acad-stat"><span class="acad-stat-val" id="ab-ai-acc">%90+</span><span class="acad-stat-lbl">KarbonAI v8 BM25 LOOCV Doğruluk</span></div>
               <div class="acad-stat"><span class="acad-stat-val">40 Faktör</span><span class="acad-stat-lbl">CC BY 4.0 · JSON Schema Doğrulamalı</span></div>
@@ -1688,19 +1714,19 @@
                 <!-- Layer 1 -->
                 <rect x="12" y="20" width="190" height="145" rx="14" fill="url(#archG1)" stroke="rgba(16,185,129,0.45)"/>
                 <text x="107" y="46" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent)">1 · İSTEMCİ (PWA)</text>
-                <text x="107" y="70" text-anchor="middle" font-size="11" fill="var(--ink)">7 Gerçek URL Sayfası</text>
-                <text x="107" y="90" text-anchor="middle" font-size="11" fill="var(--ink-2)">3B Küre + 81 İl Haritası</text>
+                <text x="107" y="70" text-anchor="middle" font-size="11" fill="var(--ink)">9 Sayfa + Yönetim Konsolu</text>
+                <text x="107" y="90" text-anchor="middle" font-size="11" fill="var(--ink-2)">3D Çekirdek + 81 İl Haritası</text>
                 <text x="107" y="110" text-anchor="middle" font-size="11" fill="var(--ink-2)">Radar · Şelale · Pasaport PNG</text>
-                <text x="107" y="130" text-anchor="middle" font-size="11" fill="var(--ink-2)">Sesli Giriş &amp; Sesli Okuma</text>
-                <text x="107" y="150" text-anchor="middle" font-size="10" fill="var(--ink-3)" class="mono">0ms Tema · Ctrl+K</text>
+                <text x="107" y="130" text-anchor="middle" font-size="11" fill="var(--ink-2)">TL Fatura &amp; 2-İl Kıyas</text>
+                <text x="107" y="150" text-anchor="middle" font-size="10" fill="var(--ink-3)" class="mono">120fps Tema · Ctrl+K</text>
                 <line x1="202" y1="92" x2="232" y2="92" stroke="#10b981" stroke-width="2" marker-end="url(#arr)"/>
 
                 <!-- Layer 2 -->
                 <rect x="236" y="20" width="190" height="145" rx="14" fill="var(--bg-subtle)" stroke="var(--border-strong)"/>
                 <text x="331" y="46" text-anchor="middle" font-size="12" font-weight="800" fill="var(--cyan)">2 · FASTAPI &amp; GÜVENLİK</text>
                 <text x="331" y="70" text-anchor="middle" font-size="11" fill="var(--ink)">OWASP Headers + CSP + HSTS</text>
-                <text x="331" y="90" text-anchor="middle" font-size="11" fill="var(--ink-2)">JWT + Bcrypt + 6-Hane OTP</text>
-                <text x="331" y="110" text-anchor="middle" font-size="11" fill="var(--ink-2)">IP Rate Limit + Gmail Relay</text>
+                <text x="331" y="90" text-anchor="middle" font-size="11" fill="var(--ink-2)">JWT + PBKDF2-SHA256 + RBAC</text>
+                <text x="331" y="110" text-anchor="middle" font-size="11" fill="var(--ink-2)">IP Rate Limit + Audit Log</text>
                 <text x="331" y="130" text-anchor="middle" font-size="11" fill="var(--ink-2)">KVKK 6698 Md. 7 &amp; Md. 11</text>
                 <text x="331" y="150" text-anchor="middle" font-size="10" fill="var(--ink-3)" class="mono">OWASP ZAP: 0 High</text>
                 <line x1="426" y1="92" x2="456" y2="92" stroke="#10b981" stroke-width="2" marker-end="url(#arr)"/>
@@ -1710,9 +1736,9 @@
                 <text x="555" y="46" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent)">3 · BİLİMSEL MOTOR + AI</text>
                 <text x="555" y="70" text-anchor="middle" font-size="11" fill="var(--ink)">EVÇED 0.474 + 40 Faktör</text>
                 <text x="555" y="90" text-anchor="middle" font-size="11" fill="var(--ink-2)">RSS + 2.000 Monte Carlo</text>
-                <text x="555" y="110" text-anchor="middle" font-size="11" fill="var(--ink-2)">KarbonAI v6 BM25 (%89)</text>
+                <text x="555" y="110" text-anchor="middle" font-size="11" fill="var(--ink-2)">KarbonAI v8 Neural BM25</text>
                 <text x="555" y="130" text-anchor="middle" font-size="11" fill="var(--ink-2)">Hedef Çözücü + Fatura + RAG</text>
-                <text x="555" y="150" text-anchor="middle" font-size="10" fill="var(--ink-3)" class="mono">91.4% Coverage · 21/21</text>
+                <text x="555" y="150" text-anchor="middle" font-size="10" fill="var(--ink-3)" class="mono">91.2% Coverage · 55/55</text>
                 <line x1="650" y1="92" x2="680" y2="92" stroke="#10b981" stroke-width="2" marker-end="url(#arr)"/>
 
                 <!-- Layer 4 -->
@@ -1730,12 +1756,12 @@
           <div class="acad-grid">
             <!-- VERSION EVOLUTION TIMELINE -->
             <section class="card viz-card">
-              <div class="wb-title" style="margin-bottom:10px;">Geliştirme Yolculuğu (v1 → v7 PRO)</div>
+              <div class="wb-title" style="margin-bottom:10px;">Geliştirme Yolculuğu (v1 → v8 PRO)</div>
               <div class="about-timeline">
-                <div class="tl-item"><span class="tag tag-emerald mono">v1–v2</span><div><strong>EVÇED Çekirdek Motor &amp; 40 Faktör</strong><p>JSON Schema doğrulamalı faktör defteri, RSS belirsizlik, ReportLab Unicode PDF ve KVKK 6698 uyumlu bulut PostgreSQL.</p></div></div>
+                <div class="tl-item"><span class="tag tag-emerald mono">v1–v2</span><div><strong>EVÇED Çekirdek Motor &amp; 40 Faktör</strong><p>JSON Schema doğrulamalı faktör defteri, RSS belirsizlik, ReportLab Unicode PDF ve KVKK 6698 uyumlu bulut veritabanı.</p></div></div>
                 <div class="tl-item"><span class="tag tag-emerald mono">v3–v4</span><div><strong>81 İl Haritası &amp; Canlı Ulusal Veri Merkezi</strong><p>01 Adana'dan 81 Düzce'ye canlı Open-Meteo/MET Norway hava &amp; AQI, NOAA CO₂ ve World Bank Günlük/Aylık/Yıllık grafikleri.</p></div></div>
-                <div class="tl-item"><span class="tag tag-emerald mono">v5–v6</span><div><strong>Gerçek Çok Sayfalı URL + 2.000 Monte Carlo</strong><p>7 gerçek URL rotası (orta tıkla yeni sekme), GHG Kapsam 1–3, 10 yıllık TL ROI, İklim Pasaportu PNG ve %89 LOOCV KarbonAI.</p></div></div>
-                <div class="tl-item"><span class="tag tag-emerald mono">v7 PRO</span><div><strong>KarbonAI v6 Hedef Çözücü, Radar &amp; Sesli AI</strong><p>Tonaj hedef çözücü, TL fatura dönüştürücü, sohbet içi grafikler, Türkçe sesli okuma (TTS), 5-eksenli Radar ve Site Hakkında.</p></div></div>
+                <div class="tl-item"><span class="tag tag-emerald mono">v5–v7</span><div><strong>Çok Sayfalı URL, 2.000 Monte Carlo &amp; KarbonAI v8</strong><p>9 gerçek URL rotası, GHG Kapsam 1–3, 10 yıllık TL ROI, İklim Pasaportu PNG, 3D Biyosfer ve KarbonAI v8 Neural.</p></div></div>
+                <div class="tl-item"><span class="tag tag-emerald mono">v8 PRO</span><div><strong>Açık Tuval Stüdyo, 3D Çekirdek &amp; Yönetim Konsolu</strong><p>60 FPS etkileşimli 3D jeodezik biyosfer, yaylı navigasyon, Hızlı TL Fatura Dönüştürücü, 2-İl Kıyaslayıcı ve Kurumsal Yönetim Konsolu (/admin).</p></div></div>
               </div>
             </section>
 
@@ -2103,6 +2129,7 @@
               <button type="button" onclick="switchView('privacy')">Geçmiş &amp; KVKK 6698</button>
               <button type="button" onclick="switchView('about')">Site Hakkında &amp; Video</button>
               <button type="button" onclick="exportPdf()">Türkçe PDF Rapor İndir</button>
+              <a href="/admin">Yönetim Konsolu (/admin) ↗</a>
               <a href="https://github.com/mustafalinamiq1-lab/turkiye-carbon-footprint-web" target="_blank" rel="noopener noreferrer">Açık Kaynak GitHub ↗</a>
             </div>
           </div>
@@ -2479,8 +2506,8 @@
             <div class="guide-key-row"><span class="kbd">Ctrl + K</span><span>Hızlı Arama (81 il, 40 faktör, sayfalar)</span></div>
             <div class="guide-key-row"><span class="kbd">?</span><span>Kullanım Kılavuzunu Aç / Kapat</span></div>
             <div class="guide-key-row"><span class="kbd">T</span><span>Akışkan Açık / Koyu Tema Geçişi</span></div>
-            <div class="guide-key-row"><span class="kbd">1 – 8</span><span>Sayfalar arası anlık geçiş</span></div>
-            <div class="guide-key-row"><span class="kbd">[</span><span>Masaüstü sol menüyü daralt / genişlet</span></div>
+            <div class="guide-key-row"><span class="kbd">1 – 9</span><span>Sayfalar arası anlık geçiş</span></div>
+            <div class="guide-key-row"><span class="kbd">Esc</span><span>Açık pencereyi / komut paletini kapat</span></div>
             <div class="guide-key-row"><span class="kbd">Orta Tık</span><span>Herhangi bir menü öğesini yeni sekmede aç</span></div>
           </div>
           <div class="auth-status-banner" style="margin-top:12px;">
@@ -2508,9 +2535,9 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/studio3d.js?v=20261225r"></script>
-  <script src="/static/cinema_video.js?v=20261225r"></script>
-  <script src="/static/location_studio.js?v=20261225r"></script>
-  <script src="/static/app.js?v=20261225r2"></script>
+  <script src="/static/studio3d.js?v=20261226r3"></script>
+  <script src="/static/cinema_video.js?v=20261226r3"></script>
+  <script src="/static/location_studio.js?v=20261226r3"></script>
+  <script src="/static/app.js?v=20261226r3"></script>
 </body>
 </html>

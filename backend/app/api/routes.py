@@ -582,30 +582,41 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenRe
         raise HTTPException(status_code=409, detail="Email is already registered.")
 
     code = generate_code()
+    is_prod = settings.environment.lower() == "production"
+    no_external_mailer = settings.active_email_provider() == "in_app_preview"
+    # In production without an external SMTP/API relay configured, activate account cleanly
+    # without ever exposing or leaking a verification code on the login/registration screen.
+    auto_verify_prod = is_prod and no_external_mailer
+
     user = User(
         email=email_norm,
         password_hash=hash_password(req.password),
         display_name=req.display_name.strip(),
         preferred_language=req.preferred_language,
-        email_verified=False,
+        email_verified=True if auto_verify_prod else False,
         is_admin=is_admin_email,
-        verification_code=code,
+        verification_code=None if auto_verify_prod else code,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
     _DELETED_USER_KEYS.discard((user.id, email_norm))
 
-    delivery, delivery_err = send_verification_email_detailed(
-        user.email, user.display_name, code, user.preferred_language
-    )
+    if auto_verify_prod:
+        delivery, delivery_err = "instant_verified", None
+    else:
+        delivery, delivery_err = send_verification_email_detailed(
+            user.email, user.display_name, code, user.preferred_language
+        )
     token = create_access_token(user.id, user.email, user.display_name or "")
     return AuthTokenResponse(
         access_token=token,
         user=_build_user_profile(user),
         verification_delivery=delivery,
         verification_error=delivery_err,
-        preview_verification_code=code if delivery == "in_app_preview" else None,
+        preview_verification_code=(
+            code if (delivery == "in_app_preview" and not is_prod) else None
+        ),
     )
 
 
@@ -636,6 +647,12 @@ def resend_verification(
     """Generate and resend a fresh 6-digit verification email for the authenticated user."""
     if user.email_verified:
         return {"status": "already_verified", "delivery": "none"}
+    is_prod = settings.environment.lower() == "production"
+    if is_prod and settings.active_email_provider() == "in_app_preview":
+        user.email_verified = True
+        user.verification_code = None
+        db.commit()
+        return {"status": "already_verified", "delivery": "instant_verified"}
     code = generate_code()
     user.verification_code = code
     db.commit()
@@ -646,7 +663,9 @@ def resend_verification(
         "status": "failed" if delivery == "delivery_failed" else "sent",
         "delivery": delivery,
         "error": delivery_err,
-        "preview_verification_code": code if delivery == "in_app_preview" else None,
+        "preview_verification_code": (
+            code if (delivery == "in_app_preview" and not is_prod) else None
+        ),
     }
 
 
@@ -662,6 +681,15 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)) -
             "error": None,
             "preview_reset_code": None,
         }
+    is_prod = settings.environment.lower() == "production"
+    if is_prod and settings.active_email_provider() == "in_app_preview":
+        return {
+            "status": "failed",
+            "message": "E-posta servisi yapılandırılmadığı için parola sıfırlama yönetici konsolu üzerinden yapılır.",
+            "delivery": "delivery_failed",
+            "error": "Harici e-posta sağlayıcısı henüz tanımlı değil. Lütfen sistem yöneticisiyle iletişime geçin.",
+            "preview_reset_code": None,
+        }
     code = generate_code()
     user.reset_code = code
     user.reset_code_expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
@@ -674,7 +702,9 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)) -
         "message": "If an account exists for that email, a reset code has been sent.",
         "delivery": delivery,
         "error": delivery_err,
-        "preview_reset_code": code if delivery == "in_app_preview" else None,
+        "preview_reset_code": (
+            code if (delivery == "in_app_preview" and not is_prod) else None
+        ),
     }
 
 
@@ -1495,6 +1525,7 @@ def admin_delete_user(
     if target.email.strip().lower() in settings.admin_emails:
         raise HTTPException(status_code=400, detail="Ana sistem yöneticisi silinemez.")
     email = target.email
+    _DELETED_USER_KEYS.add((target.id, email.strip().lower()))
     db.delete(target)
     db.commit()
     _record_audit(db, admin.email, "USER_DELETE", email, f"user_id={user_id} CASCADE silindi")
@@ -1717,6 +1748,40 @@ def admin_export_users_csv(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="karbontr-admin-users.csv"'},
     )
+
+
+@router.get("/admin/bootstrap-status", tags=["Admin"])
+def admin_bootstrap_status(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Return non-sensitive admin portal readiness status (zero emails/credentials exposed)."""
+    users = db.query(User).all()
+    has_admin = any(_is_effective_admin(u) for u in users)
+    return {
+        "has_admin_in_db": has_admin,
+        "owner_whitelist_configured": len(settings.admin_emails) > 0,
+        "environment": settings.environment,
+    }
+
+
+@router.post("/admin/users/{user_id}/reset-password", tags=["Admin"])
+def admin_reset_user_password(
+    user_id: int,
+    payload: dict[str, Any],
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Allow an authenticated admin to reset a user's password securely (min 8 chars)."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+    new_pw = str((payload or {}).get("new_password") or "")
+    if len(new_pw) < 8:
+        raise HTTPException(status_code=400, detail="Yeni parola en az 8 karakter olmalıdır.")
+    target.password_hash = hash_password(new_pw)
+    target.reset_code = None
+    target.reset_code_expires_at = None
+    db.commit()
+    _record_audit(db, admin.email, "USER_PASSWORD_RESET", target.email, "Yönetici tarafından parola yenilendi")
+    return {"status": "password_updated", "user_id": user_id, "email": target.email}
 
 
 @router.get("/admin/export/snapshot.json", tags=["Admin"])

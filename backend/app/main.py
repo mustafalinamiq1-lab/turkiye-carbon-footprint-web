@@ -85,7 +85,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept-Language"],
 )
 
@@ -238,9 +238,10 @@ def pwa_service_worker() -> Response:
 for _page_path in _FRONTEND_PAGE_PATHS:
     app.add_api_route(_page_path, _serve_frontend_app, methods=["GET"], include_in_schema=False)
 
-app.add_api_route(
-    settings.admin_path,
-    _serve_standalone_admin_portal,
-    methods=["GET"],
-    include_in_schema=False,
-)
+for _admin_route in {settings.admin_path, "/admin", "/yonetim"}:
+    app.add_api_route(
+        _admin_route,
+        _serve_standalone_admin_portal,
+        methods=["GET"],
+        include_in_schema=False,
+    )

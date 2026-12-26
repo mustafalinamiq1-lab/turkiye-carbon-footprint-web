@@ -6256,3 +6256,407 @@ html.theme-morph .icon-ctrl {
   .bill-conv-grid { grid-template-columns: 1fr; }
   .hx-footer-grid { grid-template-columns: 1fr; gap: 22px; }
 }
+
+/* ==========================================================================
+   11. RECONLAB v10 MOTION CHOREOGRAPHY, 3D GEODESIC CORE & TACTILE PHYSICS
+   ========================================================================== */
+
+/* A. Cinematic Studio Launch Veil (Once Per Session, Instant Skip) */
+.cinematic-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(ellipse 75% 65% at 50% 45%, #071A14 0%, #06080C 58%, #030406 100%);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity 0.46s cubic-bezier(0.16, 1, 0.3, 1), transform 0.46s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cinematic-intro[hidden] { display: none !important; }
+.cinematic-intro.is-exit {
+  opacity: 0;
+  transform: scale(1.035);
+  pointer-events: none;
+}
+.intro-grid-bg {
+  position: absolute;
+  inset: -48px;
+  background-image:
+    linear-gradient(rgba(52, 211, 153, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(52, 211, 153, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 50% 50%, #000 18%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 18%, transparent 72%);
+  pointer-events: none;
+  animation: introGridDrift 3.8s linear infinite;
+}
+@keyframes introGridDrift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 48px, 0); }
+}
+.intro-emblem-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 22px;
+  animation: introRise 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.intro-radar-ring {
+  position: absolute;
+  left: 9px;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 1px solid rgba(196, 255, 51, 0.38);
+  background: conic-gradient(from 0deg, rgba(196, 255, 51, 0.36) 0deg, rgba(16, 185, 129, 0.22) 70deg, transparent 125deg);
+  mask-image: radial-gradient(circle, transparent 58%, #000 60%);
+  -webkit-mask-image: radial-gradient(circle, transparent 58%, #000 60%);
+  animation: introRadarSpin 1.8s linear infinite;
+  pointer-events: none;
+}
+@keyframes introRadarSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes introRise {
+  from { opacity: 0; transform: scale(0.9) translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+.intro-logo-svg {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 0 20px rgba(16, 185, 129, 0.45));
+}
+.intro-wordmark {
+  font-weight: 800;
+  font-size: clamp(2rem, 4.4vw, 2.75rem);
+  letter-spacing: -0.045em;
+  background: linear-gradient(120deg, #FFFFFF 35%, #A7F3D0 72%, #C4FF33 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.intro-sub {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  color: rgba(255, 255, 255, 0.68);
+  text-transform: uppercase;
+  animation: introRise 0.8s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.intro-telemetry {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.09em;
+  color: #C4FF33;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(196, 255, 51, 0.09);
+  border: 1px solid rgba(196, 255, 51, 0.26);
+  animation: introRise 0.85s 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.intro-bar {
+  width: 210px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.intro-bar::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #059669 0%, #34D399 55%, #C4FF33 100%);
+  transform-origin: left;
+  animation: introProgress 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes introProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.intro-hint {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.64rem;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+/* B. Admin Top Pill & Brand Mark Rotation Micro-Interaction */
+.brand-link .rl-mark-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.brand-link:hover .rl-mark-star {
+  transform: rotate(30deg) scale(1.04);
+}
+
+.rl-admin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(196, 255, 51, 0.16);
+  border: 1px solid rgba(132, 204, 22, 0.45);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, box-shadow 0.18s ease;
+}
+[data-theme="dark"] .rl-admin-pill {
+  color: #C4FF33;
+  background: rgba(196, 255, 51, 0.12);
+  border-color: rgba(196, 255, 51, 0.34);
+}
+.rl-admin-pill:hover {
+  transform: translateY(-1px);
+  background: #C4FF33;
+  color: #0B0F06 !important;
+  border-color: #C4FF33;
+  box-shadow: 0 8px 22px rgba(196, 255, 51, 0.25);
+}
+.admin-shield-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+[data-theme="dark"] .admin-shield-dot { background: #C4FF33; }
+
+/* C. Interactive 3D Geodesic Biosphere Core inside Spotlight Bento */
+.edutrack-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+.edutrack-spotlight > *:not(.hero-3d-canvas) {
+  position: relative;
+  z-index: 2;
+}
+.hero-3d-canvas {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  width: 224px;
+  height: 186px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.94;
+}
+@media (max-width: 720px) {
+  .hero-3d-canvas {
+    width: 146px;
+    height: 124px;
+    right: 4px;
+    top: 6px;
+    opacity: 0.65;
+  }
+}
+.spotlight-live-flow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #C4FF33;
+  background: rgba(196, 255, 51, 0.11);
+  border: 1px solid rgba(196, 255, 51, 0.24);
+}
+.spotlight-live-flow::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #C4FF33;
+  animation: pulseLive 1.8s ease-in-out infinite;
+}
+
+/* D. Spring-Gliding 5-Step Workbench Tab Indicator & Step Transition */
+.workbench-tabs.has-wb-spring {
+  position: relative;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+}
+.wb-spring-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 12px;
+  background: var(--rl-ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width, height;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.workbench-tabs.has-wb-spring .wb-tab {
+  position: relative;
+  z-index: 1;
+  border-color: transparent !important;
+  background: transparent !important;
+  border-radius: 12px !important;
+  transition: color 0.18s ease !important;
+}
+.workbench-tabs.has-wb-spring .wb-tab.active {
+  color: var(--rl-ink-text) !important;
+}
+.workbench-tabs.has-wb-spring .wb-tab.active .tab-val {
+  color: var(--lime) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+[data-theme="dark"] .workbench-tabs.has-wb-spring .wb-tab.active .tab-val {
+  color: #065F46 !important;
+  background: rgba(5, 150, 105, 0.16) !important;
+}
+.wb-step-enter {
+  animation: wbStepSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes wbStepSlide {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* E. Staggered GPU View Cascade, Cursor Specular Sheen & Tactile Hover Physics */
+@keyframes rlCardRise {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.rl-rise-in {
+  animation: rlCardRise 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-i, 0) * 42ms);
+}
+
+.card {
+  position: relative;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease !important;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(16, 185, 129, 0.065), transparent 62%);
+  transition: opacity 0.25s ease;
+}
+[data-theme="light"] .card::after {
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(15, 23, 42, 0.032), transparent 62%);
+}
+.card:hover::after { opacity: 1; }
+
+.kpi-card:hover,
+.kpi-lime-card:hover,
+.kpi-clean-card:hover,
+.contrib-card:hover,
+.scen-card:hover,
+.loc-spot-card:hover,
+.custom-mod-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg) !important;
+}
+.kpi-lime-card,
+.kpi-clean-card,
+.contrib-card,
+.scen-card,
+.loc-spot-card,
+.opt-card,
+.action-row,
+.mini-rec,
+.p-chip,
+.q-btn {
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease !important;
+}
+.opt-card:hover,
+.action-row:hover,
+.mini-rec:hover {
+  transform: translateY(-1.5px);
+}
+.rl-btn:active,
+.btn-primary:active,
+.icon-btn:active,
+.p-chip:active,
+.q-btn:active,
+.opt-card:active {
+  transform: scale(0.975) !important;
+}
+
+/* F. Animated SVG Charts, Progress Meters & Route Beams */
+.donut-arc {
+  cursor: pointer;
+  transition: stroke-dasharray 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke-width 0.18s ease, opacity 0.18s ease;
+}
+#radar-svg polygon {
+  transition: all 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#waterfall-svg rect,
+#national-svg rect,
+#mc-histogram-svg rect,
+#traj-svg rect[fill^="url"] {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: svgBarGrow 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes svgBarGrow {
+  from { transform: scaleY(0.08); opacity: 0.25; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+.bench-fill,
+.ablation-bar-fill,
+.wb-progress-fill,
+.budget-needle {
+  transition: width 0.48s cubic-bezier(0.22, 1, 0.36, 1), left 0.48s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.route-arc {
+  stroke-dasharray: 8 6;
+  animation: routeBeamFlow 1.2s linear infinite;
+}
+@keyframes routeBeamFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+.tr-city-node .pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: citySonarPulse 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+@keyframes citySonarPulse {
+  0% { transform: scale(0.55); opacity: 0.85; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+
+/* G. Unified Editorial Typography Discipline (Zero AI Font Soup) */
+.brand-name, .mini-val, .scen-num, #loc-temp, #modal-auth-title, #guide-modal-title {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  letter-spacing: -0.035em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rl-rise-in, .wb-step-enter, #waterfall-svg rect, #national-svg rect, #mc-histogram-svg rect {
+    animation: none !important;
+  }
+}

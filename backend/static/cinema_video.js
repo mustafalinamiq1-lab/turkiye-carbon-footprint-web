@@ -15,7 +15,7 @@
       audioOn: "Ses: Açık",
       audioOff: "Ses: Kapalı",
       closingTitle: "KarbonTR PRO · Bilimsel & Açık İklim Platformu",
-      closingSub: "81 İl Canlı Telemetri · EVÇED v2024.1 · 3D Stüdyo · KarbonAI v8 · karbontr-web.onrender.com",
+      closingSub: "81 İl Canlı Telemetri · EVÇED v2024.1 · 3D Stüdyo · KarbonAI v8 · karbontr.vercel.app",
       chapters: [
         {
           id: 0, start: 0.0, end: 19.65,
@@ -83,7 +83,7 @@
       audioOn: "Audio: On",
       audioOff: "Audio: Muted",
       closingTitle: "KarbonTR PRO · Open Scientific Climate Platform",
-      closingSub: "81-Province Live Telemetry · EVÇED v2024.1 · 3D Studio · KarbonAI v8 · karbontr-web.onrender.com",
+      closingSub: "81-Province Live Telemetry · EVÇED v2024.1 · 3D Studio · KarbonAI v8 · karbontr.vercel.app",
       chapters: [
         {
           id: 0, start: 0.0, end: 18.26,

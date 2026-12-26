@@ -591,26 +591,60 @@ def test_karbonai_copilot_capabilities() -> None:
 
 
 def test_multipage_frontend_routes_return_200() -> None:
-    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda", "/karbon-ai"):
+    for path in ("/", "/what-if", "/hesaplama-dokumu", "/faktor-defteri", "/kiyaslama-kvkk", "/tez-metodoloji", "/hakkinda", "/karbon-ai", "/canli-konum"):
         resp = _request("GET", path)
         assert resp.status_code == 200, f"Route {path} failed with {resp.status_code}"
         assert "text/html" in (resp.headers.get("content-type") or "")
         assert 'href="/what-if"' in resp.text
-        # Admin portal MUST NOT be linked or embedded anywhere on the public site
-        assert "nav-admin-link" not in resp.text
-        assert "/yonetim" not in resp.text
+        # Admin link starts hidden by default for anonymous visitors
+        assert 'id="top-admin-link"' in resp.text
+        assert 'class="rl-admin-pill hidden"' in resp.text
 
-    # Predictable /admin path is NOT exposed; isolated /yonetim serves the standalone console
-    assert _request("GET", "/admin").status_code == 404
-    r_adm_page = _request("GET", "/yonetim")
-    assert r_adm_page.status_code == 200
-    assert "KarbonTR Yönetim Konsolu" in r_adm_page.text
-    assert "noindex" in (r_adm_page.headers.get("x-robots-tag") or "")
-    assert "no-store" in (r_adm_page.headers.get("cache-control") or "")
+    # Both /admin and /yonetim serve the enterprise Admin OS console with noindex & no-store
+    for adm_route in ("/admin", "/yonetim"):
+        r_adm_page = _request("GET", adm_route)
+        assert r_adm_page.status_code == 200
+        assert "KarbonTR Admin OS" in r_adm_page.text
+        assert "noindex" in (r_adm_page.headers.get("x-robots-tag") or "")
+        assert "no-store" in (r_adm_page.headers.get("cache-control") or "")
 
     r_pwa = _request("GET", "/manifest.webmanifest")
     assert r_pwa.status_code == 200
     assert "KarbonTR" in r_pwa.text
+
+
+def test_production_never_exposes_verification_or_reset_codes() -> None:
+    from app.core.config import settings
+
+    prev_env = settings.environment
+    object.__setattr__(settings, "environment", "production")
+    try:
+        prod_email = f"prod_user_{uuid.uuid4().hex[:8]}@example.com"
+        r_reg = _request(
+            "POST",
+            "/api/v1/auth/register",
+            json={
+                "email": prod_email,
+                "password": "ProdStrongPassword99!",
+                "display_name": "Prod User",
+                "preferred_language": "tr",
+                "kvkk_accepted": True,
+            },
+        )
+        assert r_reg.status_code == 201
+        body = r_reg.json()
+        assert body["preview_verification_code"] is None
+        if settings.active_email_provider() == "in_app_preview":
+            assert body["user"]["email_verified"] is True
+
+        r_fp = _request("POST", "/api/v1/auth/forgot-password", json={"email": prod_email})
+        assert r_fp.status_code == 200
+        assert r_fp.json()["preview_reset_code"] is None
+
+        hdr = {"Authorization": f"Bearer {body['access_token']}"}
+        _request("DELETE", "/api/v1/privacy/account", headers=hdr)
+    finally:
+        object.__setattr__(settings, "environment", prev_env)
 
 
 def test_monte_carlo_and_ai_model_card_endpoints() -> None:
@@ -813,6 +847,25 @@ def test_admin_rbac_users_and_dynamic_feature_flags() -> None:
         )
         assert r_pu.status_code == 200 and r_pu.json()["user"]["display_name"] == "Updated Name"
 
+        # Bootstrap status + Admin password reset + Deleted user token revocation
+        r_bs = _request("GET", "/api/v1/admin/bootstrap-status")
+        assert r_bs.status_code == 200 and r_bs.json()["has_admin_in_db"] is True
+
+        r_pw = _request(
+            "POST",
+            f"/api/v1/admin/users/{cu_id}/reset-password",
+            headers=adm_headers,
+            json={"new_password": "AdminResetPassword88!"},
+        )
+        assert r_pw.status_code == 200
+        r_cu_login = _request(
+            "POST",
+            "/api/v1/auth/login",
+            json={"email": created_email, "password": "AdminResetPassword88!"},
+        )
+        assert r_cu_login.status_code == 200
+        cu_token = r_cu_login.json()["access_token"]
+
         assert _request("GET", "/api/v1/admin/calculations", headers=adm_headers).status_code == 200
         assert _request("GET", "/api/v1/admin/sus", headers=adm_headers).status_code == 200
         r_logs = _request("GET", "/api/v1/admin/audit-logs", headers=adm_headers)
@@ -820,8 +873,9 @@ def test_admin_rbac_users_and_dynamic_feature_flags() -> None:
         r_snap = _request("GET", "/api/v1/admin/export/snapshot.json", headers=adm_headers)
         assert r_snap.status_code == 200 and "audit_logs" in r_snap.json()
 
-        # Delete test members via Admin API
+        # Delete test members via Admin API and confirm immediate token revocation
         assert _request("DELETE", f"/api/v1/admin/users/{cu_id}", headers=adm_headers).status_code == 200
+        assert _request("GET", "/api/v1/auth/me", headers={"Authorization": f"Bearer {cu_token}"}).status_code == 401
         assert _request("DELETE", f"/api/v1/admin/users/{u_id}", headers=adm_headers).status_code == 200
     finally:
         # Restore announcement off & clean up admin test account
