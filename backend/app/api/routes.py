@@ -1762,6 +1762,45 @@ def admin_bootstrap_status(db: Session = Depends(get_db)) -> dict[str, Any]:
     }
 
 
+@router.post("/admin/bootstrap", response_model=AuthTokenResponse, status_code=201, tags=["Admin"])
+def admin_bootstrap_owner(req: RegisterRequest, db: Session = Depends(get_db)) -> AuthTokenResponse:
+    """Activate an owner admin account ONLY if email is in server ADMIN_EMAILS whitelist (strict 403 otherwise)."""
+    email_norm = req.email.strip().lower()
+    if email_norm not in settings.admin_emails:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Yetkisiz E-posta (403): Bu e-posta adresi sunucu ADMIN_EMAILS beyaz listesinde yönetici olarak tanımlı değil.",
+        )
+    existing = db.query(User).filter(User.email == email_norm).first()
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Bu yönetici e-postası zaten kayıtlı. 'Yönetici Girişi' sekmesinden giriş yapın.",
+        )
+    user = User(
+        email=email_norm,
+        password_hash=hash_password(req.password),
+        display_name=req.display_name.strip() or "Sistem Yöneticisi",
+        preferred_language=req.preferred_language,
+        email_verified=True,
+        is_admin=True,
+        verification_code=None,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    _DELETED_USER_KEYS.discard((user.id, email_norm))
+    _record_audit(db, user.email, "ADMIN_BOOTSTRAP", user.email, "Yetkili sistem yöneticisi hesabı etkinleştirildi")
+    token = create_access_token(user.id, user.email, user.display_name or "")
+    return AuthTokenResponse(
+        access_token=token,
+        user=_build_user_profile(user),
+        verification_delivery="instant_verified",
+        verification_error=None,
+        preview_verification_code=None,
+    )
+
+
 @router.post("/admin/users/{user_id}/reset-password", tags=["Admin"])
 def admin_reset_user_password(
     user_id: int,

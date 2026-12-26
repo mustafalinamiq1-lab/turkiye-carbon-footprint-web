@@ -582,10 +582,12 @@ function setLang(code) {
   if (lang === next) return;
   lang = next;
   applyI18n();
+  updateQuickBillPreview();
 }
 function toggleLang() {
   lang = lang === "tr" ? "en" : "tr";
   applyI18n();
+  updateQuickBillPreview();
 }
 
 function dismissTopStrip() {
@@ -1393,7 +1395,7 @@ function renderFullRecs(r, wif) {
   if ($("roi-tl-yr")) $("roi-tl-yr").textContent = `${estTlYr.toLocaleString()} TL`;
   if ($("roi-tl-10y")) $("roi-tl-10y").textContent = `${(estTlYr * 10).toLocaleString()} TL`;
   if ($("roi-co2-10y")) $("roi-co2-10y").textContent = `${(savedT * 10).toFixed(1)} t`;
-  if ($("roi-trees")) $("roi-trees").textContent = `${Math.round((savedT * 1000) / 22).toLocaleString()} ağaç`;
+  if ($("roi-trees")) $("roi-trees").textContent = `${Math.round((savedT * 1000) / 22).toLocaleString()} ${lang === "en" ? "trees" : "ağaç"}`;
 
   if (wif) {
     $("lab-new").textContent = `${wif.new_annual_t_co2e.toFixed(2)} t`;
@@ -2760,7 +2762,7 @@ function updateQuickBillPreview() {
   const annualT = ((kwh * 12 * 0.474) / hh + (m3 * 12 * 2.02) / hh + (km * 12 * 0.171) / 1.5) / 1000;
   const pill = $("qb-preview-pill");
   if (pill) {
-    pill.textContent = `≈ ${kwh} kWh · ${m3} m³ · ${km} km → ${annualT.toFixed(2)} t CO₂e/yıl`;
+    pill.textContent = `≈ ${kwh} kWh · ${m3} m³ · ${km} km → ${annualT.toFixed(2)} t CO₂e/${lang === "en" ? "yr" : "yıl"}`;
   }
 }
 
@@ -3476,7 +3478,7 @@ function renderFlagshipHero(r) {
   }
 
   // Real-world physical equivalencies (22 kg/tree/yr; 3.0 m² Arctic sea ice / tCO2e; 0.171 kg/km petrol)
-  if ($("eq-trees")) $("eq-trees").textContent = `${Math.round(kg / 22).toLocaleString()} ağaç`;
+  if ($("eq-trees")) $("eq-trees").textContent = `${Math.round(kg / 22).toLocaleString()} ${lang === "en" ? "trees" : "ağaç"}`;
   if ($("eq-ice")) $("eq-ice").textContent = `${(totalT * 3.0).toFixed(1)} m²`;
   if ($("eq-km")) $("eq-km").textContent = `${Math.round(kg / 0.171).toLocaleString()} km`;
 

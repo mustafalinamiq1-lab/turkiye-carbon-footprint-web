@@ -6455,11 +6455,11 @@ html.theme-morph .icon-ctrl {
 }
 @media (max-width: 720px) {
   .hero-3d-canvas {
-    width: 146px;
-    height: 124px;
-    right: 4px;
-    top: 6px;
-    opacity: 0.65;
+    width: 112px;
+    height: 96px;
+    right: 6px;
+    top: 58px;
+    opacity: 0.86;
   }
 }
 .spotlight-live-flow {

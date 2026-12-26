@@ -847,9 +847,22 @@ def test_admin_rbac_users_and_dynamic_feature_flags() -> None:
         )
         assert r_pu.status_code == 200 and r_pu.json()["user"]["display_name"] == "Updated Name"
 
-        # Bootstrap status + Admin password reset + Deleted user token revocation
+        # Bootstrap status + non-whitelisted bootstrap 403 + Admin password reset + Deleted user token revocation
         r_bs = _request("GET", "/api/v1/admin/bootstrap-status")
         assert r_bs.status_code == 200 and r_bs.json()["has_admin_in_db"] is True
+
+        r_bs_forbid = _request(
+            "POST",
+            "/api/v1/admin/bootstrap",
+            json={
+                "email": "unauthorized_outsider@example.com",
+                "password": "OutsiderPassword99!",
+                "display_name": "Outsider",
+                "preferred_language": "tr",
+                "kvkk_accepted": True,
+            },
+        )
+        assert r_bs_forbid.status_code == 403
 
         r_pw = _request(
             "POST",
