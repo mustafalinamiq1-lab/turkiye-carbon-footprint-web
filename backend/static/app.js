@@ -2387,7 +2387,10 @@ async function saveSnapshot() {
     }
   }
   const list = JSON.parse(localStorage.getItem("karbontr_history") || "[]");
-  const cityLabel = (TURKIYE_CITIES[activeTrCity]?.name || activeTrCity || "Türkiye");
+  const rawCity = String(activeTrCity || "Türkiye");
+  const cityLabel = (typeof TR_CITIES !== "undefined" && TR_CITIES[rawCity]?.name)
+    ? TR_CITIES[rawCity].name
+    : (rawCity.charAt(0).toUpperCase() + rawCity.slice(1));
   list.unshift({
     id: Date.now(),
     label: `KarbonTR · ${cityLabel} (${new Date().toLocaleDateString("tr-TR")})`,
