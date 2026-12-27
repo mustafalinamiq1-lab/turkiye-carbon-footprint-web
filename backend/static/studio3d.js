@@ -140,11 +140,11 @@
     }
     const maxVal = Math.max(2.2, ...S3D.curVals);
     const positions = [
-      { x: -1.72, z: -0.56 },
-      { x: -0.86, z: 0.64 },
-      { x: 0.0, z: -0.74 },
-      { x: 0.90, z: 0.62 },
-      { x: 1.72, z: -0.46 }
+      { x: -1.90, z: -0.58 },
+      { x: -0.96, z: 0.78 },
+      { x: 0.0, z: -0.92 },
+      { x: 0.98, z: 0.76 },
+      { x: 1.90, z: -0.48 }
     ];
 
     // Paris 2050 fair-share reference plane (~0.40 t/category) drawn behind front elements
@@ -226,13 +226,36 @@
       ctx.fill();
     });
 
-    // Crisp pill-backed tower labels
+    // Crisp pill-backed tower labels with 2D screen-space de-collision so labels NEVER overlap
+    labels.sort((a, b) => a.sx - b.sx);
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) {
+        if (Math.abs(labels[i].sx - labels[j].sx) < 58 && Math.abs(labels[i].sy - labels[j].sy) < 26) {
+          if (labels[i].sy <= labels[j].sy) {
+            labels[i].sy = Math.max(66, labels[i].sy - 14);
+            labels[j].sy += 14;
+          } else {
+            labels[j].sy = Math.max(66, labels[j].sy - 14);
+            labels[i].sy += 14;
+          }
+        }
+      }
+    }
     labels.sort((a, b) => b.depth - a.depth);
     ctx.textAlign = "center";
     labels.forEach((l) => {
       ctx.font = "700 11px 'JetBrains Mono', monospace";
+      const valW = ctx.measureText(l.val).width;
+      ctx.font = "600 10.5px 'Inter', -apple-system, sans-serif";
+      const lblW = ctx.measureText(l.text).width;
+      const boxW = Math.max(valW, lblW) + 12;
+      ctx.fillStyle = isLight ? "rgba(255,255,255,0.84)" : "rgba(6,11,20,0.74)";
+      ctx.beginPath();
+      ctx.roundRect?.(l.sx - boxW / 2, l.sy - 15, boxW, 28, 6);
+      ctx.fill();
+      ctx.font = "700 11px 'JetBrains Mono', monospace";
       ctx.fillStyle = isLight ? shadeHex(l.color, 0.72) : l.color;
-      ctx.fillText(l.val, l.sx, l.sy - 4);
+      ctx.fillText(l.val, l.sx, l.sy - 3);
       ctx.font = "600 10.5px 'Inter', -apple-system, sans-serif";
       ctx.fillStyle = isLight ? "#0f172a" : "#e2e8f0";
       ctx.fillText(l.text, l.sx, l.sy + 9);

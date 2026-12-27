@@ -52,6 +52,8 @@ const I18N = {
     navAcademicShort: "Bilim", navAboutShort: "Hakkında", navManualShort: "Kılavuz",
     cmdSearchShort: "Ara", navAdminShort: "Yönetim",
     heroEyebrow: "EVÇED v2024.1 · CANLI KARBON PROFİLİ", heroUnit: "t CO₂e / yıl",
+    routeLbl: "OSRM Rota Mesafesi Hesaplayıcı (Gidiş-Dönüş × 22 Gün)",
+    routeHint: "Türkiye içi bir işe/okula gidiş rotası girerek aylık km'yi otomatik hesaplayın.",
     heroBtnPlan: "Azaltım Planı →", heroBtnPdf: "PDF Rapor", heroBtnPassport: "Pasaport PNG",
     limeKicker: "Hızlı Azaltım Potansiyeli", limeSub: "İlk 3 yüksek etkili hamleyle yıllık düşüş", limeCta: "Simülatörü Aç →",
     eqLocCta: "İlçe Hava Kalitesi →", personaLbl: "Hazır Profil:", howToUse: "Nasıl Kullanılır?",
@@ -113,6 +115,8 @@ const I18N = {
     navAcademicShort: "Science", navAboutShort: "About", navManualShort: "Guide",
     cmdSearchShort: "Search", navAdminShort: "Admin",
     heroEyebrow: "EVÇED v2024.1 · LIVE CARBON PROFILE", heroUnit: "t CO₂e / yr",
+    routeLbl: "OSRM Commute Distance Calculator (Round-Trip × 22 Days)",
+    routeHint: "Enter a Türkiye commute origin and destination to auto-fill monthly km.",
     heroBtnPlan: "Mitigation Plan →", heroBtnPdf: "PDF Report", heroBtnPassport: "Passport PNG",
     limeKicker: "Quick Reduction Potential", limeSub: "Annual drop from top 3 high-impact actions", limeCta: "Open Simulator →",
     eqLocCta: "District Air Quality →", personaLbl: "Preset:", howToUse: "How It Works?",
@@ -601,12 +605,9 @@ function updateNavSpringPill() {
   const pill = $("nav-spring-pill");
   if (!nav || !pill) return;
   const active = nav.querySelector(".nav-item.active");
-  if (!active || nav.offsetWidth === 0) return;
-  const navRect = nav.getBoundingClientRect();
-  const actRect = active.getBoundingClientRect();
-  const left = actRect.left - navRect.left;
-  pill.style.width = `${Math.round(actRect.width)}px`;
-  pill.style.transform = `translate3d(${Math.round(left)}px, 0, 0)`;
+  if (!active || nav.offsetWidth === 0 || active.offsetWidth === 0) return;
+  pill.style.width = `${active.offsetWidth}px`;
+  pill.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
 }
 
 /* NAVIGATION, MULTI-PAGE URL ROUTING (MIDDLE-CLICK / NEW TAB / BACK-FORWARD) & COLLAPSIBLE RAIL */
@@ -797,10 +798,17 @@ function switchView(v, updateUrl = true) {
       el.classList.toggle("active", k === target);
     });
   });
+  // Hide floating KarbonAI FAB on /karbon-ai since full KarbonAI Studio is already open
+  $("ai-fab")?.classList.toggle("hidden", target === "karbonai");
+  if (target === "karbonai") toggleAiPanel(false);
   requestAnimationFrame(() => {
     updateNavSpringPill();
     if (target === "overview") updateWbSpringPill();
     triggerViewCascade(`view-${target}`);
+    setTimeout(() => {
+      updateNavSpringPill();
+      if (target === "overview") updateWbSpringPill();
+    }, 120);
   });
   const viewTitle = t(VIEW_KEYS[target]);
   if ($("crumb-title")) $("crumb-title").textContent = viewTitle;
@@ -851,14 +859,10 @@ function updateWbSpringPill() {
   const pill = $("wb-spring-pill");
   if (!bar || !pill) return;
   const active = bar.querySelector(".wb-tab.active");
-  if (!active || bar.offsetWidth === 0) return;
-  const barRect = bar.getBoundingClientRect();
-  const actRect = active.getBoundingClientRect();
-  const left = actRect.left - barRect.left;
-  const top = actRect.top - barRect.top;
-  pill.style.width = `${Math.round(actRect.width)}px`;
-  pill.style.height = `${Math.round(actRect.height)}px`;
-  pill.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+  if (!active || bar.offsetWidth === 0 || active.offsetWidth === 0) return;
+  pill.style.width = `${active.offsetWidth}px`;
+  pill.style.height = `${active.offsetHeight}px`;
+  pill.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
 }
 
 function setStep(idx) {
@@ -1476,11 +1480,12 @@ function renderWaterfall(r, wif) {
             <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--ink-3)" class="mono">${val.toFixed(1)}</text>`;
   }
 
-  // Paris 2050 dashed target line
+  // Paris 2050 dashed target line (label pill placed cleanly at right edge without colliding with bar text)
   if (2.0 <= yMax) {
     const yp = yOf(2.0);
     svg += `<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="var(--blue)" stroke-width="1.3" stroke-dasharray="5 4"/>
-            <text x="${W - padR}" y="${yp - 5}" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--blue)">Paris 2050 (2.0 t)</text>`;
+            <rect x="${W - padR - 98}" y="${yp + 4}" width="96" height="16" rx="4" fill="var(--bg-surface)" opacity="0.9"/>
+            <text x="${W - padR - 4}" y="${yp + 15}" text-anchor="end" font-size="10" font-weight="700" fill="var(--blue)">Paris 2050 (2.0 t)</text>`;
   }
 
   bars.forEach((b, i) => {
@@ -1572,7 +1577,7 @@ function renderAuditTable() {
       </td>
       <td class="mono" style="font-size:11px;color:var(--ink-2);">${row.formula}</td>
       <td class="mono" style="font-weight:700;">${row.annual_kg_co2e.toFixed(1)}</td>
-      <td class="mono" style="white-space:nowrap;color:var(--ink-2);">${row.low_annual_kg_co2e.toFixed(0)} – ${row.high_annual_kg_co2e.toFixed(0)}</td>
+      <td class="mono" style="white-space:nowrap;color:var(--ink-2);">${row.annual_kg_co2e < 10 ? `${row.low_annual_kg_co2e.toFixed(1)} – ${row.high_annual_kg_co2e.toFixed(1)}` : `${row.low_annual_kg_co2e.toFixed(0)} – ${row.high_annual_kg_co2e.toFixed(0)}`}</td>
       <td><span class="u-badge u-${row.uncertainty_class}">${row.uncertainty_class}</span></td>
       <td style="color:var(--ink-2);">${row.factor_source} <span class="mono">(${row.factor_year})</span></td>
     </tr>`).join("");
@@ -3480,12 +3485,12 @@ let sessionStartMs = Date.now();
 function updateTopHudText() {
   const hud = $("top-hud-text");
   const totalStr = lastResult ? `${lastResult.total_annual_t_co2e.toFixed(2)} t` : "4.89 t";
-  const tempBit = lastLiveTempStr ? ` ${lastLiveTempStr}` : "";
-  if (hud) hud.textContent = `${lastLiveCityName}${tempBit} · ${totalStr}`;
+  const tempBit = lastLiveTempStr ? ` · ${lastLiveTempStr}` : "";
+  if (hud) hud.textContent = `${totalStr}/${lang === "en" ? "yr" : "yıl"} · ${lastLiveCityName}${tempBit}`;
   const miniCity = $("mini-city-pill");
   if (miniCity) {
     const ver = lastResult?.registry_version || "v2024.1";
-    miniCity.innerHTML = `${escHtml(lastLiveCityName)}${escHtml(tempBit)} · <span id="side-ver">${escHtml(ver)}</span>`;
+    miniCity.innerHTML = `EVÇED <span id="side-ver">${escHtml(ver)}</span>`;
   }
 }
 
@@ -3762,9 +3767,16 @@ function renderTrajectoryChart(r) {
     <path d="${optPath}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
     <path d="${parisPath}" fill="none" stroke="var(--blue)" stroke-width="1.6" stroke-dasharray="5 4"/>
     ${[0, 6, 12, 18, 24].map(i => `<text x="${xOf(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--ink-3)" class="mono">${years[i]}</text>`).join("")}
-    <text x="${W - padR - 4}" y="${Math.max(padT + 10, yOf(bau[24]) - 5)}" text-anchor="end" font-size="10" font-weight="700" fill="var(--rose)" class="mono">Mevcut: ${bau[24].toFixed(0)}t</text>
-    <text x="${W - padR - 4}" y="${Math.max(padT + 22, yOf(opt[24]) - 5)}" text-anchor="end" font-size="10" font-weight="700" fill="var(--accent)" class="mono">Optimize: ${opt[24].toFixed(0)}t</text>
-    <text x="${W - padR - 4}" y="${Math.min(padT + ch - 4, yOf(paris[24]) + 11)}" text-anchor="end" font-size="9.5" font-weight="600" fill="var(--blue)" class="mono">Paris 1.5°C: 50t</text>
+    ${(() => {
+      const yBau = Math.max(padT + 11, yOf(bau[24]) - 6);
+      const yOpt = Math.max(yBau + 15, Math.min(padT + ch - 20, yOf(opt[24]) - 5));
+      const yPar = Math.max(yOpt + 14, Math.min(padT + ch - 4, yOf(paris[24]) + 13));
+      return `
+        <text x="${W - padR - 4}" y="${yBau.toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="var(--rose)" class="mono">Mevcut: ${bau[24].toFixed(0)}t</text>
+        <text x="${W - padR - 4}" y="${yOpt.toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="var(--accent)" class="mono">Optimize: ${opt[24].toFixed(0)}t</text>
+        <text x="${W - padR - 4}" y="${yPar.toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--blue)" class="mono">Paris 1.5°C: 50t</text>
+      `;
+    })()}
     ${years.map((yr, i) => {
       const saved = bau[i] - opt[i];
       return `<rect x="${(xOf(i) - cw / 50).toFixed(1)}" y="${padT}" width="${(cw / 24).toFixed(1)}" height="${ch}" fill="transparent" style="cursor:crosshair;"
@@ -5133,6 +5145,14 @@ window.addEventListener("DOMContentLoaded", () => {
       updateNavSpringPill();
       updateWbSpringPill();
     });
+  }
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(() => {
+      updateNavSpringPill();
+      updateWbSpringPill();
+    });
+    if ($("main-nav-pill")) ro.observe($("main-nav-pill"));
+    if ($("workbench-tabs")) ro.observe($("workbench-tabs"));
   }
   loadAll81Provinces();
   renderTurkiyeMap();

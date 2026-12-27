@@ -279,7 +279,10 @@
       if ($("rep-grade")) $("rep-grade").textContent = rep.grade_label || "Kayıt Yok";
       if ($("rep-dist")) $("rep-dist").textContent = `${rep.total_distance_km} km · ${rep.total_stops} durak`;
       if ($("rep-eaqi")) $("rep-eaqi").textContent = rep.total_stops ? `EAQI ${rep.avg_eaqi} · PM2.5 ${rep.avg_pm25}` : "—";
-      if ($("rep-co2")) $("rep-co2").textContent = `-${rep.walking_co2_saved_kg} kg CO₂e`;
+      if ($("rep-co2")) {
+        const saved = Number(rep.walking_co2_saved_kg || 0);
+        $("rep-co2").textContent = saved > 0 ? `-${saved} kg CO₂e` : "0 kg CO₂e";
+      }
       if ($("rep-summary")) {
         $("rep-summary").innerHTML = esc(rep.ai_summary_tr || "").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
       }
@@ -291,9 +294,13 @@
     const svg = $("loc-exposure-svg");
     if (!svg) return;
     if (!stops.length) {
-      svg.innerHTML = `<text x="260" y="65" text-anchor="middle" fill="var(--ink-3)" font-size="12">Gün içi konum eklendikçe saatlik hava kalitesi maruziyet grafiği burada oluşur.</text>`;
+      svg.setAttribute("viewBox", "0 0 520 68");
+      svg.setAttribute("height", "68");
+      svg.innerHTML = `<text x="260" y="38" text-anchor="middle" fill="var(--ink-3)" font-size="12">Gün içi konum eklendikçe saatlik hava kalitesi maruziyet grafiği burada oluşur.</text>`;
       return;
     }
+    svg.setAttribute("viewBox", "0 0 520 124");
+    svg.setAttribute("height", "124");
     const W = 520, H = 124, padL = 36, padR = 16, padT = 16, padB = 26;
     const maxV = Math.max(60, ...stops.map(s => Number(s.eaqi || 30)));
     const stepX = stops.length > 1 ? (W - padL - padR) / (stops.length - 1) : 0;
