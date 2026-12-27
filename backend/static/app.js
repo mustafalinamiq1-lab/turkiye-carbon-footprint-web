@@ -1463,7 +1463,7 @@ function renderWaterfall(r, wif) {
   });
   bars.push({ lbl: lang === "tr" ? "Yeni İz" : "New Total", start: 0, end: endVal, type: "end" });
 
-  const W = 820, H = 220, padL = 44, padR = 24, padT = 22, padB = 34;
+  const W = 820, H = 220, padL = 44, padR = 96, padT = 22, padB = 34;
   const chartW = W - padL - padR, chartH = H - padT - padB;
   const yMax = Math.max(base * 1.15, 3.0);
   const yOf = (v) => padT + chartH - (v / yMax) * chartH;
@@ -1480,12 +1480,11 @@ function renderWaterfall(r, wif) {
             <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--ink-3)" class="mono">${val.toFixed(1)}</text>`;
   }
 
-  // Paris 2050 dashed target line (label pill placed cleanly at right edge without colliding with bar text)
+  // Paris 2050 dashed target line with dedicated right-margin label (zero overlap with any bar)
   if (2.0 <= yMax) {
     const yp = yOf(2.0);
-    svg += `<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="var(--blue)" stroke-width="1.3" stroke-dasharray="5 4"/>
-            <rect x="${W - padR - 98}" y="${yp + 4}" width="96" height="16" rx="4" fill="var(--bg-surface)" opacity="0.9"/>
-            <text x="${W - padR - 4}" y="${yp + 15}" text-anchor="end" font-size="10" font-weight="700" fill="var(--blue)">Paris 2050 (2.0 t)</text>`;
+    svg += `<line x1="${padL}" y1="${yp}" x2="${W - padR + 4}" y2="${yp}" stroke="var(--blue)" stroke-width="1.3" stroke-dasharray="5 4"/>
+            <text x="${W - padR + 10}" y="${yp + 3.5}" text-anchor="start" font-size="10" font-weight="700" fill="var(--blue)" class="mono">Paris 2.0 t</text>`;
   }
 
   bars.forEach((b, i) => {

@@ -5397,19 +5397,7 @@ html[data-theme="light"] .wordmark-accent {
   box-shadow: var(--shadow-sm), var(--glass-inner);
 }
 .nav-spring-pill {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  border-radius: 999px;
-  background: var(--rl-ink);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
-  pointer-events: none;
-  z-index: 0;
-  will-change: transform, width;
-  transition:
-    transform 0.40s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  display: none !important;
 }
 .glass-pill .nav-item {
   position: relative;
@@ -5426,18 +5414,21 @@ html[data-theme="light"] .wordmark-accent {
   align-items: center;
   gap: 5px;
   text-decoration: none;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, box-shadow 0.22s ease;
   white-space: nowrap;
 }
 .glass-pill .nav-item:hover { color: var(--ink); background: var(--bg-hover); }
+.glass-pill .nav-item.active,
 .glass-pill.has-spring-pill .nav-item.active {
-  background: transparent;
-  color: var(--rl-ink-text);
+  background: var(--rl-ink) !important;
+  color: var(--rl-ink-text) !important;
   font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
 }
+.glass-pill .nav-item.active:hover,
 .glass-pill.has-spring-pill .nav-item.active:hover {
-  background: transparent;
-  color: var(--rl-ink-text);
+  background: var(--rl-ink) !important;
+  color: var(--rl-ink-text) !important;
 }
 .glass-pill .nav-item.active::before { display: none !important; }
 .nav-badge {
