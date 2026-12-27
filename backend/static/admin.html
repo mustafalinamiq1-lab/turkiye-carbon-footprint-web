@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/admin.css?v=20261226r4" />
+  <link rel="stylesheet" href="/static/admin.css?v=20261227r5" />
 </head>
 <body>
   <div id="theme-ripple-wave" class="theme-ripple-wave" aria-hidden="true"></div>
@@ -84,7 +84,10 @@
             <input type="email" id="adm-email" class="inp" placeholder="yonetici@karbontr.com" autocomplete="username" required />
           </div>
           <div>
-            <label class="field-lbl" for="adm-pass">Parola</label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <label class="field-lbl" for="adm-pass" style="margin-bottom:0;">Parola</label>
+              <button type="button" onclick="openAdminPasswordReset()" style="border:none;background:none;color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer;padding:0;">Şifremi Unuttum?</button>
+            </div>
             <div class="inp-wrap">
               <input type="password" id="adm-pass" class="inp" placeholder="••••••••" autocomplete="current-password" required style="padding-right:38px;" />
               <button type="button" class="inp-eye" onclick="togglePassVis('adm-pass')" aria-label="Parolayı göster veya gizle">
@@ -122,7 +125,7 @@
           </div>
           <div id="setup-err" class="err-box hidden" role="alert"></div>
           <button type="submit" id="setup-submit-btn" class="btn btn-primary" style="height:42px;justify-content:center;font-size:13.5px;">
-            Yetkili Hesabı Aktifleştir &amp; Konsolu Aç →
+            Yetkili Şifreyi Belirle &amp; Konsolu Aç →
           </button>
         </form>
 
@@ -617,6 +620,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/admin.js?v=20261226r4"></script>
+  <script src="/static/admin.js?v=20261227r5"></script>
 </body>
 </html>

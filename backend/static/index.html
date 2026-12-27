@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261226r4" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261227r5" />
 </head>
 <body>
   <!-- RECONLAB SIGNATURE CINEMATIC STUDIO LAUNCH VEIL (ONCE PER SESSION, INSTANT CLICK-TO-SKIP) -->
@@ -236,7 +236,6 @@
           <!-- EDUTRACK / RECONLAB HIGH-CONTRAST CARBON SPOTLIGHT BENTO + 3D GEODESIC CORE -->
           <section class="edutrack-resume-grid flagship-hero" id="hero-spotlight">
             <div class="edutrack-spotlight">
-              <canvas id="hero-3d-canvas" class="hero-3d-canvas" width="260" height="220" aria-hidden="true"></canvas>
               <div class="edutrack-spotlight-head">
                 <div>
                   <div class="spotlight-eyebrow mono" data-i18n="heroEyebrow">EVÇED v2024.1 · CANLI KARBON PROFİLİ</div>
@@ -253,9 +252,14 @@
                 <span class="spotlight-delta mono" id="hero-vs-tr">-23.6% TR Ort.</span>
               </div>
 
-              <div class="spotlight-metric-row">
-                <span class="spotlight-big-num tnum" id="hero-total">4.89</span>
-                <span class="spotlight-big-unit" data-i18n="heroUnit">t CO₂e / yıl</span>
+              <div class="spotlight-mid-row">
+                <div class="spotlight-metric-row">
+                  <span class="spotlight-big-num tnum" id="hero-total">4.89</span>
+                  <span class="spotlight-big-unit" data-i18n="heroUnit">t CO₂e / yıl</span>
+                </div>
+                <div class="hero-3d-stage" title="360° döndürmek için sürükleyin">
+                  <canvas id="hero-3d-canvas" class="hero-3d-canvas" width="200" height="150" aria-hidden="true"></canvas>
+                </div>
               </div>
 
               <!-- PROPORTION & PARIS 2050 REFERENCE METER -->
@@ -1335,8 +1339,9 @@
                     <input type="checkbox" id="auth-kvkk" style="margin-top:2px;accent-color:var(--accent);" />
                     <span>6698 sayılı KVKK kapsamında verilerimin yalnızca hesaplama geçmişimi saklamak için işlenmesine açık rıza veriyorum.</span>
                   </label>
-                  <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                     <button type="button" class="btn-primary btn-emerald" onclick="submitAuth()" id="auth-submit-btn">Giriş Yap</button>
+                    <button type="button" class="icon-btn" style="height:34px;font-size:11.5px;" onclick="openForgotFromInline()">Şifremi Unuttum?</button>
                     <span id="auth-err" style="font-size:11.5px;color:var(--rose);"></span>
                   </div>
                 </div>
@@ -1903,23 +1908,23 @@
                 </div>
               </div>
 
-              <!-- MEMBER LOCK GATE IN FULL STUDIO -->
-              <div class="ai-lock-gate" id="ai-studio-lock" style="min-height:420px;">
+              <!-- MEMBER LOCK GATE IN FULL STUDIO (kept hidden: all features unlocked in anonymous mode) -->
+              <div class="ai-lock-gate hidden" id="ai-studio-lock" style="min-height:420px;">
                 <div class="ai-lock-orb" aria-hidden="true">
                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </div>
                 <div>
-                  <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;">KarbonAI v8 Üyelere Özeldir</div>
+                  <div style="font-size:18px;font-weight:700;">KarbonAI v8 Nöral Stüdyo</div>
                   <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.55;">
-                    3D sahneyi ücretsiz inceleyebilirsin; KarbonAI v8 Nöral İklim Ajanı ile canlı sohbet, akıl yürütme zinciri ve sesli 3D komutlar için ücretsiz giriş yap.
+                    KarbonAI v8 Nöral İklim Ajanı anonim modda da ücretsizdir.
                   </p>
                 </div>
                 <button type="button" class="btn-primary btn-emerald" style="height:42px;padding:0 22px;font-size:13px;" onclick="openAuthView()">Giriş Yap / Ücretsiz Kayıt Ol →</button>
               </div>
 
-              <div class="ai-msgs ai-studio-msgs hidden" id="ai-studio-msgs" aria-live="polite"></div>
+              <div class="ai-msgs ai-studio-msgs" id="ai-studio-msgs" aria-live="polite"></div>
 
-              <form class="ai-input-bar hidden" id="ai-studio-input-bar" onsubmit="event.preventDefault(); sendAiStudioInput();">
+              <form class="ai-input-bar" id="ai-studio-input-bar" onsubmit="event.preventDefault(); sendAiStudioInput();">
                 <button type="button" class="icon-btn ai-mic-btn" style="height:38px;width:38px;padding:0;justify-content:center;" onclick="toggleAiVoice()" title="Sesli Komut (TR/EN)">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
                 </button>
@@ -2227,7 +2232,7 @@
           <div class="seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);">
             <button type="button" id="m-tab-login" class="active" onclick="setModalTab('login')">Giriş Yap</button>
             <button type="button" id="m-tab-register" onclick="setModalTab('register')">Kayıt Ol</button>
-            <button type="button" id="m-tab-forgot" onclick="setModalTab('forgot')">Şifre Sıfırla</button>
+            <button type="button" id="m-tab-forgot" onclick="setModalTab('forgot')">Şifremi Unuttum</button>
           </div>
 
           <!-- LOGIN / REGISTER FIELDS -->
@@ -2249,8 +2254,11 @@
             </div>
 
             <div class="input-group">
-              <label class="input-lbl" for="m-pass">Parola</label>
-              <div class="input-wrap">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <label class="input-lbl" for="m-pass" style="margin-bottom:0;">Parola</label>
+                <button type="button" id="m-forgot-inline-btn" onclick="openForgotFromLogin()" style="border:none;background:none;color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer;padding:0;">Şifremi Unuttum?</button>
+              </div>
+              <div class="input-wrap" style="margin-top:5px;">
                 <span class="input-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
                 <input type="password" id="m-pass" class="field-input" placeholder="En az 8 karakter" autocomplete="current-password" oninput="updatePasswordStrength('m-pass','pw-bars','pw-lbl')" />
                 <button type="button" class="pw-eye-btn" onclick="togglePassEye('m-pass')" aria-label="Parolayı göster veya gizle">
@@ -2270,7 +2278,7 @@
 
             <button type="button" class="btn-primary btn-emerald" style="height:42px;font-size:13px;justify-content:center;" id="m-submit-btn" onclick="submitModalAuth()">Giriş Yap</button>
             <div style="text-align:center;font-size:11.5px;color:var(--ink-3);">
-              Hesap açmadan da tüm hesaplayıcı ve PDF raporunu <button type="button" onclick="closeAuthModal()" style="border:none;background:none;color:var(--accent);font-weight:700;cursor:pointer;padding:0;">Anonim Modda</button> kullanabilirsiniz.
+              Giriş yapmadan da KarbonAI, 3D Stüdyo, geçmiş kaydı ve tüm özellikleri <button type="button" onclick="closeAuthModal()" style="border:none;background:none;color:var(--accent);font-weight:700;cursor:pointer;padding:0;">Anonim Modda</button> tam kapasite kullanabilirsiniz.
             </div>
           </div>
 
@@ -2295,27 +2303,53 @@
             <button type="button" class="icon-btn" style="height:36px;justify-content:center;" onclick="logoutUser()">Çıkış Yap / Farklı Hesapla Giriş</button>
           </div>
 
-          <!-- FORGOT / RESET PASSWORD PANE -->
+          <!-- FORGOT / SELF-SERVICE RESET PASSWORD PANE -->
           <div id="m-pane-forgot" class="hidden" style="display:flex;flex-direction:column;gap:11px;">
+            <div class="auth-status-banner" id="m-fp-mode-banner">
+              E-posta adresinizi ve yeni parolanızı girerek şifrenizi anında yenileyip oturum açabilirsiniz.
+            </div>
             <div class="input-group">
-              <label class="input-lbl" for="m-fp-email">Kayıtlı E-posta Adresiniz</label>
+              <label class="input-lbl" for="m-fp-email">E-posta Adresiniz</label>
               <div class="input-wrap">
                 <span class="input-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-                <input type="email" id="m-fp-email" class="field-input" placeholder="ornek@gmail.com" />
+                <input type="email" id="m-fp-email" class="field-input" placeholder="ornek@eposta.com" autocomplete="email" />
               </div>
             </div>
-            <button type="button" class="icon-btn" style="height:40px;justify-content:center;border-color:var(--accent-border);color:var(--accent);" onclick="sendResetCode()">6 Haneli Sıfırlama Kodu Gönder</button>
-            <div id="m-fp-step2" class="hidden" style="display:flex;flex-direction:column;gap:10px;padding-top:8px;border-top:1px solid var(--border);">
-              <div class="auth-status-banner" id="m-fp-hint"></div>
-              <input type="text" id="m-fp-code" class="field-input otp-input" placeholder="000000" maxlength="6" />
-              <div class="input-wrap">
-                <span class="input-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-                <input type="password" id="m-fp-newpass" class="field-input" placeholder="Yeni parolanız (en az 8 karakter)" />
-                <button type="button" class="pw-eye-btn" onclick="togglePassEye('m-fp-newpass')" aria-label="Göster/Gizle">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
+
+            <!-- DIRECT SELF-SERVICE PASSWORD RESET (default when no external SMTP server is configured) -->
+            <div id="m-fp-direct-box" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="input-group">
+                <label class="input-lbl" for="m-fp-newpass">Yeni Parolanız (En az 8 karakter)</label>
+                <div class="input-wrap">
+                  <span class="input-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                  <input type="password" id="m-fp-newpass" class="field-input" placeholder="Yeni parolanız" autocomplete="new-password" />
+                  <button type="button" class="pw-eye-btn" onclick="togglePassEye('m-fp-newpass')" aria-label="Göster/Gizle">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
               </div>
-              <button type="button" class="btn-primary btn-emerald" style="height:42px;justify-content:center;" onclick="confirmPasswordReset()">Parolayı Güncelle →</button>
+              <div class="input-group">
+                <label class="input-lbl" for="m-fp-newpass2">Yeni Parola (Tekrar)</label>
+                <div class="input-wrap">
+                  <span class="input-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                  <input type="password" id="m-fp-newpass2" class="field-input" placeholder="Yeni parolayı tekrar girin" autocomplete="new-password" />
+                  <button type="button" class="pw-eye-btn" onclick="togglePassEye('m-fp-newpass2')" aria-label="Göster/Gizle">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+              <button type="button" class="btn-primary btn-emerald" style="height:42px;justify-content:center;" id="m-fp-direct-btn" onclick="submitDirectPasswordReset()">Yeni Şifremi Kaydet ve Giriş Yap →</button>
+            </div>
+
+            <!-- EMAIL OTP RESET FLOW (auto-shown only when an external SMTP/Brevo/Resend relay is configured) -->
+            <div id="m-fp-smtp-box" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+              <button type="button" class="icon-btn" style="height:40px;justify-content:center;border-color:var(--accent-border);color:var(--accent);" onclick="sendResetCode()">6 Haneli Sıfırlama Kodu Gönder</button>
+              <div id="m-fp-step2" class="hidden" style="display:flex;flex-direction:column;gap:10px;padding-top:8px;border-top:1px solid var(--border);">
+                <div class="auth-status-banner" id="m-fp-hint"></div>
+                <input type="text" id="m-fp-code" class="field-input otp-input" placeholder="000000" maxlength="6" />
+                <input type="password" id="m-fp-smtp-pass" class="field-input" placeholder="Yeni parolanız (en az 8 karakter)" autocomplete="new-password" />
+                <button type="button" class="btn-primary btn-emerald" style="height:42px;justify-content:center;" onclick="confirmPasswordReset()">Parolayı Güncelle →</button>
+              </div>
             </div>
           </div>
 
@@ -2368,31 +2402,19 @@
       </div>
     </div>
 
-    <!-- MEMBER-ONLY LOCK GATE (shown when anonymous) -->
-    <div class="ai-lock-gate" id="ai-lock-gate">
+    <!-- MEMBER-ONLY LOCK GATE (kept hidden: KarbonAI unlocked for everyone without login) -->
+    <div class="ai-lock-gate hidden" id="ai-lock-gate">
       <div class="ai-lock-orb" aria-hidden="true">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
       </div>
       <div>
-        <div style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;letter-spacing:-0.02em;">KarbonAI Üyelere Özeldir</div>
-        <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.5;">
-          Kişisel iklim asistanıyla canlı konuşmak, bulut geçmişi trendini analiz ettirmek ve doğal dille paneli yönetmek için hesabınıza giriş yapın.
-        </p>
+        <div style="font-size:17px;font-weight:700;letter-spacing:-0.02em;">KarbonAI v8 Neural</div>
       </div>
-      <div class="ai-lock-perks">
-        <span>• <strong>Canlı What-If &amp; Kategori Analizi:</strong> Hesaplama motorunu sohbetten çalıştırır</span>
-        <span>• <strong>Doğal Dille Profil Girişi:</strong> Yazarak veya mikrofonla tüm kaydırıcıları günceller</span>
-        <span>• <strong>Bulut Geçmişi Yorumu:</strong> Kayıtlı aylar arasındaki düşüş trendinizi takip eder</span>
-      </div>
-      <button type="button" class="btn-primary btn-emerald" style="width:100%;height:42px;font-size:13px;justify-content:center;" onclick="toggleAiPanel(false); openAuthView();">
-        Giriş Yap veya Ücretsiz Kayıt Ol →
-      </button>
-      <span style="font-size:11px;color:var(--ink-3);">Ücretsiz · 6 haneli gerçek e-posta doğrulaması · KVKK 6698</span>
     </div>
 
-    <div class="ai-msgs hidden" id="ai-msgs" aria-live="polite"></div>
+    <div class="ai-msgs" id="ai-msgs" aria-live="polite"></div>
 
-    <div class="ai-chips hidden" id="ai-chips">
+    <div class="ai-chips" id="ai-chips">
       <button type="button" class="ai-chip" onclick="sendAiPrompt('Hedefim 2.5 ton, nasıl inerim?')">Hedefim 2.5 ton</button>
       <button type="button" class="ai-chip" onclick="sendAiPrompt('Aylık 2000 TL elektrik faturası kaç kg CO2?')">2000 TL elektrik</button>
       <button type="button" class="ai-chip" onclick="sendAiPrompt('Mardin')">Mardin canlı dosya</button>
@@ -2401,7 +2423,7 @@
       <button type="button" class="ai-chip" onclick="sendAiPrompt('Profilimi analiz et')">Profilimi analiz et</button>
     </div>
 
-    <form class="ai-input-bar hidden" id="ai-input-bar" onsubmit="event.preventDefault(); sendAiInput();">
+    <form class="ai-input-bar" id="ai-input-bar" onsubmit="event.preventDefault(); sendAiInput();">
       <button type="button" class="icon-btn ai-mic-btn" id="ai-mic-btn" style="height:38px;width:38px;padding:0;justify-content:center;" onclick="toggleAiVoice()" title="Sesli Komut (TR/EN)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
       </button>
@@ -2535,9 +2557,9 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/studio3d.js?v=20261226r4"></script>
-  <script src="/static/cinema_video.js?v=20261226r4"></script>
-  <script src="/static/location_studio.js?v=20261226r4"></script>
-  <script src="/static/app.js?v=20261226r4"></script>
+  <script src="/static/studio3d.js?v=20261227r5"></script>
+  <script src="/static/cinema_video.js?v=20261227r5"></script>
+  <script src="/static/location_studio.js?v=20261227r5"></script>
+  <script src="/static/app.js?v=20261227r5"></script>
 </body>
 </html>

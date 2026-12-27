@@ -148,6 +148,14 @@ function toggleTheme(ev) {
   }, 520);
 }
 
+function openAdminPasswordReset() {
+  const email = ($("adm-email")?.value || "").trim();
+  switchGateTab("setup");
+  if (email && $("adm-reg-email")) $("adm-reg-email").value = email;
+  if ($("gate-heading")) $("gate-heading").textContent = "Yönetici Parolasını Sıfırla / Belirle";
+  setTimeout(() => ($("adm-reg-email")?.value ? $("adm-reg-pass") : $("adm-reg-email"))?.focus(), 60);
+}
+
 function switchGateTab(mode) {
   const isSetup = mode === "setup";
   $("gtab-login")?.classList.toggle("active", !isSetup);
@@ -166,7 +174,7 @@ function switchGateTab(mode) {
   }
   if ($("gate-sub")) {
     $("gate-sub").textContent = isSetup
-      ? "Sunucu beyaz listesindeki (ADMIN_EMAILS) yönetici hesabınızı ilk kez oluşturun veya etkinleştirin."
+      ? "Sunucu beyaz listesindeki (ADMIN_EMAILS) yönetici hesabınızı oluşturun veya şifrenizi yenileyin."
       : "Yalnızca yetkili sistem yöneticisi hesapları kabul edilir.";
   }
 }

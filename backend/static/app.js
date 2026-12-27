@@ -826,9 +826,8 @@ function switchView(v, updateUrl = true) {
   if (target === "karbonai") {
     window.Studio3D?.init();
     if (lastResult) window.Studio3D?.syncFromResult(lastResult);
-    const signedIn = Boolean(authToken);
-    syncAiAuthGate(signedIn);
-    if (signedIn && !aiHistory.length && !$("ai-studio-msgs")?.children.length) renderAiWelcome();
+    syncAiAuthGate(Boolean(authToken));
+    if (!aiHistory.length && !$("ai-studio-msgs")?.children.length) renderAiWelcome();
   }
   if (target === "location") {
     window.LocationStudio?.init();
@@ -1818,11 +1817,11 @@ function setAuthMode(mode) {
 }
 
 let modalTab = "login";
-let serverEmailProvider = "smtp";
+let serverEmailProvider = "in_app_preview";
 let serverDbEngine = "SQLite";
 
 function resetAuthPasswordInputs() {
-  ["m-pass", "m-fp-newpass", "auth-pass"].forEach(id => {
+  ["m-pass", "m-fp-newpass", "m-fp-newpass2", "m-fp-smtp-pass", "auth-pass"].forEach(id => {
     const el = $(id);
     if (el) {
       el.value = "";
@@ -1832,14 +1831,43 @@ function resetAuthPasswordInputs() {
   updatePasswordStrength("m-pass", "pw-bars", "pw-lbl");
 }
 
+function syncForgotModeUi() {
+  const hasExternalMailer = serverEmailProvider && serverEmailProvider !== "in_app_preview";
+  $("m-fp-direct-box")?.classList.toggle("hidden", Boolean(hasExternalMailer));
+  $("m-fp-smtp-box")?.classList.toggle("hidden", !hasExternalMailer);
+  const banner = $("m-fp-mode-banner");
+  if (banner) {
+    banner.textContent = hasExternalMailer
+      ? "Kayıtlı e-posta adresinize 6 haneli sıfırlama kodu göndererek parolanızı güncelleyebilirsiniz."
+      : "E-posta adresinizi ve yeni parolanızı girerek şifrenizi e-posta beklemeden anında yenileyip oturum açabilirsiniz.";
+  }
+}
+
+function openForgotFromLogin() {
+  const typed = ($("m-email")?.value || "").trim();
+  setModalTab("forgot");
+  if (typed && $("m-fp-email")) $("m-fp-email").value = typed;
+  setTimeout(() => ($("m-fp-email")?.value ? $("m-fp-newpass") : $("m-fp-email"))?.focus(), 60);
+}
+
+function openForgotFromInline() {
+  const typed = ($("auth-email")?.value || "").trim();
+  $("auth-modal-backdrop")?.classList.add("open");
+  startAuthAuroraCanvas();
+  setModalTab("forgot");
+  if (typed && $("m-fp-email")) $("m-fp-email").value = typed;
+  setTimeout(() => ($("m-fp-email")?.value ? $("m-fp-newpass") : $("m-fp-email"))?.focus(), 80);
+}
+
 async function syncServerHealth() {
   try {
     localStorage.removeItem("karbontr_preview_code");
     const res = await fetch("/api/v1/health");
     if (!res.ok) return;
     const h = await res.json();
-    serverEmailProvider = h.email_provider || "smtp";
+    serverEmailProvider = h.email_provider || "in_app_preview";
     serverDbEngine = (h.database || "sqlite").toLowerCase().includes("postgres") ? "PostgreSQL" : "SQLite";
+    syncForgotModeUi();
     syncAuthUi();
   } catch {
     // ignore offline health check errors
@@ -1910,6 +1938,14 @@ function setModalTab(tab) {
   $("m-name-wrap")?.classList.toggle("hidden", !isReg);
   $("pw-strength-wrap")?.classList.toggle("hidden", !isReg);
   $("m-kvkk-wrap")?.classList.toggle("hidden", !isReg);
+  $("m-forgot-inline-btn")?.classList.toggle("hidden", tab !== "login");
+  if (tab === "forgot") {
+    syncForgotModeUi();
+    const curEmail = ($("m-email")?.value || "").trim();
+    if (curEmail && $("m-fp-email") && !$("m-fp-email").value) {
+      $("m-fp-email").value = curEmail;
+    }
+  }
   const titleMap = {
     login: lang === "tr" ? "Hesabınıza Giriş Yapın" : "Sign In to Your Account",
     register: lang === "tr" ? "Yeni Bulut Hesabı Oluşturun" : "Create a Cloud Account",
@@ -2101,6 +2137,58 @@ async function resendVerifyCode(inModal = false) {
   showToast(data.delivery === "delivery_failed" ? "E-posta gönderilemedi." : "Yeni 6 haneli doğrulama kodu e-postanıza gönderildi.");
 }
 
+async function submitDirectPasswordReset() {
+  $("m-err").textContent = "";
+  const email = ($("m-fp-email")?.value || "").trim();
+  const new_password = $("m-fp-newpass")?.value || "";
+  const new_password2 = $("m-fp-newpass2")?.value || "";
+  if (!email || !email.includes("@")) {
+    $("m-err").textContent = "Lütfen geçerli bir e-posta adresi girin.";
+    return;
+  }
+  if (new_password.length < 8) {
+    $("m-err").textContent = "Yeni parola en az 8 karakter olmalıdır.";
+    return;
+  }
+  if (new_password !== new_password2) {
+    $("m-err").textContent = "Girdiğiniz yeni parolalar birbiriyle eşleşmiyor.";
+    return;
+  }
+  const btn = $("m-fp-direct-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "Güncelleniyor..."; }
+  try {
+    const res = await fetch("/api/v1/auth/direct-reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, new_password })
+    });
+    const data = await res.json();
+    resetAuthPasswordInputs();
+    if (!res.ok) {
+      $("m-err").textContent = data.detail || "Parola güncellenemedi.";
+      return;
+    }
+    authToken = data.access_token;
+    authUser = data.user;
+    localStorage.setItem("karbontr_jwt", authToken);
+    localStorage.setItem("karbontr_user", JSON.stringify(authUser));
+    if (authUser?.is_admin) {
+      localStorage.setItem("karbontr_admin_jwt", authToken);
+    }
+    localStorage.removeItem("karbontr_preview_code");
+    syncAuthUi();
+    await loadDbHistory();
+    closeAuthModal();
+    playNetflixIntroSound();
+    showToast("Yeni parolanız kaydedildi ve oturumunuz açıldı!");
+  } catch {
+    resetAuthPasswordInputs();
+    $("m-err").textContent = "Sunucuya bağlanılamadı.";
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Yeni Şifremi Kaydet ve Giriş Yap →"; }
+  }
+}
+
 async function sendResetCode() {
   $("m-err").textContent = "";
   const email = ($("m-fp-email").value || "").trim();
@@ -2109,6 +2197,11 @@ async function sendResetCode() {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email })
   });
   const data = await res.json();
+  if (data.mode === "direct_reset" || data.delivery === "direct_reset") {
+    serverEmailProvider = "in_app_preview";
+    syncForgotModeUi();
+    return;
+  }
   if (data.delivery === "delivery_failed") {
     $("m-err").textContent = data.error || "Parola sıfırlama e-postası gönderilemedi.";
     return;
@@ -2121,7 +2214,7 @@ async function confirmPasswordReset() {
   $("m-err").textContent = "";
   const email = ($("m-fp-email").value || "").trim();
   const code = ($("m-fp-code").value || "").trim();
-  const new_password = $("m-fp-newpass").value || "";
+  const new_password = ($("m-fp-smtp-pass")?.value || $("m-fp-newpass")?.value || "");
   const res = await fetch("/api/v1/auth/reset-password", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, code, new_password })
@@ -2294,16 +2387,46 @@ async function saveSnapshot() {
     }
   }
   const list = JSON.parse(localStorage.getItem("karbontr_history") || "[]");
+  const cityLabel = (TURKIYE_CITIES[activeTrCity]?.name || activeTrCity || "Türkiye");
   list.unshift({
+    id: Date.now(),
+    label: `KarbonTR · ${cityLabel} (${new Date().toLocaleDateString("tr-TR")})`,
     saved_at: new Date().toISOString(),
+    created_at: new Date().toISOString(),
     version: lastResult.registry_version,
+    registry_version: lastResult.registry_version,
     total_t: lastResult.total_annual_t_co2e,
+    total_annual_t_co2e: lastResult.total_annual_t_co2e,
+    rss_low_annual_t_co2e: lastResult.rss_low_annual_t_co2e,
+    rss_high_annual_t_co2e: lastResult.rss_high_annual_t_co2e,
     range: `${lastResult.rss_low_annual_t_co2e.toFixed(2)}–${lastResult.rss_high_annual_t_co2e.toFixed(2)} t`,
+    city: activeTrCity || "ankara",
     input: lastPayload
   });
+  localStorage.setItem("karbontr_history", JSON.stringify(list.slice(0, 50)));
+  renderHistory();
+  showToast(lang === "tr" ? "Hesaplama tarayıcı geçmişine kaydedildi (Geçmiş sekmesinden inceleyebilirsiniz)." : "Saved to local browser history.");
+}
+
+function loadLocalHistoryItem(idx) {
+  const list = JSON.parse(localStorage.getItem("karbontr_history") || "[]");
+  const item = list[idx];
+  if (!item || !item.input) return;
+  if (item.city) activeTrCity = item.city;
+  localStorage.setItem("karbontr_studio_payload_v1", JSON.stringify(item.input));
+  restoreStudioStateIfAny();
+  paintAllRanges();
+  switchView("overview", true);
+  runCalculation();
+  showToast(lang === "tr" ? "Kayıtlı profil hesaplayıcıya yüklendi!" : "Saved snapshot restored!");
+}
+
+function deleteLocalHistoryItem(idx) {
+  const list = JSON.parse(localStorage.getItem("karbontr_history") || "[]");
+  list.splice(idx, 1);
   localStorage.setItem("karbontr_history", JSON.stringify(list));
   renderHistory();
-  showToast(lang === "tr" ? "Yerel tarayıcı geçmişine kaydedildi." : "Saved to browser history.");
+  showToast(lang === "tr" ? "Yerel kayıt silindi." : "Local snapshot deleted.");
 }
 
 async function deleteDbRecord(id) {
@@ -2366,17 +2489,38 @@ function renderHistory() {
       </div>`).join("");
     return;
   }
-  $("history-trend-wrap")?.classList.add("hidden");
   const list = JSON.parse(localStorage.getItem("karbontr_history") || "[]");
   if (!list.length) {
+    $("history-trend-wrap")?.classList.add("hidden");
     el.innerHTML = `<p style="font-size:12.5px;color:var(--ink-3);margin:0;">${t("noHist")}</p>`;
     return;
   }
-  el.innerHTML = list.map(item => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
-      <div><strong style="font-size:13px;">${new Date(item.saved_at).toLocaleString()}</strong> · <span class="mono" style="font-size:11px;color:var(--ink-3);">${item.version}</span></div>
-      <div class="mono"><strong style="color:var(--accent);">${item.total_t.toFixed(2)} t CO₂e</strong> <span style="color:var(--ink-3);font-size:11.5px;">(${item.range})</span></div>
-    </div>`).join("");
+  const normalized = list.map(it => ({
+    label: it.label || new Date(it.saved_at).toLocaleDateString("tr-TR"),
+    total_annual_t_co2e: Number(it.total_annual_t_co2e ?? it.total_t ?? 0)
+  }));
+  renderHistoryTrend(normalized);
+  el.innerHTML = list.map((item, idx) => {
+    const tot = Number(item.total_annual_t_co2e ?? item.total_t ?? 0);
+    const ver = item.registry_version || item.version || "v2024.1";
+    const title = item.label || new Date(item.saved_at).toLocaleString("tr-TR");
+    const sub = `${new Date(item.saved_at).toLocaleString("tr-TR")} · ${ver} · Yerel Kayıt`;
+    return `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--border);">
+      <div>
+        <strong style="font-size:13px;">${escHtml(title)}</strong>
+        <div class="mono" style="font-size:11px;color:var(--ink-3);">${escHtml(sub)}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="mono" style="text-align:right;">
+          <strong style="color:var(--accent);">${tot.toFixed(2)} t CO₂e</strong>
+          <div style="font-size:10.5px;color:var(--ink-3);">${escHtml(item.range || "")}</div>
+        </div>
+        ${item.input ? `<button type="button" class="icon-btn" style="height:28px;font-size:11px;" onclick="loadLocalHistoryItem(${idx})">Yükle</button>` : ""}
+        <button type="button" class="icon-btn" style="height:28px;font-size:11px;color:var(--rose);" onclick="deleteLocalHistoryItem(${idx})">Sil</button>
+      </div>
+    </div>`;
+  }).join("");
 }
 
 async function exportKvkkData() {
@@ -3697,6 +3841,7 @@ function initCarbonGlobe() {
 
   let rotY = 0, rotX = 0.26, targetRotX = 0.26, targetVelY = 0.55;
   let visible = true, lastTs = 0;
+  let dragging = false, dragLastX = 0, dragLastY = 0;
 
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((entries) => {
@@ -3704,16 +3849,38 @@ function initCarbonGlobe() {
     }, { threshold: 0.05 }).observe(canvas);
   }
 
+  canvas.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    dragLastX = e.clientX;
+    dragLastY = e.clientY;
+    canvas.setPointerCapture?.(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - dragLastX;
+    const dy = e.clientY - dragLastY;
+    dragLastX = e.clientX;
+    dragLastY = e.clientY;
+    rotY += dx * 0.014;
+    targetRotX = Math.max(-0.65, Math.min(0.85, targetRotX + dy * 0.01));
+    rotX = targetRotX;
+  });
+  const endHeroDrag = () => { dragging = false; };
+  canvas.addEventListener("pointerup", endHeroDrag);
+  canvas.addEventListener("pointercancel", endHeroDrag);
+
   const spotlightEl = $("hero-spotlight");
   if (spotlightEl) {
     spotlightEl.addEventListener("mousemove", (e) => {
+      if (dragging) return;
       const r = spotlightEl.getBoundingClientRect();
       const nx = ((e.clientX - r.left) / Math.max(1, r.width)) - 0.5;
       const ny = ((e.clientY - r.top) / Math.max(1, r.height)) - 0.5;
-      targetRotX = 0.26 + ny * 0.55;
-      targetVelY = 0.55 + nx * 1.15;
+      targetRotX = 0.26 + ny * 0.45;
+      targetVelY = 0.55 + nx * 1.05;
     }, { passive: true });
     spotlightEl.addEventListener("mouseleave", () => {
+      if (dragging) return;
       targetRotX = 0.26;
       targetVelY = 0.55;
     }, { passive: true });
@@ -3726,8 +3893,8 @@ function initCarbonGlobe() {
     lastTs = ts;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const cw = canvas.clientWidth || 240;
-    const ch = canvas.clientHeight || 200;
+    const cw = canvas.clientWidth || 184;
+    const ch = canvas.clientHeight || 136;
     if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
       canvas.width = Math.round(cw * dpr);
       canvas.height = Math.round(ch * dpr);
@@ -3736,9 +3903,9 @@ function initCarbonGlobe() {
     ctx.clearRect(0, 0, cw, ch);
 
     rotX += (targetRotX - rotX) * 0.08;
-    rotY += targetVelY * dt;
+    if (!dragging) rotY += targetVelY * dt;
 
-    const cx = cw * 0.54, cy = ch * 0.5, R = Math.min(cw, ch) * 0.285;
+    const cx = cw * 0.5, cy = ch * 0.5, R = Math.min(cw, ch) * 0.285;
     const total = displayedTotal || 4.89;
     const coreRgb = total <= 3.5 ? [52, 211, 153] : (total <= 6.5 ? [16, 185, 129] : [245, 158, 11]);
     const rimHex = total <= 3.5 ? "#C4FF33" : (total <= 6.5 ? "#34D399" : "#FBBF24");
@@ -4078,43 +4245,35 @@ function speakAiText(idx) {
   window.speechSynthesis.speak(u);
 }
 
-function syncAiAuthGate(signedIn) {
-  $("ai-lock-gate")?.classList.toggle("hidden", signedIn);
-  $("ai-msgs")?.classList.toggle("hidden", !signedIn);
-  $("ai-chips")?.classList.toggle("hidden", !signedIn);
-  $("ai-input-bar")?.classList.toggle("hidden", !signedIn);
-  $("ai-clear-btn")?.classList.toggle("hidden", !signedIn);
-  $("ai-export-btn")?.classList.toggle("hidden", !signedIn);
-  $("ai-studio-lock")?.classList.toggle("hidden", signedIn);
-  $("ai-studio-msgs")?.classList.toggle("hidden", !signedIn);
-  $("ai-studio-input-bar")?.classList.toggle("hidden", !signedIn);
-  if (!signedIn) {
-    aiHistory = [];
-    aiActionStore = [];
-    aiTextStore = [];
-    if ($("ai-msgs")) $("ai-msgs").innerHTML = "";
-    if ($("ai-studio-msgs")) $("ai-studio-msgs").innerHTML = "";
-  }
+function syncAiAuthGate(_signedIn) {
+  // KarbonAI v8 is unlocked for all users (anonymous and signed-in alike)
+  $("ai-lock-gate")?.classList.add("hidden");
+  $("ai-msgs")?.classList.remove("hidden");
+  $("ai-chips")?.classList.remove("hidden");
+  $("ai-input-bar")?.classList.remove("hidden");
+  $("ai-clear-btn")?.classList.remove("hidden");
+  $("ai-export-btn")?.classList.remove("hidden");
+  $("ai-studio-lock")?.classList.add("hidden");
+  $("ai-studio-msgs")?.classList.remove("hidden");
+  $("ai-studio-input-bar")?.classList.remove("hidden");
 }
 
 function toggleAiPanel(forceState) {
   const panel = $("ai-panel");
   if (!panel) return;
   const open = typeof forceState === "boolean" ? forceState : !panel.classList.contains("open");
-  // Always close mobile sidebar drawer first so AI panel is never hidden behind it!
   if (open && window.innerWidth <= 860) toggleSidebar(false);
   panel.classList.toggle("open", open);
   document.body.classList.toggle("mobile-ai-open", open && window.innerWidth <= 860);
-  const signedIn = Boolean(authToken);
-  syncAiAuthGate(signedIn);
-  if (open && signedIn) {
-    if (!aiHistory.length && !$("ai-msgs").children.length) renderAiWelcome();
+  syncAiAuthGate(Boolean(authToken));
+  if (open) {
+    if (!aiHistory.length && !$("ai-msgs")?.children.length) renderAiWelcome();
     if (window.innerWidth > 860) {
       setTimeout(() => $("ai-input")?.focus(), 80);
     } else {
       syncMobileAiViewport();
     }
-  } else if (!open) {
+  } else {
     panel.style.height = "";
     panel.style.top = "";
   }
@@ -4273,12 +4432,6 @@ function executeAiAction(idx) {
 async function sendAiPrompt(text) {
   const clean = (text || "").trim();
   if (!clean) return;
-  if (!authToken) {
-    if (currentView !== "karbonai") toggleAiPanel(true);
-    else openAuthView();
-    showToast("KarbonAI v8 kullanmak için önce giriş yapmalısınız.");
-    return;
-  }
   if (currentView !== "karbonai" && !$("ai-panel")?.classList.contains("open")) toggleAiPanel(true);
   appendAiBubble("user", clean);
 
@@ -4299,9 +4452,9 @@ async function sendAiPrompt(text) {
       .filter(m => m && (m.role === "user" || m.role === "assistant") && String(m.content || "").trim().length > 0)
       .map(m => ({ role: m.role, content: String(m.content).slice(0, 900) }));
 
-    const postAi = (hist) => fetch("/api/v1/ai/chat", {
+    const postAi = (hist, useAuth = Boolean(authToken)) => fetch("/api/v1/ai/chat", {
       method: "POST",
-      headers: authHeaders(),
+      headers: useAuth ? authHeaders() : { "Content-Type": "application/json" },
       body: JSON.stringify({
         message: clean.slice(0, 1500),
         calculation: payload,
@@ -4311,20 +4464,16 @@ async function sendAiPrompt(text) {
       })
     });
 
-    let res = await postAi(safeHistory);
-    // Auto-recover seamlessly if any old history/state caused a 422 validation error
+    let res = await postAi(safeHistory, Boolean(authToken));
+    if (res.status === 401) {
+      res = await postAi(safeHistory, false);
+    }
     if (res.status === 422 && safeHistory.length) {
       aiHistory = [];
-      res = await postAi([]);
+      res = await postAi([], false);
     }
     const data = await res.json();
     typingEls.forEach(el => el.remove());
-    if (res.status === 401) {
-      logoutUser();
-      if (currentView !== "karbonai") toggleAiPanel(true);
-      showToast("Oturum süreniz doldu; KarbonAI için tekrar giriş yapın.");
-      return;
-    }
     if (!res.ok) {
       const errMsg = Array.isArray(data?.detail)
         ? data.detail.map(e => e?.msg || "").filter(Boolean).join(" · ")

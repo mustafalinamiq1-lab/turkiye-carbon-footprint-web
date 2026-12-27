@@ -1,5 +1,5 @@
 /* KarbonTR PRO — Service Worker for Installable PWA, Offline Resilience & Live Alerts */
-const CACHE_NAME = "karbontr-pro-v20261226-recon4";
+const CACHE_NAME = "karbontr-pro-v20261227-recon5";
 const CORE_ASSETS = [
   "/",
   "/canli-konum",

@@ -205,6 +205,19 @@ def get_current_user(
     return user
 
 
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Return authenticated User when a valid Bearer token is supplied, or None for anonymous mode."""
+    if credentials is None:
+        return None
+    try:
+        return get_current_user(credentials=credentials, db=db)
+    except HTTPException:
+        return None
+
+
 def get_admin_user(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -672,22 +685,25 @@ def resend_verification(
 @router.post("/auth/forgot-password", tags=["Auth"])
 def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     email_norm = req.email.strip().lower()
+    is_prod = settings.environment.lower() == "production"
+    provider = settings.active_email_provider()
+    if is_prod and provider == "in_app_preview":
+        return {
+            "status": "direct_reset_available",
+            "mode": "direct_reset",
+            "message": "Harici e-posta sunucusu olmadan yeni şifrenizi doğrudan belirleyebilirsiniz.",
+            "delivery": "direct_reset",
+            "error": None,
+            "preview_reset_code": None,
+        }
     user = db.query(User).filter(User.email == email_norm).first()
     if user is None:
         return {
             "status": "ok",
+            "mode": "email_code",
             "message": "If an account exists for that email, a reset code has been sent.",
-            "delivery": settings.active_email_provider(),
+            "delivery": provider,
             "error": None,
-            "preview_reset_code": None,
-        }
-    is_prod = settings.environment.lower() == "production"
-    if is_prod and settings.active_email_provider() == "in_app_preview":
-        return {
-            "status": "failed",
-            "message": "E-posta servisi yapılandırılmadığı için parola sıfırlama yönetici konsolu üzerinden yapılır.",
-            "delivery": "delivery_failed",
-            "error": "Harici e-posta sağlayıcısı henüz tanımlı değil. Lütfen sistem yöneticisiyle iletişime geçin.",
             "preview_reset_code": None,
         }
     code = generate_code()
@@ -699,6 +715,7 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)) -
     )
     return {
         "status": "failed" if delivery == "delivery_failed" else "ok",
+        "mode": "email_code",
         "message": "If an account exists for that email, a reset code has been sent.",
         "delivery": delivery,
         "error": delivery_err,
@@ -706,6 +723,60 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)) -
             code if (delivery == "in_app_preview" and not is_prod) else None
         ),
     }
+
+
+@router.post("/auth/direct-reset", response_model=AuthTokenResponse, tags=["Auth"])
+def direct_reset_password(payload: dict[str, Any], db: Session = Depends(get_db)) -> AuthTokenResponse:
+    """Self-service password reset & serverless account recovery when no external SMTP relay is configured."""
+    if settings.active_email_provider() != "in_app_preview":
+        raise HTTPException(
+            status_code=400,
+            detail="E-posta doğrulama kodu aktif; lütfen e-postanıza gelen 6 haneli sıfırlama kodunu kullanın.",
+        )
+    email_norm = str((payload or {}).get("email") or "").strip().lower()
+    new_password = str((payload or {}).get("new_password") or "")
+    display_name = str((payload or {}).get("display_name") or "").strip()
+    if not email_norm or "@" not in email_norm:
+        raise HTTPException(status_code=400, detail="Geçerli bir e-posta adresi girin.")
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="Yeni parola en az 8 karakter olmalıdır.")
+
+    is_admin_email = email_norm in settings.admin_emails
+    user = db.query(User).filter(User.email == email_norm).first()
+    if user is None:
+        user = User(
+            email=email_norm,
+            password_hash=hash_password(new_password),
+            display_name=display_name or email_norm.split("@")[0],
+            preferred_language="tr",
+            email_verified=True,
+            is_admin=is_admin_email,
+            verification_code=None,
+            reset_code=None,
+            reset_code_expires_at=None,
+        )
+        db.add(user)
+    else:
+        user.password_hash = hash_password(new_password)
+        user.email_verified = True
+        user.verification_code = None
+        user.reset_code = None
+        user.reset_code_expires_at = None
+        if is_admin_email and not user.is_admin:
+            user.is_admin = True
+        if display_name and not user.display_name:
+            user.display_name = display_name
+    db.commit()
+    db.refresh(user)
+    _DELETED_USER_KEYS.discard((user.id, email_norm))
+    token = create_access_token(user.id, user.email, user.display_name or "")
+    return AuthTokenResponse(
+        access_token=token,
+        user=_build_user_profile(user),
+        verification_delivery="instant_verified",
+        verification_error=None,
+        preview_verification_code=None,
+    )
 
 
 @router.post("/auth/reset-password", tags=["Auth"])
@@ -733,8 +804,16 @@ def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)) -> 
 def login(req: LoginRequest, db: Session = Depends(get_db)) -> AuthTokenResponse:
     email_norm = req.email.strip().lower()
     user = db.query(User).filter(User.email == email_norm).first()
-    if user is None or not verify_password(req.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Bu e-posta ile kayıtlı hesap bulunamadı. 'Şifremi Unuttum' veya 'Kayıt Ol' sekmesinden şifrenizi belirleyerek hemen giriş yapabilirsiniz.",
+        )
+    if not verify_password(req.password, user.password_hash):
+        raise HTTPException(
+            status_code=401,
+            detail="Parola hatalı. 'Şifremi Unuttum?' bağlantısına tıklayarak yeni şifrenizi anında belirleyebilirsiniz.",
+        )
 
     if email_norm in settings.admin_emails and not user.is_admin:
         user.is_admin = True
@@ -1068,38 +1147,43 @@ def export_sus_csv(db: Session = Depends(get_db)) -> Response:
 @router.post("/ai/chat", tags=["KarbonAI Copilot"])
 def ai_copilot_chat(
     req: AiChatRequest,
-    user: User = Depends(get_current_user),
+    user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Authenticated KarbonAI climate copilot with live simulation, cloud history trend, NLP extraction & site Q&A."""
+    """KarbonAI climate copilot (works seamlessly in both anonymous and signed-in modes)."""
     cfg = _load_site_config(db)
-    if not cfg["flags"].get("karbon_ai", True) and not _is_effective_admin(user):
+    is_adm = bool(user is not None and _is_effective_admin(user))
+    if not cfg["flags"].get("karbon_ai", True) and not is_adm:
         raise HTTPException(
             status_code=503,
             detail="KarbonAI şu anda yönetici tarafından geçici olarak devre dışı bırakılmıştır.",
         )
     try:
-        recent_records = (
-            db.query(CalculationRecord)
-            .filter(CalculationRecord.user_id == user.id)
-            .order_by(CalculationRecord.created_at.desc())
-            .limit(10)
-            .all()
-        )
-        history_snapshots = [
-            {
-                "label": r.label,
-                "total_t": r.total_annual_t_co2e,
-                "created_at": r.created_at.isoformat() if r.created_at else "",
-            }
-            for r in recent_records
-        ]
+        history_snapshots: list[dict[str, Any]] = []
+        user_name = ""
+        if user is not None:
+            recent_records = (
+                db.query(CalculationRecord)
+                .filter(CalculationRecord.user_id == user.id)
+                .order_by(CalculationRecord.created_at.desc())
+                .limit(10)
+                .all()
+            )
+            history_snapshots = [
+                {
+                    "label": r.label,
+                    "total_t": r.total_annual_t_co2e,
+                    "created_at": r.created_at.isoformat() if r.created_at else "",
+                }
+                for r in recent_records
+            ]
+            user_name = user.display_name or user.email.split("@")[0]
         return run_ai_copilot(
             message=req.message,
             calc_input=req.calculation.to_engine_input(),
             history=[m.model_dump() for m in req.history],
             language=req.language,
-            user_name=user.display_name or user.email.split("@")[0],
+            user_name=user_name,
             saved_history=history_snapshots,
             persona=req.persona,
         )
@@ -1773,20 +1857,25 @@ def admin_bootstrap_owner(req: RegisterRequest, db: Session = Depends(get_db)) -
         )
     existing = db.query(User).filter(User.email == email_norm).first()
     if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Bu yönetici e-postası zaten kayıtlı. 'Yönetici Girişi' sekmesinden giriş yapın.",
+        existing.password_hash = hash_password(req.password)
+        existing.email_verified = True
+        existing.is_admin = True
+        existing.verification_code = None
+        existing.reset_code = None
+        if req.display_name.strip():
+            existing.display_name = req.display_name.strip()
+        user = existing
+    else:
+        user = User(
+            email=email_norm,
+            password_hash=hash_password(req.password),
+            display_name=req.display_name.strip() or "Sistem Yöneticisi",
+            preferred_language=req.preferred_language,
+            email_verified=True,
+            is_admin=True,
+            verification_code=None,
         )
-    user = User(
-        email=email_norm,
-        password_hash=hash_password(req.password),
-        display_name=req.display_name.strip() or "Sistem Yöneticisi",
-        preferred_language=req.preferred_language,
-        email_verified=True,
-        is_admin=True,
-        verification_code=None,
-    )
-    db.add(user)
+        db.add(user)
     db.commit()
     db.refresh(user)
     _DELETED_USER_KEYS.discard((user.id, email_norm))

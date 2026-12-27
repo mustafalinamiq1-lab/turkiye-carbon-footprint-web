@@ -261,13 +261,14 @@ def test_security_headers_and_auth_no_store() -> None:
 
 
 def test_karbonai_copilot_capabilities() -> None:
-    # 0. Must reject unauthenticated requests with 401
+    # 0. Must work seamlessly WITHOUT login (anonymous mode)
     r_unauth = _request(
         "POST",
         "/api/v1/ai/chat",
         json={"message": "Profilimi analiz et", "calculation": SAMPLE_PAYLOAD, "language": "tr"},
     )
-    assert r_unauth.status_code == 401
+    assert r_unauth.status_code == 200
+    assert len(r_unauth.json()["reply"]) > 20
 
     # Register temp authenticated user to test signed-in KarbonAI
     email = f"ai_user_{uuid.uuid4().hex[:8]}@example.com"
@@ -640,6 +641,21 @@ def test_production_never_exposes_verification_or_reset_codes() -> None:
         r_fp = _request("POST", "/api/v1/auth/forgot-password", json={"email": prod_email})
         assert r_fp.status_code == 200
         assert r_fp.json()["preview_reset_code"] is None
+
+        if settings.active_email_provider() == "in_app_preview":
+            r_dr = _request(
+                "POST",
+                "/api/v1/auth/direct-reset",
+                json={"email": prod_email, "new_password": "DirectResetPassword77!"},
+            )
+            assert r_dr.status_code == 200
+            assert r_dr.json()["preview_verification_code"] is None
+            r_relogin = _request(
+                "POST",
+                "/api/v1/auth/login",
+                json={"email": prod_email, "password": "DirectResetPassword77!"},
+            )
+            assert r_relogin.status_code == 200
 
         hdr = {"Authorization": f"Bearer {body['access_token']}"}
         _request("DELETE", "/api/v1/privacy/account", headers=hdr)
